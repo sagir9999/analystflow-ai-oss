@@ -274,5 +274,38 @@ describe("Typed API Client & Contract Parity (NFR-MNT-004 / NFR-MNT-006)", () =>
       "user_id",
     ]);
     expect(schemas.ReadinessResponse.required).toContain("full_product_ready");
+
+    // Phase 4.6 dataset, worksheet, version, profiling, quality, and job schema parity
+    const allSchemas = openapi.components.schemas as Record<string, { required?: string[] }>;
+    expect(allSchemas.DatasetApiRead?.required?.sort()).toEqual([
+      "created_at",
+      "id",
+      "original_artifact_id",
+      "original_filename",
+      "project_id",
+      "row_version",
+      "source_format",
+      "status",
+      "updated_at",
+      "workspace_id",
+    ]);
+    expect(allSchemas.WorksheetInfo?.required?.sort()).toEqual(["sheet_index", "sheet_name"]);
+    expect(allSchemas.DatasetVersionApiRead?.required?.sort()).toEqual([
+      "artifact_id",
+      "column_count",
+      "columns",
+      "created_at",
+      "dataset_id",
+      "id",
+      "is_restoration",
+      "project_id",
+      "row_count",
+      "version_number",
+      "workspace_id",
+    ]);
+    expect(allSchemas.DatasetProfileRead?.required).toContain("sensitivity_disclaimer");
+    expect(allSchemas.DatasetQualityReportRead?.required).toContain("quality_status");
+    expect(allSchemas.JobRead?.required).toContain("fencing_token");
+    expect(allSchemas.JobAttemptRead?.required).toContain("attempt_number");
   });
 });

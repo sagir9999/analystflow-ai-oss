@@ -21,6 +21,33 @@ import {
   type WorkspaceListResponse,
   type WorkspaceRecord,
 } from "@/types/api";
+import {
+  parseDatasetListResponse,
+  parseDatasetProfile,
+  parseDatasetQualityReport,
+  parseDatasetRecord,
+  parseDatasetVersionListResponse,
+  parseDatasetVersionRecord,
+  parseDatasetVersionSchemaResponse,
+  parseJobAttemptsResponse,
+  parseJobRecord,
+  parseProfileJobAcceptedResponse,
+  parseWorksheetListResponse,
+  parseWorksheetSelectionResult,
+  type DatasetListResponse,
+  type DatasetProfile,
+  type DatasetQualityReport,
+  type DatasetRecord,
+  type DatasetVersionListResponse,
+  type DatasetVersionRecord,
+  type DatasetVersionSchemaResponse,
+  type JobAttemptsResponse,
+  type JobRecord,
+  type ProfileJobAcceptedResponse,
+  type WorksheetListResponse,
+  type WorksheetSelectionRequest,
+  type WorksheetSelectionResult,
+} from "@/types/dataset";
 
 export type ApiErrorKind = "http" | "network" | "timeout" | "aborted" | "invalid_response";
 
@@ -319,6 +346,308 @@ export const analystFlowApi = {
         body: payload,
         timeoutMs: 10000,
       },
+    );
+    return res.data;
+  },
+
+  async listProjectDatasets(
+    projectId: string,
+    options?: {
+      readonly cursor?: string | null;
+      readonly limit?: number;
+      readonly signal?: AbortSignal;
+    },
+  ): Promise<DatasetListResponse> {
+    const params = new URLSearchParams();
+    if (options?.limit) params.set("limit", String(options.limit));
+    if (options?.cursor) params.set("cursor", options.cursor);
+    const qs = params.toString();
+    const base = `/api/bff/v1/projects/${encodeURIComponent(projectId)}/datasets`;
+    const res = await requestJson(qs ? `${base}?${qs}` : base, parseDatasetListResponse, {
+      signal: options?.signal,
+    });
+    return res.data;
+  },
+
+  uploadDataset(
+    projectId: string,
+    file: File,
+    options?: {
+      readonly onProgress?: (progress: { loaded: number; total: number | null; percent: number | null }) => void;
+      readonly signal?: AbortSignal;
+      readonly timeoutMs?: number;
+    },
+  ): Promise<DatasetRecord> {
+    const targetPath = `/api/bff/v1/projects/${encodeURIComponent(projectId)}/datasets`;
+    return new Promise<DatasetRecord>((resolve, reject) => {
+      if (options?.signal?.aborted) {
+        reject(
+          new ApiClientError({
+            kind: "aborted",
+            code: "REQUEST_ABORTED",
+            detail: "Dataset upload was cancelled.",
+            retryable: false,
+          }),
+        );
+        return;
+      }
+
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", targetPath, true);
+      xhr.timeout = options?.timeoutMs ?? 60_000;
+      xhr.setRequestHeader("Accept", "application/json");
+      xhr.withCredentials = true;
+
+      const cleanupAbort = () => {
+        if (options?.signal) {
+          options.signal.removeEventListener("abort", onAbort);
+        }
+      };
+      const onAbort = () => xhr.abort();
+      if (options?.signal) {
+        options.signal.addEventListener("abort", onAbort, { once: true });
+      }
+
+      xhr.upload.onprogress = (evt) => {
+        if (!options?.onProgress) return;
+        const total = evt.lengthComputable && evt.total > 0 ? evt.total : null;
+        const percent = total !== null ? Math.min(100, Math.round((evt.loaded / total) * 100)) : null;
+        options.onProgress({ loaded: evt.loaded, total, percent });
+      };
+
+      xhr.onerror = () => {
+        cleanupAbort();
+        reject(
+          new ApiClientError({
+            kind: "network",
+            code: "BACKEND_UNREACHABLE",
+            detail: "Unable to upload dataset through the local BFF.",
+            retryable: false,
+          }),
+        );
+      };
+
+      xhr.ontimeout = () => {
+        cleanupAbort();
+        reject(
+          new ApiClientError({
+            kind: "timeout",
+            code: "REQUEST_TIMEOUT",
+            detail:
+              "Dataset upload timed out after submission. Outcome is uncertain; refresh project datasets before retrying.",
+            retryable: false,
+          }),
+        );
+      };
+
+      xhr.onabort = () => {
+        cleanupAbort();
+        reject(
+          new ApiClientError({
+            kind: "aborted",
+            code: "REQUEST_ABORTED",
+            detail: "Dataset upload was cancelled.",
+            retryable: false,
+          }),
+        );
+      };
+
+      xhr.onload = () => {
+        cleanupAbort();
+        const headerRequestId = xhr.getResponseHeader("x-request-id");
+        const contentType = xhr.getResponseHeader("content-type") ?? "";
+        if (!contentType.toLowerCase().includes("application/json")) {
+          reject(
+            new ApiClientError({
+              kind: xhr.status >= 200 && xhr.status < 300 ? "invalid_response" : "http",
+              status: xhr.status,
+              code: xhr.status >= 200 && xhr.status < 300 ? "INVALID_RESPONSE_TYPE" : `HTTP_${xhr.status}`,
+              detail: sanitizeFallbackMessage(xhr.status),
+              requestId: headerRequestId,
+              retryable: false,
+            }),
+          );
+          return;
+        }
+
+        let parsedBody: unknown;
+        try {
+          parsedBody = JSON.parse(xhr.responseText);
+        } catch {
+          reject(
+            new ApiClientError({
+              kind: "invalid_response",
+              status: xhr.status,
+              code: "MALFORMED_JSON",
+              detail: "Upload response body could not be parsed as valid JSON.",
+              requestId: headerRequestId,
+              retryable: false,
+            }),
+          );
+          return;
+        }
+
+        if (xhr.status < 200 || xhr.status >= 300) {
+          const problem = parseProblemDetails(parsedBody);
+          reject(
+            new ApiClientError({
+              kind: "http",
+              status: xhr.status,
+              code: problem?.code ?? `HTTP_${xhr.status}`,
+              detail: problem?.detail ?? sanitizeFallbackMessage(xhr.status),
+              requestId: problem?.request_id ?? headerRequestId,
+              retryable: false,
+            }),
+          );
+          return;
+        }
+
+        try {
+          resolve(parseDatasetRecord(parsedBody));
+        } catch (validationErr) {
+          reject(
+            new ApiClientError({
+              kind: "invalid_response",
+              status: xhr.status,
+              code: "CONTRACT_VALIDATION_FAILED",
+              detail:
+                validationErr instanceof Error
+                  ? validationErr.message
+                  : "Upload response failed contract validation.",
+              requestId: headerRequestId,
+              retryable: false,
+            }),
+          );
+        }
+      };
+
+      const form = new FormData();
+      form.append("file", file, file.name);
+      xhr.send(form);
+    });
+  },
+
+  async getDataset(datasetId: string, signal?: AbortSignal): Promise<DatasetRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/datasets/${encodeURIComponent(datasetId)}`,
+      parseDatasetRecord,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async listDatasetWorksheets(
+    datasetId: string,
+    signal?: AbortSignal,
+  ): Promise<WorksheetListResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/datasets/${encodeURIComponent(datasetId)}/worksheets`,
+      parseWorksheetListResponse,
+      { signal, timeoutMs: 20_000 },
+    );
+    return res.data;
+  },
+
+  async selectDatasetWorksheet(
+    datasetId: string,
+    payload: WorksheetSelectionRequest,
+  ): Promise<WorksheetSelectionResult> {
+    const res = await requestJson(
+      `/api/bff/v1/datasets/${encodeURIComponent(datasetId)}/worksheet-selections`,
+      parseWorksheetSelectionResult,
+      {
+        method: "POST",
+        body: payload,
+        timeoutMs: 60_000,
+      },
+    );
+    return res.data;
+  },
+
+  async listDatasetVersions(
+    datasetId: string,
+    signal?: AbortSignal,
+  ): Promise<DatasetVersionListResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/datasets/${encodeURIComponent(datasetId)}/versions`,
+      parseDatasetVersionListResponse,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async getDatasetVersion(versionId: string, signal?: AbortSignal): Promise<DatasetVersionRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/dataset-versions/${encodeURIComponent(versionId)}`,
+      parseDatasetVersionRecord,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async getDatasetVersionSchema(
+    versionId: string,
+    signal?: AbortSignal,
+  ): Promise<DatasetVersionSchemaResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/dataset-versions/${encodeURIComponent(versionId)}/schema`,
+      parseDatasetVersionSchemaResponse,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async enqueueProfileJob(versionId: string): Promise<ProfileJobAcceptedResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/dataset-versions/${encodeURIComponent(versionId)}/profile-jobs`,
+      parseProfileJobAcceptedResponse,
+      {
+        method: "POST",
+        body: {},
+        timeoutMs: 15_000,
+      },
+    );
+    return res.data;
+  },
+
+  async getDatasetVersionProfile(
+    versionId: string,
+    signal?: AbortSignal,
+  ): Promise<DatasetProfile> {
+    const res = await requestJson(
+      `/api/bff/v1/dataset-versions/${encodeURIComponent(versionId)}/profile`,
+      parseDatasetProfile,
+      { signal, timeoutMs: 15_000 },
+    );
+    return res.data;
+  },
+
+  async getDatasetVersionQuality(
+    versionId: string,
+    signal?: AbortSignal,
+  ): Promise<DatasetQualityReport> {
+    const res = await requestJson(
+      `/api/bff/v1/dataset-versions/${encodeURIComponent(versionId)}/quality`,
+      parseDatasetQualityReport,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async getJob(jobId: string, signal?: AbortSignal): Promise<JobRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/jobs/${encodeURIComponent(jobId)}`,
+      parseJobRecord,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async listJobAttempts(jobId: string, signal?: AbortSignal): Promise<JobAttemptsResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/jobs/${encodeURIComponent(jobId)}/attempts`,
+      parseJobAttemptsResponse,
+      { signal },
     );
     return res.data;
   },

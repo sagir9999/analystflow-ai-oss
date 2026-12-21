@@ -73,10 +73,11 @@ flowchart LR
 | **Phase 4.2 — Immutable Local Storage Adapter** | Completed (private archive; `AnalystFlow AI CI #1` overall pass) | [Phase 4.2 Evidence](docs/implementation/PHASE_4_2_IMPLEMENTATION_EVIDENCE.md) |
 | **Phase 4.3 — Durable Storage Metadata & Quotas** | Completed (private archive; `AnalystFlow AI CI #2` owner-reported overall pass*) | [Phase 4.3 Evidence](docs/implementation/PHASE_4_3_IMPLEMENTATION_EVIDENCE.md) |
 | **Phase 4.4 — Dataset Upload, Validation & V1 Ingestion** | Completed (private archive; `AnalystFlow AI CI #3` owner-reported overall pass*) | [Phase 4.4 Evidence](docs/implementation/PHASE_4_4_IMPLEMENTATION_EVIDENCE.md) |
-| **Phase 4.5 — Dataset Profiling & Quality Assessment** | Completed (private archive; `AnalystFlow AI CI #4` owner-reported overall pass, `4/4` jobs, `2m 54s`*) | [Phase 4.5 Evidence](docs/implementation/PHASE_4_5_IMPLEMENTATION_EVIDENCE.md) |
+| **Phase 4.5 — Dataset Profiling & Quality Assessment** | Completed (private archive; `AnalystFlow AI CI #4` owner-reported overall pass, `4/4` jobs, `2m 54s`*; initial public OSS release `1092a59` passed `AnalystFlow AI CI #1` `4/4` jobs, `2m 55s`*) | [Phase 4.5 Evidence](docs/implementation/PHASE_4_5_IMPLEMENTATION_EVIDENCE.md) |
+| **Phase 4.6 — Frontend Dataset, Profiling & Quality UI Integration** | Finalized locally (`2026-12-21`) — `12` BFF routes, CSV/XLSX upload, worksheet selection, lineage, schema, profiling, quality (`FR-DAT-006` row preview pending backend) | [Phase 4.6 Evidence](docs/implementation/PHASE_4_6_IMPLEMENTATION_EVIDENCE.md) |
 | **Frontend Experience Workstream (Phase A)** | Approved in principle (`2026-12-16`); execution deferred | [Workstream Doc](docs/implementation/FRONTEND_EXPERIENCE_WORKSTREAM.md) |
 
-*\*Raw per-test Linux CI logs for runs `#2`, `#3`, and `#4` were not directly inspected from this local environment (`gh` CLI unavailable); `.github/workflows/ci.yml` is currently `workflow_dispatch`-only pending owner confirmation of GitHub Actions account safeguards.*
+*\*Raw per-test Linux CI logs for private-archive runs `#2`–`#4` and public-repo run `#1` (`1092a59`) were not directly inspected from this local environment (`gh` CLI unavailable); `.github/workflows/ci.yml` is currently `workflow_dispatch`-only pending owner confirmation of GitHub Actions account safeguards.*
 
 ### Implemented Capabilities
 - **Backend & Security Foundation:** Typed central configuration (`Settings`), secret-redacting structured logs, `X-Request-ID` correlation, centralized `ProblemDetails` errors, explicit loopback CORS allowlist, `TrustedHostMiddleware`, and `LocalMutationSecurityMiddleware` (`Origin`/`Referer`/`Sec-Fetch-Site` + `application/json` checks).
@@ -102,7 +103,7 @@ Hosted OIDC/Auth0 login and `session_revocations`; `POST /api/v1/projects` `Idem
 ### 1. Clone & Configure (Optional)
 ```powershell
 git clone https://github.com/sagir9999/analystflow-ai-oss.git
-cd analystflow-ai
+cd analystflow-ai-oss
 ```
 Defaults work out of the box for local loopback development. To customize settings, copy `.env.example` to an untracked `.env` file. **Never commit `.env`, credentials, or customer datasets.**
 

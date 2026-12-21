@@ -29,4 +29,38 @@ export const queryKeys = {
     detail: (userId: string | null, workspaceId: string | null, projectId: string) =>
       ["projects", "detail", { userId, workspaceId, projectId }] as const,
   },
+  datasets: {
+    all: ["datasets"] as const,
+    list: (
+      userId: string | null,
+      workspaceId: string | null,
+      projectId: string,
+      cursor: string | null,
+      limit: number,
+    ) => ["datasets", "list", { userId, workspaceId, projectId, cursor, limit }] as const,
+    detail: (userId: string | null, workspaceId: string | null, datasetId: string) =>
+      ["datasets", "detail", { userId, workspaceId, datasetId }] as const,
+    worksheets: (userId: string | null, workspaceId: string | null, datasetId: string) =>
+      ["datasets", "worksheets", { userId, workspaceId, datasetId }] as const,
+    versions: (userId: string | null, workspaceId: string | null, datasetId: string) =>
+      ["datasets", "versions", { userId, workspaceId, datasetId }] as const,
+  },
+  datasetVersions: {
+    all: ["dataset-versions"] as const,
+    detail: (userId: string | null, workspaceId: string | null, versionId: string) =>
+      ["dataset-versions", "detail", { userId, workspaceId, versionId }] as const,
+    schema: (userId: string | null, workspaceId: string | null, versionId: string) =>
+      ["dataset-versions", "schema", { userId, workspaceId, versionId }] as const,
+    profile: (userId: string | null, workspaceId: string | null, versionId: string) =>
+      ["dataset-versions", "profile", { userId, workspaceId, versionId }] as const,
+    quality: (userId: string | null, workspaceId: string | null, versionId: string) =>
+      ["dataset-versions", "quality", { userId, workspaceId, versionId }] as const,
+  },
+  jobs: {
+    all: ["jobs"] as const,
+    detail: (userId: string | null, workspaceId: string | null, jobId: string) =>
+      ["jobs", "detail", { userId, workspaceId, jobId }] as const,
+    attempts: (userId: string | null, workspaceId: string | null, jobId: string) =>
+      ["jobs", "attempts", { userId, workspaceId, jobId }] as const,
+  },
 } as const;

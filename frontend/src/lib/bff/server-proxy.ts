@@ -22,8 +22,10 @@ const DEFAULT_ALLOWED_FRONTEND_ORIGINS = new Set([
   "http://localhost:3000",
 ]);
 const MAX_JSON_BODY_BYTES = 64 * 1024;
+const MAX_UPLOAD_BODY_BYTES = (25 * 1024 * 1024) + (1024 * 1024);
 const MAX_UPSTREAM_RESPONSE_BYTES = 1024 * 1024;
 const UPSTREAM_TIMEOUT_MS = 8000;
+const MULTIPART_UPSTREAM_TIMEOUT_MS = 60_000;
 const DEFAULT_ALLOWED_BACKEND_PORTS = new Set(["8000"]);
 
 function resolveAllowedBackendPorts(): Set<string> {
@@ -283,6 +285,8 @@ export interface ForwardOptions {
   readonly upstreamPath: string;
   readonly request: NextRequest;
   readonly bodyText?: string;
+  readonly timeoutMs?: number;
+  readonly maxResponseBytes?: number;
 }
 
 export async function forwardJsonToBackend({
@@ -290,6 +294,8 @@ export async function forwardJsonToBackend({
   upstreamPath,
   request,
   bodyText,
+  timeoutMs = UPSTREAM_TIMEOUT_MS,
+  maxResponseBytes = MAX_UPSTREAM_RESPONSE_BYTES,
 }: ForwardOptions): Promise<NextResponse> {
   const requestId = resolveSafeRequestId(request.headers.get("x-request-id"));
 
@@ -374,7 +380,7 @@ export async function forwardJsonToBackend({
       body: bodyText,
       redirect: "manual",
       cache: "no-store",
-      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
 
     if (upstreamResponse.status >= 300 && upstreamResponse.status < 400) {
@@ -403,7 +409,7 @@ export async function forwardJsonToBackend({
     if (upstreamResponse.body) {
       const limited = await readStreamWithByteLimit(
         upstreamResponse.body,
-        MAX_UPSTREAM_RESPONSE_BYTES,
+        maxResponseBytes,
       );
       if (limited.exceeded) {
         return problemJsonResponse(502, {
@@ -514,4 +520,285 @@ export async function readBoundedJsonBody(
   }
 
   return { ok: true, bodyText: JSON.stringify(parsedBody) };
+}
+
+function validateBffOriginAndCsrf(
+  request: NextRequest,
+  requestId: string,
+): { ok: true; forwardedOrigin: string | null } | { ok: false; response: NextResponse<ProblemDetails> } {
+  const secFetchSite = (request.headers.get("sec-fetch-site") ?? "").trim().toLowerCase();
+  if (secFetchSite === "cross-site") {
+    return {
+      ok: false,
+      response: problemJsonResponse(403, {
+        code: "CROSS_SITE_REQUEST_BLOCKED",
+        detail: "Cross-site state-changing requests are forbidden.",
+        request_id: requestId,
+        retryable: false,
+      }),
+    };
+  }
+
+  const allowedOrigins = resolveAllowedFrontendOrigins();
+  const originHeader = request.headers.get("origin");
+  if (originHeader !== null) {
+    const parsed = extractNormalizedOrigin(originHeader);
+    if (!parsed || !allowedOrigins.has(parsed)) {
+      return {
+        ok: false,
+        response: problemJsonResponse(403, {
+          code: "ORIGIN_NOT_ALLOWED",
+          detail: "Origin is not permitted for state-changing BFF requests.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+    return { ok: true, forwardedOrigin: parsed };
+  }
+
+  const refererHeader = request.headers.get("referer");
+  if (refererHeader !== null) {
+    const parsedRef = extractNormalizedOrigin(refererHeader);
+    if (!parsedRef || !allowedOrigins.has(parsedRef)) {
+      return {
+        ok: false,
+        response: problemJsonResponse(403, {
+          code: "ORIGIN_NOT_ALLOWED",
+          detail: "Referer origin is not permitted for state-changing BFF requests.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+    return { ok: true, forwardedOrigin: parsedRef };
+  }
+
+  return { ok: true, forwardedOrigin: null };
+}
+
+async function readBinaryStreamWithByteLimit(
+  stream: ReadableStream<Uint8Array>,
+  maxBytes: number,
+): Promise<{ exceeded: false; body: Uint8Array<ArrayBuffer> } | { exceeded: true }> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return { exceeded: true };
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(new ArrayBuffer(totalBytes));
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { exceeded: false, body: combined };
+}
+
+/**
+ * Controlled multipart dataset upload proxy enforcing CSRF, loopback origin allowlist,
+ * Authorization header rejection, media-type validation, and bounded 25 MiB + 1 MiB framing cap.
+ */
+export async function forwardMultipartUploadToBackend({
+  upstreamPath,
+  request,
+}: {
+  readonly upstreamPath: string;
+  readonly request: NextRequest;
+}): Promise<NextResponse> {
+  const requestId = resolveSafeRequestId(request.headers.get("x-request-id"));
+
+  if (
+    upstreamPath.includes("..") ||
+    upstreamPath.includes("%2e") ||
+    upstreamPath.includes("%2E") ||
+    !upstreamPath.startsWith("/api/v1/")
+  ) {
+    return problemJsonResponse(400, {
+      code: "INVALID_ROUTE_PATH",
+      detail: "Invalid backend upload path.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  if (request.headers.get("authorization") !== null) {
+    return problemJsonResponse(401, {
+      code: "UNAUTHORIZED",
+      detail: "Bearer or custom Authorization credentials are unsupported in local development mode.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  const csrfGuard = validateBffOriginAndCsrf(request, requestId);
+  if (!csrfGuard.ok) return csrfGuard.response;
+
+  const rawContentType = request.headers.get("content-type") ?? "";
+  const mediaType = rawContentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  if (mediaType !== "multipart/form-data" || !rawContentType.toLowerCase().includes("boundary=")) {
+    return problemJsonResponse(415, {
+      code: "UNSUPPORTED_MEDIA_TYPE",
+      detail: "Dataset uploads must use 'multipart/form-data' with a valid boundary.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  const rawLength = request.headers.get("content-length");
+  if (rawLength !== null) {
+    if (!/^\d+$/.test(rawLength.trim())) {
+      return problemJsonResponse(400, {
+        code: "BAD_REQUEST",
+        detail: "Invalid Content-Length header.",
+        request_id: requestId,
+        retryable: false,
+      });
+    }
+    const parsedLength = Number.parseInt(rawLength, 10);
+    if (parsedLength > MAX_UPLOAD_BODY_BYTES) {
+      return problemJsonResponse(413, {
+        code: "DATASET_TOO_LARGE",
+        detail: "Uploaded dataset exceeds maximum allowed size (25 MiB).",
+        request_id: requestId,
+        retryable: false,
+      });
+    }
+  }
+
+  if (!request.body) {
+    return problemJsonResponse(422, {
+      code: "VALIDATION_ERROR",
+      detail: "Dataset upload body is empty.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  const bounded = await readBinaryStreamWithByteLimit(request.body, MAX_UPLOAD_BODY_BYTES);
+  if (bounded.exceeded) {
+    return problemJsonResponse(413, {
+      code: "DATASET_TOO_LARGE",
+      detail: "Uploaded dataset exceeds maximum allowed size (25 MiB).",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  let backendOrigin: string;
+  try {
+    backendOrigin = resolveValidatedBackendOrigin();
+  } catch {
+    return problemJsonResponse(500, {
+      code: "BFF_CONFIGURATION_ERROR",
+      detail: "Backend target configuration failed security validation.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  const targetUrl = new URL(upstreamPath, backendOrigin);
+  if (targetUrl.origin !== backendOrigin) {
+    return problemJsonResponse(400, {
+      code: "INVALID_ROUTE_PATH",
+      detail: "Resolved upstream origin mismatch.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  const outboundHeaders: Record<string, string> = {
+    Accept: "application/json",
+    "Content-Type": rawContentType,
+    "Content-Length": String(bounded.body.byteLength),
+    "X-Request-ID": requestId,
+  };
+  if (csrfGuard.forwardedOrigin) {
+    outboundHeaders.Origin = csrfGuard.forwardedOrigin;
+  }
+
+  try {
+    const upstreamResponse = await fetch(targetUrl.toString(), {
+      method: "POST",
+      headers: outboundHeaders,
+      body: bounded.body,
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(MULTIPART_UPSTREAM_TIMEOUT_MS),
+    });
+
+    if (upstreamResponse.status >= 300 && upstreamResponse.status < 400) {
+      return problemJsonResponse(502, {
+        code: "UPSTREAM_REDIRECT_BLOCKED",
+        detail: "Unexpected backend redirect response was blocked.",
+        request_id: requestId,
+        retryable: false,
+      });
+    }
+
+    const upstreamRequestId = resolveSafeRequestId(
+      upstreamResponse.headers.get("x-request-id") ?? requestId,
+    );
+    const respType = upstreamResponse.headers.get("content-type") ?? "";
+    if (!respType.toLowerCase().includes("application/json")) {
+      return problemJsonResponse(502, {
+        code: "UPSTREAM_INVALID_RESPONSE",
+        detail: "Backend returned a non-JSON response.",
+        request_id: upstreamRequestId,
+        retryable: upstreamResponse.status >= 500,
+      });
+    }
+
+    let parsedJson: unknown;
+    if (upstreamResponse.body) {
+      const limited = await readStreamWithByteLimit(
+        upstreamResponse.body,
+        MAX_UPSTREAM_RESPONSE_BYTES,
+      );
+      if (limited.exceeded) {
+        return problemJsonResponse(502, {
+          code: "UPSTREAM_RESPONSE_TOO_LARGE",
+          detail: "Backend response exceeded maximum allowed size.",
+          request_id: upstreamRequestId,
+          retryable: false,
+        });
+      }
+      parsedJson = JSON.parse(limited.text);
+    } else {
+      parsedJson = await upstreamResponse.json();
+    }
+
+    const res = NextResponse.json(parsedJson, { status: upstreamResponse.status });
+    res.headers.set("Cache-Control", "no-store, max-age=0");
+    res.headers.set("Pragma", "no-cache");
+    res.headers.set("X-Content-Type-Options", "nosniff");
+    res.headers.set("X-Request-ID", upstreamRequestId);
+    return res;
+  } catch (error) {
+    const isTimeout = error instanceof DOMException && error.name === "TimeoutError";
+    return problemJsonResponse(isTimeout ? 504 : 503, {
+      code: isTimeout ? "BACKEND_TIMEOUT" : "BACKEND_UNAVAILABLE",
+      detail: isTimeout
+        ? "Dataset upload timed out after submission. Refresh project datasets before retrying."
+        : "Backend API is unreachable on configured local loopback.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
 }

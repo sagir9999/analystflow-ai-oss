@@ -3,6 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { DatasetWorkspace } from "@/components/datasets/dataset-workspace";
 import { ProjectEditForm } from "@/components/projects/project-edit-form";
 import { useSessionWorkspace } from "@/components/providers/app-providers";
 import { buttonClasses } from "@/components/ui/button";
@@ -156,52 +157,60 @@ export function ProjectDetailShell({
 
       {viewState === "populated" && project ? (
         <div className="space-y-6">
-          <Card>
-            <CardHeader className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
-                  {sectionMeta.label}
-                </h2>
-                <p className="text-xs text-[var(--color-text-secondary)]">{sectionMeta.summary}</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <StatusLabel tone="neutral" label={getProjectDomainLabel(project.domain)} />
-                <StatusLabel tone="warning" label="Section Workflow Pending (Phases 4–7)" />
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm text-[var(--color-text-secondary)]">
-              {project.description ? (
-                <p>{project.description}</p>
-              ) : (
-                <p className="text-xs text-[var(--color-text-muted)]">
-                  No optional description recorded on this project.
+          {activeSection === "dataset" ? (
+            <DatasetWorkspace
+              projectId={project.id}
+              userId={userId}
+              workspaceId={workspaceId}
+            />
+          ) : (
+            <Card>
+              <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
+                    {sectionMeta.label}
+                  </h2>
+                  <p className="text-xs text-[var(--color-text-secondary)]">{sectionMeta.summary}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <StatusLabel tone="neutral" label={getProjectDomainLabel(project.domain)} />
+                  <StatusLabel tone="warning" label="Section Workflow Pending (Phases 4–7)" />
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm text-[var(--color-text-secondary)]">
+                {project.description ? (
+                  <p>{project.description}</p>
+                ) : (
+                  <p className="text-xs text-[var(--color-text-muted)]">
+                    No optional description recorded on this project.
+                  </p>
+                )}
+                <dl className="grid grid-cols-1 gap-3 border-t border-[var(--color-border-subtle)] pt-3 text-xs sm:grid-cols-3">
+                  <div>
+                    <dt className="text-[var(--color-text-muted)]">Lifecycle State</dt>
+                    <dd className="font-mono text-[var(--color-text-primary)]">{project.status}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--color-text-muted)]">Row Version</dt>
+                    <dd className="font-mono text-[var(--color-text-primary)]">
+                      v{project.row_version}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-[var(--color-text-muted)]">Last Updated (UTC)</dt>
+                    <dd className="font-mono text-[var(--color-text-primary)]">
+                      {project.updated_at}
+                    </dd>
+                  </div>
+                </dl>
+                <p className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-bg-inset)] px-3 py-2 text-xs text-[var(--color-text-muted)]">
+                  Deterministic analytical runs, validation checks, and AI planning within{" "}
+                  <strong>{sectionMeta.label}</strong> are intentionally unimplemented until Phases
+                  4.7–7.
                 </p>
-              )}
-              <dl className="grid grid-cols-1 gap-3 border-t border-[var(--color-border-subtle)] pt-3 text-xs sm:grid-cols-3">
-                <div>
-                  <dt className="text-[var(--color-text-muted)]">Lifecycle State</dt>
-                  <dd className="font-mono text-[var(--color-text-primary)]">{project.status}</dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--color-text-muted)]">Row Version</dt>
-                  <dd className="font-mono text-[var(--color-text-primary)]">
-                    v{project.row_version}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="text-[var(--color-text-muted)]">Last Updated (UTC)</dt>
-                  <dd className="font-mono text-[var(--color-text-primary)]">
-                    {project.updated_at}
-                  </dd>
-                </div>
-              </dl>
-              <p className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-bg-inset)] px-3 py-2 text-xs text-[var(--color-text-muted)]">
-                Dataset ingestion, deterministic analytical runs, validation checks, and AI planning
-                within <strong>{sectionMeta.label}</strong> are intentionally unimplemented until
-                Phases 4–7.
-              </p>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+          )}
 
           <ProjectEditForm
             key={project.id}
