@@ -1,0 +1,22 @@
+{
+  "synthetic_only": true,
+  "contains_pii": false,
+  "valid_projects": [
+    {
+      "name": "Synthetic Churn Baseline",
+      "domain": "churn",
+      "description": "Synthetic non-confidential fixture for E2E and API contract checks.",
+      "business_objective": "Measure synthetic cohort retention dynamics without real customer data."
+    },
+    {
+      "name": "Synthetic Sales Velocity",
+      "domain": "sales",
+      "description": "Synthetic revenue KPI fixture for pagination and update tests.",
+      "business_objective": "Evaluate period-over-period synthetic order metrics cleanly."
+    }
+  ],
+  "edge_case_names": [
+    "AB",
+    "Boundary Project — UTF-8 Normalized Cleanly"
+  ]
+}

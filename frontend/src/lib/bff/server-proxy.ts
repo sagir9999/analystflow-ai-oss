@@ -1,0 +1,517 @@
+/**
+ * Controlled Next.js server-side Backend for Frontend (BFF) boundary utilities.
+ *
+ * Security invariants:
+ * - No unrestricted proxy targets: resolves backend URL strictly to a validated loopback HTTP origin.
+ * - No untrusted header forwarding: strips inbound cookies, Authorization, Host, X-User-ID, X-Workspace-ID, X-Role, X-Forwarded-*.
+ * - Validates Origin/Referer/Sec-Fetch-Site and application/json on mutations at the BFF layer.
+ * - Never follows redirects automatically (`redirect: "manual"`).
+ * - Disables response caching (`Cache-Control: no-store`).
+ */
+
+import { NextResponse, type NextRequest } from "next/server";
+import type { ProblemDetails } from "@/types/api";
+
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const VALID_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
+const VALID_CURSOR_RE = /^[A-Za-z0-9_=+\-/]{1,512}$/;
+const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
+const DEFAULT_BACKEND_ORIGIN = "http://127.0.0.1:8000";
+const DEFAULT_ALLOWED_FRONTEND_ORIGINS = new Set([
+  "http://127.0.0.1:3000",
+  "http://localhost:3000",
+]);
+const MAX_JSON_BODY_BYTES = 64 * 1024;
+const MAX_UPSTREAM_RESPONSE_BYTES = 1024 * 1024;
+const UPSTREAM_TIMEOUT_MS = 8000;
+const DEFAULT_ALLOWED_BACKEND_PORTS = new Set(["8000"]);
+
+function resolveAllowedBackendPorts(): Set<string> {
+  const raw = process.env.BACKEND_ALLOWED_PORTS?.trim();
+  if (!raw) return DEFAULT_ALLOWED_BACKEND_PORTS;
+  return new Set(
+    raw
+      .split(",")
+      .map((item) => item.trim())
+      .filter((item) => /^\d{1,5}$/.test(item)),
+  );
+}
+
+export function resolveValidatedBackendOrigin(): string {
+  const candidates = [
+    process.env.BACKEND_API_BASE_URL?.trim(),
+    process.env.NEXT_PUBLIC_API_BASE_URL?.trim(),
+    DEFAULT_BACKEND_ORIGIN,
+  ];
+  const allowedPorts = resolveAllowedBackendPorts();
+
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    const parsed = new URL(candidate);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      throw new Error("Configured backend API URL must use HTTP(S).");
+    }
+    if (!LOOPBACK_HOSTNAMES.has(parsed.hostname.toLowerCase())) {
+      throw new Error(
+        `Refusing non-loopback BFF backend target '${parsed.hostname}' in development mode.`,
+      );
+    }
+    if (parsed.username || parsed.password) {
+      throw new Error("Configured backend URL must not include embedded credentials.");
+    }
+    if ((parsed.pathname && parsed.pathname !== "/") || parsed.search || parsed.hash) {
+      throw new Error("Configured backend URL must contain only scheme, host, and port.");
+    }
+    const effectivePort = parsed.port || (parsed.protocol === "https:" ? "443" : "80");
+    if (!allowedPorts.has(effectivePort)) {
+      throw new Error(`Configured backend port '${effectivePort}' is not in the approved allowlist.`);
+    }
+    return parsed.origin;
+  }
+  return DEFAULT_BACKEND_ORIGIN;
+}
+
+async function readStreamWithByteLimit(
+  stream: ReadableStream<Uint8Array>,
+  maxBytes: number,
+): Promise<{ exceeded: false; text: string } | { exceeded: true }> {
+  const reader = stream.getReader();
+  const chunks: Uint8Array[] = [];
+  let totalBytes = 0;
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        totalBytes += value.byteLength;
+        if (totalBytes > maxBytes) {
+          await reader.cancel().catch(() => {});
+          return { exceeded: true };
+        }
+        chunks.push(value);
+      }
+    }
+  } finally {
+    reader.releaseLock();
+  }
+
+  const combined = new Uint8Array(totalBytes);
+  let offset = 0;
+  for (const chunk of chunks) {
+    combined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return { exceeded: false, text: new TextDecoder("utf-8").decode(combined) };
+}
+
+function resolveAllowedFrontendOrigins(): Set<string> {
+  const raw = process.env.ANALYSTFLOW_ALLOWED_ORIGIN?.trim();
+  if (!raw) return DEFAULT_ALLOWED_FRONTEND_ORIGINS;
+  return new Set(
+    raw
+      .split(",")
+      .map((item) => item.trim().replace(/\/+$/, "").toLowerCase())
+      .filter(Boolean),
+  );
+}
+
+function extractNormalizedOrigin(rawUrl: string): string | null {
+  const cleaned = rawUrl.trim().replace(/\/+$/, "");
+  if (!cleaned || cleaned.toLowerCase() === "null") return null;
+  try {
+    const parsed = new URL(cleaned);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") return null;
+    return parsed.origin.toLowerCase();
+  } catch {
+    return null;
+  }
+}
+
+export function resolveSafeRequestId(inbound: string | null): string {
+  if (inbound) {
+    const trimmed = inbound.trim();
+    if (VALID_REQUEST_ID_RE.test(trimmed)) return trimmed;
+  }
+  return crypto.randomUUID();
+}
+
+export function problemJsonResponse(
+  status: number,
+  problem: ProblemDetails,
+): NextResponse<ProblemDetails> {
+  const res = NextResponse.json(problem, { status });
+  res.headers.set("Cache-Control", "no-store, max-age=0");
+  res.headers.set("Pragma", "no-cache");
+  res.headers.set("X-Content-Type-Options", "nosniff");
+  if (problem.request_id) {
+    res.headers.set("X-Request-ID", problem.request_id);
+  }
+  return res;
+}
+
+export function isValidUuidParam(value: string): boolean {
+  return UUID_RE.test(value);
+}
+
+export function validatePaginationParams(searchParams: URLSearchParams):
+  | { ok: true; queryString: string }
+  | { ok: false; error: NextResponse<ProblemDetails> } {
+  const out = new URLSearchParams();
+
+  const rawLimit = searchParams.get("limit");
+  if (rawLimit !== null) {
+    if (!/^\d+$/.test(rawLimit)) {
+      return {
+        ok: false,
+        error: problemJsonResponse(422, {
+          code: "VALIDATION_ERROR",
+          detail: "Query parameter 'limit' must be an integer between 1 and 100.",
+          request_id: null,
+          retryable: false,
+        }),
+      };
+    }
+    const parsedLimit = Number.parseInt(rawLimit, 10);
+    if (parsedLimit < 1 || parsedLimit > 100) {
+      return {
+        ok: false,
+        error: problemJsonResponse(422, {
+          code: "VALIDATION_ERROR",
+          detail: "Query parameter 'limit' must be between 1 and 100.",
+          request_id: null,
+          retryable: false,
+        }),
+      };
+    }
+    out.set("limit", String(parsedLimit));
+  }
+
+  const rawCursor = searchParams.get("cursor");
+  if (rawCursor !== null && rawCursor.length > 0) {
+    if (!VALID_CURSOR_RE.test(rawCursor)) {
+      return {
+        ok: false,
+        error: problemJsonResponse(422, {
+          code: "VALIDATION_ERROR",
+          detail: "Query parameter 'cursor' has an invalid format.",
+          request_id: null,
+          retryable: false,
+        }),
+      };
+    }
+    out.set("cursor", rawCursor);
+  }
+
+  const encoded = out.toString();
+  return { ok: true, queryString: encoded ? `?${encoded}` : "" };
+}
+
+export function validateBffMutationRequest(
+  request: NextRequest,
+  requestId: string,
+): { ok: true; forwardedOrigin: string | null } | { ok: false; response: NextResponse<ProblemDetails> } {
+  const secFetchSite = (request.headers.get("sec-fetch-site") ?? "").trim().toLowerCase();
+  if (secFetchSite === "cross-site") {
+    return {
+      ok: false,
+      response: problemJsonResponse(403, {
+        code: "CROSS_SITE_REQUEST_BLOCKED",
+        detail: "Cross-site state-changing requests are forbidden.",
+        request_id: requestId,
+        retryable: false,
+      }),
+    };
+  }
+
+  const allowedOrigins = resolveAllowedFrontendOrigins();
+  const originHeader = request.headers.get("origin");
+  let resolvedOrigin: string | null = null;
+
+  if (originHeader !== null) {
+    const parsed = extractNormalizedOrigin(originHeader);
+    if (!parsed || !allowedOrigins.has(parsed)) {
+      return {
+        ok: false,
+        response: problemJsonResponse(403, {
+          code: "ORIGIN_NOT_ALLOWED",
+          detail: "Origin is not permitted for state-changing BFF requests.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+    resolvedOrigin = parsed;
+  } else {
+    const refererHeader = request.headers.get("referer");
+    if (refererHeader !== null) {
+      const parsedRef = extractNormalizedOrigin(refererHeader);
+      if (!parsedRef || !allowedOrigins.has(parsedRef)) {
+        return {
+          ok: false,
+          response: problemJsonResponse(403, {
+            code: "ORIGIN_NOT_ALLOWED",
+            detail: "Referer origin is not permitted for state-changing BFF requests.",
+            request_id: requestId,
+            retryable: false,
+          }),
+        };
+      }
+      resolvedOrigin = parsedRef;
+    }
+  }
+
+  const rawContentType = request.headers.get("content-type") ?? "";
+  const mediaType = rawContentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+  if (mediaType !== "application/json") {
+    return {
+      ok: false,
+      response: problemJsonResponse(415, {
+        code: "UNSUPPORTED_MEDIA_TYPE",
+        detail: "State-changing BFF requests must use 'application/json'.",
+        request_id: requestId,
+        retryable: false,
+      }),
+    };
+  }
+
+  return { ok: true, forwardedOrigin: resolvedOrigin };
+}
+
+export interface ForwardOptions {
+  readonly method: "GET" | "POST" | "PATCH";
+  readonly upstreamPath: string;
+  readonly request: NextRequest;
+  readonly bodyText?: string;
+}
+
+export async function forwardJsonToBackend({
+  method,
+  upstreamPath,
+  request,
+  bodyText,
+}: ForwardOptions): Promise<NextResponse> {
+  const requestId = resolveSafeRequestId(request.headers.get("x-request-id"));
+
+  if (
+    upstreamPath.includes("..") ||
+    upstreamPath.includes("%2e") ||
+    upstreamPath.includes("%2E") ||
+    !upstreamPath.startsWith("/")
+  ) {
+    return problemJsonResponse(400, {
+      code: "INVALID_ROUTE_PATH",
+      detail: "Invalid backend path.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  // Never strip an unexpected Authorization header into a valid local dev identity:
+  // reject unexpected Authorization headers on /api/bff/v1/* consistently with FastAPI.
+  if (upstreamPath.startsWith("/api/v1/") && request.headers.get("authorization") !== null) {
+    return problemJsonResponse(401, {
+      code: "UNAUTHORIZED",
+      detail: "Bearer or custom Authorization credentials are unsupported in local development mode.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  let forwardedOrigin: string | null = null;
+  if (method !== "GET") {
+    const guard = validateBffMutationRequest(request, requestId);
+    if (!guard.ok) return guard.response;
+    forwardedOrigin = guard.forwardedOrigin;
+  }
+
+  if (bodyText !== undefined && new TextEncoder().encode(bodyText).byteLength > MAX_JSON_BODY_BYTES) {
+    return problemJsonResponse(413, {
+      code: "PAYLOAD_TOO_LARGE",
+      detail: "JSON payload exceeds maximum allowed size.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  let backendOrigin: string;
+  try {
+    backendOrigin = resolveValidatedBackendOrigin();
+  } catch {
+    return problemJsonResponse(500, {
+      code: "BFF_CONFIGURATION_ERROR",
+      detail: "Backend target configuration failed security validation.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  const targetUrl = new URL(upstreamPath, backendOrigin);
+  if (targetUrl.origin !== backendOrigin) {
+    return problemJsonResponse(400, {
+      code: "INVALID_ROUTE_PATH",
+      detail: "Resolved upstream origin mismatch.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  const outboundHeaders: Record<string, string> = {
+    Accept: "application/json",
+    "X-Request-ID": requestId,
+  };
+  if (method !== "GET") {
+    outboundHeaders["Content-Type"] = "application/json";
+    if (forwardedOrigin) {
+      outboundHeaders.Origin = forwardedOrigin;
+    }
+  }
+
+  try {
+    const upstreamResponse = await fetch(targetUrl.toString(), {
+      method,
+      headers: outboundHeaders,
+      body: bodyText,
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
+    });
+
+    if (upstreamResponse.status >= 300 && upstreamResponse.status < 400) {
+      return problemJsonResponse(502, {
+        code: "UPSTREAM_REDIRECT_BLOCKED",
+        detail: "Unexpected backend redirect response was blocked.",
+        request_id: requestId,
+        retryable: false,
+      });
+    }
+
+    const upstreamRequestId = resolveSafeRequestId(
+      upstreamResponse.headers.get("x-request-id") ?? requestId,
+    );
+    const contentType = upstreamResponse.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      return problemJsonResponse(502, {
+        code: "UPSTREAM_INVALID_RESPONSE",
+        detail: "Backend returned a non-JSON response.",
+        request_id: upstreamRequestId,
+        retryable: upstreamResponse.status >= 500,
+      });
+    }
+
+    let parsedJson: unknown;
+    if (upstreamResponse.body) {
+      const limited = await readStreamWithByteLimit(
+        upstreamResponse.body,
+        MAX_UPSTREAM_RESPONSE_BYTES,
+      );
+      if (limited.exceeded) {
+        return problemJsonResponse(502, {
+          code: "UPSTREAM_RESPONSE_TOO_LARGE",
+          detail: "Backend response exceeded maximum allowed size.",
+          request_id: upstreamRequestId,
+          retryable: false,
+        });
+      }
+      parsedJson = JSON.parse(limited.text);
+    } else {
+      parsedJson = await upstreamResponse.json();
+    }
+    const res = NextResponse.json(parsedJson, { status: upstreamResponse.status });
+    res.headers.set("Cache-Control", "no-store, max-age=0");
+    res.headers.set("Pragma", "no-cache");
+    res.headers.set("X-Content-Type-Options", "nosniff");
+    res.headers.set("X-Request-ID", upstreamRequestId);
+    return res;
+  } catch (error) {
+    const isTimeout = error instanceof DOMException && error.name === "TimeoutError";
+    return problemJsonResponse(isTimeout ? 504 : 503, {
+      code: isTimeout ? "BACKEND_TIMEOUT" : "BACKEND_UNAVAILABLE",
+      detail: isTimeout
+        ? "Backend API request timed out."
+        : "Backend API is unreachable on configured local loopback.",
+      request_id: requestId,
+      retryable: !isTimeout && method === "GET",
+    });
+  }
+}
+
+export async function readBoundedJsonBody(
+  request: NextRequest,
+  requestId: string,
+): Promise<{ ok: true; bodyText: string } | { ok: false; response: NextResponse<ProblemDetails> }> {
+  const rawLength = request.headers.get("content-length");
+  if (rawLength !== null) {
+    const parsed = Number.parseInt(rawLength, 10);
+    if (Number.isFinite(parsed) && parsed > MAX_JSON_BODY_BYTES) {
+      return {
+        ok: false,
+        response: problemJsonResponse(413, {
+          code: "PAYLOAD_TOO_LARGE",
+          detail: "JSON payload exceeds maximum allowed size.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+  }
+
+  let text: string;
+  if (request.body) {
+    const streamed = await readStreamWithByteLimit(request.body, MAX_JSON_BODY_BYTES);
+    if (streamed.exceeded) {
+      return {
+        ok: false,
+        response: problemJsonResponse(413, {
+          code: "PAYLOAD_TOO_LARGE",
+          detail: "JSON payload exceeds maximum allowed size.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+    text = streamed.text;
+  } else {
+    text = await request.text();
+    if (new TextEncoder().encode(text).byteLength > MAX_JSON_BODY_BYTES) {
+      return {
+        ok: false,
+        response: problemJsonResponse(413, {
+          code: "PAYLOAD_TOO_LARGE",
+          detail: "JSON payload exceeds maximum allowed size.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+  }
+
+  let parsedBody: unknown;
+  try {
+    parsedBody = JSON.parse(text);
+  } catch {
+    return {
+      ok: false,
+      response: problemJsonResponse(400, {
+        code: "INVALID_JSON",
+        detail: "Request body must be valid JSON.",
+        request_id: requestId,
+        retryable: false,
+      }),
+    };
+  }
+
+  if (typeof parsedBody !== "object" || parsedBody === null || Array.isArray(parsedBody)) {
+    return {
+      ok: false,
+      response: problemJsonResponse(422, {
+        code: "VALIDATION_ERROR",
+        detail: "JSON request body must be an object.",
+        request_id: requestId,
+        retryable: false,
+      }),
+    };
+  }
+
+  return { ok: true, bodyText: JSON.stringify(parsedBody) };
+}

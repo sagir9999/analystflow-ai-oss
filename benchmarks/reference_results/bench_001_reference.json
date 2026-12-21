@@ -1,0 +1,22 @@
+{
+  "fixture_id": "bench_001_clean_numerical",
+  "scope": "Core MVP (preparatory subset — analytical engine not yet implemented)",
+  "scope_note": "Covers descriptive statistical conventions and paired monotone series for [10,20,30,40,50]; formal BENCH-001 execution awaits Phase 4 analytical tools.",
+  "synthetic_only": true,
+  "contains_pii": false,
+  "metric_x": {
+    "count": 5,
+    "sum": 150.0,
+    "mean": 30.0,
+    "median": 30.0,
+    "min": 10.0,
+    "max": 50.0,
+    "range": 40.0,
+    "population_variance": 200.0,
+    "sample_variance": 250.0,
+    "population_std_dev": 14.142135623730951,
+    "sample_std_dev": 15.811388300841896
+  },
+  "pearson_r_xy": 1.0,
+  "spearman_rho_xy": 1.0
+}

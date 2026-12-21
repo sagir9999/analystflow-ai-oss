@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+:root {
+  /* Approved core palette */
+  --color-bg-primary: #0B1120;
+  --color-bg-surface: #111827;
+  --color-border-subtle: #334155;
+  --color-accent-primary: #6366F1;
+  --color-accent-ai: #8B5CF6;
+  --color-text-primary: #F8FAFC;
+  --color-status-success: #10B981;
+  --color-status-warning: #F59E0B;
+  --color-status-critical: #EF4444;
+
+  /* Extended surface, border, text & interactive hierarchy */
+  --color-bg-elevated: #1E293B;
+  --color-bg-inset: #080D1A;
+  --color-border-strong: #475569;
+  --color-text-secondary: #CBD5E1;
+  --color-text-muted: #94A3B8;
+  --color-text-on-accent: #FFFFFF;
+
+  /* High-contrast accessible control and semantic label colors */
+  --color-accent-primary-solid: #4F46E5;
+  --color-accent-primary-hover: #4338CA;
+  --color-interactive-hover: rgba(148, 163, 184, 0.12);
+  --color-interactive-active: rgba(99, 102, 241, 0.18);
+  --color-focus-ring: #818CF8;
+  --color-disabled-bg: #1E293B;
+  --color-disabled-text: #64748B;
+
+  --color-status-success-text: #34D399;
+  --color-status-warning-text: #FBBF24;
+  --color-status-critical-text: #F87171;
+  --color-accent-ai-text: #C4B5FD;
+
+  /* Shell layout dimensions (desktop targets) */
+  --shell-topbar-height: 3.5rem;
+  --shell-sidebar-width: 14.5rem;
+  --shell-sidebar-collapsed-width: 4.25rem;
+  --shell-ai-panel-width: 22rem;
+
+  /* Spacing & radius tokens */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --space-section: 1.5rem;
+  --space-card: 1.25rem;
+
+  /* Local system font fallbacks (no external font fetches) */
+  --font-sans-fallback: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono-fallback: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans-fallback);
+  }
+
+  body {
+    min-height: 100vh;
+    background-color: var(--color-bg-primary);
+    color: var(--color-text-primary);
+    font-family: var(--font-sans-fallback);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  code,
+  kbd,
+  pre {
+    font-family: var(--font-mono-fallback);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.foundation-grid-bg {
+  background-image:
+    radial-gradient(circle at 18% 12%, rgba(99, 102, 241, 0.14), transparent 36%),
+    radial-gradient(circle at 82% 18%, rgba(139, 92, 246, 0.12), transparent 34%);
+}
+
+.skip-link {
+  position: absolute;
+  left: 1rem;
+  top: -3.5rem;
+  z-index: 60;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-accent-primary-solid);
+  color: var(--color-text-on-accent);
+  padding: 0.5rem 0.875rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  transition: top 120ms ease;
+}
+
+.skip-link:focus {
+  top: 1rem;
+}

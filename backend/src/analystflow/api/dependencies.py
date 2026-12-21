@@ -1,0 +1,62 @@
+"""Reusable FastAPI API dependencies resolving the server-verified current user."""
+
+from __future__ import annotations
+
+from fastapi import Depends, Request
+from sqlalchemy.orm import Session
+
+from analystflow.core.errors import ServiceUnavailableError
+from analystflow.core.logging import get_logger
+from analystflow.domain.identity import AuthenticatedUser, IdentityRequestContext
+from analystflow.infrastructure.database import get_db_session
+from analystflow.services.dataset_ingestion_service import DatasetIngestionService
+from analystflow.services.identity_provider import UNTRUSTED_IDENTITY_HEADERS, IdentityProvider
+from analystflow.services.identity_service import resolve_authenticated_user
+from analystflow.services.profiling_service import DatasetProfilingService
+
+_logger = get_logger("analystflow.api.auth")
+
+
+def get_current_user(
+    request: Request,
+    session: Session = Depends(get_db_session),  # noqa: B008
+) -> AuthenticatedUser:
+    """Resolve the active authenticated user via configured provider without arbitrary fallback."""
+    provider: IdentityProvider | None = getattr(request.app.state, "identity_provider", None)
+    if provider is None:
+        raise ServiceUnavailableError("Identity provider is not initialized.")
+
+    present_untrusted = tuple(
+        header for header in UNTRUSTED_IDENTITY_HEADERS if header in request.headers
+    )
+    req_context = IdentityRequestContext(
+        authorization_header=request.headers.get("authorization"),
+        present_untrusted_headers=present_untrusted,
+    )
+    principal = provider.authenticate_request(req_context)
+    user = resolve_authenticated_user(session, principal)
+    _logger.info(
+        "current_user_resolved",
+        user_id=user.user_id,
+        auth_mode=user.auth_mode,
+        request_id=getattr(request.state, "request_id", None),
+    )
+    return user
+
+
+def get_dataset_ingestion_service(request: Request) -> DatasetIngestionService:
+    """Resolve the initialized dataset ingestion service from FastAPI app state."""
+    service: DatasetIngestionService | None = getattr(
+        request.app.state, "dataset_ingestion_service", None
+    )
+    if service is None:
+        raise ServiceUnavailableError("Dataset storage and ingestion service is not initialized.")
+    return service
+
+
+def get_profiling_service(request: Request) -> DatasetProfilingService:
+    """Resolve the initialized dataset profiling service from FastAPI app state."""
+    service: DatasetProfilingService | None = getattr(request.app.state, "profiling_service", None)
+    if service is None:
+        raise ServiceUnavailableError("Dataset profiling service is not initialized.")
+    return service

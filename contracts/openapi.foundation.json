@@ -1,0 +1,3174 @@
+{
+  "components": {
+    "schemas": {
+      "Body_upload_dataset_endpoint_api_v1_projects__project_id__datasets_post": {
+        "properties": {
+          "file": {
+            "contentMediaType": "application/octet-stream",
+            "format": "binary",
+            "title": "File",
+            "type": "string"
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "title": "Body_upload_dataset_endpoint_api_v1_projects__project_id__datasets_post",
+        "type": "object"
+      },
+      "CategoryFrequency": {
+        "additionalProperties": false,
+        "description": "Deterministic top-value frequency summary for categorical/text columns.",
+        "properties": {
+          "count": {
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "share": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share",
+            "type": "number"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "count",
+          "share"
+        ],
+        "title": "CategoryFrequency",
+        "type": "object"
+      },
+      "ColumnProfileRead": {
+        "additionalProperties": false,
+        "description": "Per-column deterministic statistics, missingness, cardinality, and sensitivity.",
+        "properties": {
+          "count": {
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "distinct_count": {
+            "minimum": 0.0,
+            "title": "Distinct Count",
+            "type": "integer"
+          },
+          "distinct_ratio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Distinct Ratio"
+          },
+          "duckdb_dtype": {
+            "title": "Duckdb Dtype",
+            "type": "string"
+          },
+          "histogram": {
+            "items": {
+              "$ref": "#/components/schemas/NumericHistogramBin"
+            },
+            "title": "Histogram",
+            "type": "array"
+          },
+          "iqr": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iqr"
+          },
+          "is_all_unique": {
+            "title": "Is All Unique",
+            "type": "boolean"
+          },
+          "is_constant": {
+            "title": "Is Constant",
+            "type": "boolean"
+          },
+          "is_empty": {
+            "title": "Is Empty",
+            "type": "boolean"
+          },
+          "is_high_cardinality": {
+            "title": "Is High Cardinality",
+            "type": "boolean"
+          },
+          "logical_type": {
+            "$ref": "#/components/schemas/LogicalColumnType"
+          },
+          "max_timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Timestamp"
+          },
+          "max_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Value"
+          },
+          "mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mean"
+          },
+          "median": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median"
+          },
+          "min_timestamp": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Timestamp"
+          },
+          "min_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Value"
+          },
+          "missing_count": {
+            "minimum": 0.0,
+            "title": "Missing Count",
+            "type": "integer"
+          },
+          "missing_rate": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Missing Rate",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "non_null_count": {
+            "minimum": 0.0,
+            "title": "Non Null Count",
+            "type": "integer"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "outlier_count_iqr": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outlier Count Iqr"
+          },
+          "outlier_count_zscore": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outlier Count Zscore"
+          },
+          "pii_categories": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pii Categories",
+            "type": "array"
+          },
+          "pii_detection_basis": {
+            "default": "none",
+            "enum": [
+              "none",
+              "column_name",
+              "value_pattern",
+              "both"
+            ],
+            "title": "Pii Detection Basis",
+            "type": "string"
+          },
+          "population_std_dev": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Std Dev"
+          },
+          "population_variance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Population Variance"
+          },
+          "potential_pii": {
+            "default": false,
+            "title": "Potential Pii",
+            "type": "boolean"
+          },
+          "q25": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q25"
+          },
+          "q75": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Q75"
+          },
+          "range": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Range"
+          },
+          "sample_std_dev": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Std Dev"
+          },
+          "sample_variance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sample Variance"
+          },
+          "skewness": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skewness"
+          },
+          "sum": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sum"
+          },
+          "top_values": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryFrequency"
+            },
+            "title": "Top Values",
+            "type": "array"
+          },
+          "top_values_redacted": {
+            "default": false,
+            "title": "Top Values Redacted",
+            "type": "boolean"
+          },
+          "type_ambiguity_flag": {
+            "default": false,
+            "title": "Type Ambiguity Flag",
+            "type": "boolean"
+          },
+          "undefined_explanations": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Undefined Explanations",
+            "type": "object"
+          }
+        },
+        "required": [
+          "name",
+          "duckdb_dtype",
+          "logical_type",
+          "nullable",
+          "non_null_count",
+          "missing_count",
+          "missing_rate",
+          "distinct_count",
+          "is_empty",
+          "is_constant",
+          "is_all_unique",
+          "is_high_cardinality",
+          "count"
+        ],
+        "title": "ColumnProfileRead",
+        "type": "object"
+      },
+      "ColumnSchemaRead": {
+        "additionalProperties": false,
+        "description": "Typed column descriptor stored on a materialized V1 dataset version.",
+        "properties": {
+          "dtype": {
+            "title": "Dtype",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "dtype",
+          "nullable"
+        ],
+        "title": "ColumnSchemaRead",
+        "type": "object"
+      },
+      "CurrentUserResponse": {
+        "description": "Sanitized public current-user response contract aligned with API_SPECIFICATION.md.",
+        "properties": {
+          "auth_mode": {
+            "const": "development_loopback",
+            "title": "Auth Mode",
+            "type": "string"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "hosted_auth_implemented": {
+            "const": false,
+            "title": "Hosted Auth Implemented",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "disabled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "display_name",
+          "status",
+          "auth_mode",
+          "hosted_auth_implemented"
+        ],
+        "title": "CurrentUserResponse",
+        "type": "object"
+      },
+      "DatasetApiRead": {
+        "additionalProperties": false,
+        "description": "Sanitized dataset API response without exposing internal host storage paths.",
+        "properties": {
+          "active_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Version Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "original_artifact_id": {
+            "title": "Original Artifact Id",
+            "type": "string"
+          },
+          "original_filename": {
+            "title": "Original Filename",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "row_version": {
+            "minimum": 1.0,
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "source_format": {
+            "$ref": "#/components/schemas/DatasetSourceFormat"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DatasetStatus"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "original_artifact_id",
+          "source_format",
+          "original_filename",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "DatasetApiRead",
+        "type": "object"
+      },
+      "DatasetListResponse": {
+        "additionalProperties": false,
+        "description": "Paginated project dataset list matching API_SPECIFICATION.md.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetApiRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "has_more"
+        ],
+        "title": "DatasetListResponse",
+        "type": "object"
+      },
+      "DatasetProfileRead": {
+        "additionalProperties": false,
+        "description": "Consolidated profile payload for GET `/api/v1/dataset-versions/{id}/profile`.",
+        "properties": {
+          "column_count": {
+            "minimum": 0.0,
+            "title": "Column Count",
+            "type": "integer"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnProfileRead"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "constant_column_count": {
+            "minimum": 0.0,
+            "title": "Constant Column Count",
+            "type": "integer"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "duplicate_row_rate": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Duplicate Row Rate",
+            "type": "number"
+          },
+          "empty_column_count": {
+            "minimum": 0.0,
+            "title": "Empty Column Count",
+            "type": "integer"
+          },
+          "exact_duplicate_rows": {
+            "minimum": 0.0,
+            "title": "Exact Duplicate Rows",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "potential_pii_column_count": {
+            "minimum": 0.0,
+            "title": "Potential Pii Column Count",
+            "type": "integer"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "quality_status": {
+            "$ref": "#/components/schemas/QualityStatus"
+          },
+          "row_count": {
+            "minimum": 0.0,
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "rows_with_missing_count": {
+            "minimum": 0.0,
+            "title": "Rows With Missing Count",
+            "type": "integer"
+          },
+          "sensitivity_disclaimer": {
+            "title": "Sensitivity Disclaimer",
+            "type": "string"
+          },
+          "total_missing_cells": {
+            "minimum": 0.0,
+            "title": "Total Missing Cells",
+            "type": "integer"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "dataset_id",
+          "dataset_version_id",
+          "job_id",
+          "row_count",
+          "column_count",
+          "exact_duplicate_rows",
+          "duplicate_row_rate",
+          "rows_with_missing_count",
+          "total_missing_cells",
+          "constant_column_count",
+          "empty_column_count",
+          "potential_pii_column_count",
+          "quality_status",
+          "columns",
+          "sensitivity_disclaimer",
+          "computed_at"
+        ],
+        "title": "DatasetProfileRead",
+        "type": "object"
+      },
+      "DatasetQualityReportRead": {
+        "additionalProperties": false,
+        "description": "Consolidated data quality payload for GET `/api/v1/dataset-versions/{id}/quality`.",
+        "properties": {
+          "any_missingness_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Any Missingness Columns",
+            "type": "array"
+          },
+          "column_count": {
+            "minimum": 0.0,
+            "title": "Column Count",
+            "type": "integer"
+          },
+          "computed_at": {
+            "format": "date-time",
+            "title": "Computed At",
+            "type": "string"
+          },
+          "constant_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Constant Columns",
+            "type": "array"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "duplicate_row_rate": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Duplicate Row Rate",
+            "type": "number"
+          },
+          "empty_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Empty Columns",
+            "type": "array"
+          },
+          "exact_duplicate_rows": {
+            "minimum": 0.0,
+            "title": "Exact Duplicate Rows",
+            "type": "integer"
+          },
+          "flags": {
+            "items": {
+              "$ref": "#/components/schemas/QualityFlagRead"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
+          "high_missingness_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "High Missingness Columns",
+            "type": "array"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "outlier_iqr_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outlier Iqr Columns",
+            "type": "array"
+          },
+          "outlier_zscore_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outlier Zscore Columns",
+            "type": "array"
+          },
+          "potential_pii_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Potential Pii Columns",
+            "type": "array"
+          },
+          "quality_status": {
+            "$ref": "#/components/schemas/QualityStatus"
+          },
+          "row_count": {
+            "minimum": 0.0,
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "rows_with_missing_count": {
+            "minimum": 0.0,
+            "title": "Rows With Missing Count",
+            "type": "integer"
+          },
+          "sensitivity_disclaimer": {
+            "title": "Sensitivity Disclaimer",
+            "type": "string"
+          },
+          "total_missing_cells": {
+            "minimum": 0.0,
+            "title": "Total Missing Cells",
+            "type": "integer"
+          },
+          "type_ambiguity_columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Type Ambiguity Columns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset_version_id",
+          "dataset_id",
+          "job_id",
+          "quality_status",
+          "row_count",
+          "column_count",
+          "exact_duplicate_rows",
+          "duplicate_row_rate",
+          "rows_with_missing_count",
+          "total_missing_cells",
+          "empty_columns",
+          "constant_columns",
+          "high_missingness_columns",
+          "any_missingness_columns",
+          "outlier_iqr_columns",
+          "outlier_zscore_columns",
+          "type_ambiguity_columns",
+          "potential_pii_columns",
+          "flags",
+          "sensitivity_disclaimer",
+          "computed_at"
+        ],
+        "title": "DatasetQualityReportRead",
+        "type": "object"
+      },
+      "DatasetSourceFormat": {
+        "description": "Supported Core MVP tabular upload source formats (`FR-DAT-004`).",
+        "enum": [
+          "csv",
+          "xlsx"
+        ],
+        "title": "DatasetSourceFormat",
+        "type": "string"
+      },
+      "DatasetStatus": {
+        "description": "Logical dataset metadata status.",
+        "enum": [
+          "pending",
+          "active",
+          "error",
+          "deleted"
+        ],
+        "title": "DatasetStatus",
+        "type": "string"
+      },
+      "DatasetVersionApiRead": {
+        "additionalProperties": false,
+        "description": "Immutable dataset version API response exposing parsed tabular schema and lineage.",
+        "properties": {
+          "artifact_id": {
+            "title": "Artifact Id",
+            "type": "string"
+          },
+          "column_count": {
+            "minimum": 0.0,
+            "title": "Column Count",
+            "type": "integer"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnSchemaRead"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_restoration": {
+            "title": "Is Restoration",
+            "type": "boolean"
+          },
+          "parent_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Version Id"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "row_count": {
+            "minimum": 0.0,
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "version_number": {
+            "minimum": 1.0,
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "worksheet_selection_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Worksheet Selection Id"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dataset_id",
+          "workspace_id",
+          "project_id",
+          "version_number",
+          "artifact_id",
+          "columns",
+          "row_count",
+          "column_count",
+          "is_restoration",
+          "created_at"
+        ],
+        "title": "DatasetVersionApiRead",
+        "type": "object"
+      },
+      "DatasetVersionListResponse": {
+        "additionalProperties": false,
+        "description": "Ordered dataset version lineage response.",
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/DatasetVersionApiRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "items"
+        ],
+        "title": "DatasetVersionListResponse",
+        "type": "object"
+      },
+      "DatasetVersionSchemaResponse": {
+        "additionalProperties": false,
+        "description": "Schema endpoint payload aligned with GET `/api/v1/dataset-versions/{id}/schema`.",
+        "properties": {
+          "column_count": {
+            "minimum": 0.0,
+            "title": "Column Count",
+            "type": "integer"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/SchemaColumnDetailRead"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "profiled": {
+            "title": "Profiled",
+            "type": "boolean"
+          },
+          "row_count": {
+            "minimum": 0.0,
+            "title": "Row Count",
+            "type": "integer"
+          },
+          "version_number": {
+            "minimum": 1.0,
+            "title": "Version Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_version_id",
+          "dataset_id",
+          "version_number",
+          "row_count",
+          "column_count",
+          "profiled",
+          "columns"
+        ],
+        "title": "DatasetVersionSchemaResponse",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "JobAttemptRead": {
+        "additionalProperties": false,
+        "description": "Sanitized execution attempt record.",
+        "properties": {
+          "attempt_number": {
+            "minimum": 1.0,
+            "title": "Attempt Number",
+            "type": "integer"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Detail"
+          },
+          "fencing_token": {
+            "minimum": 1.0,
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "started_at": {
+            "format": "date-time",
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "job_id",
+          "attempt_number",
+          "fencing_token",
+          "status",
+          "started_at"
+        ],
+        "title": "JobAttemptRead",
+        "type": "object"
+      },
+      "JobAttemptsResponse": {
+        "additionalProperties": false,
+        "description": "Ordered attempt ledger response for GET `/api/v1/jobs/{id}/attempts`.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/JobAttemptRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "items"
+        ],
+        "title": "JobAttemptsResponse",
+        "type": "object"
+      },
+      "JobRead": {
+        "additionalProperties": false,
+        "description": "Sanitized durable job status payload.",
+        "properties": {
+          "attempt_count": {
+            "minimum": 0.0,
+            "title": "Attempt Count",
+            "type": "integer"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Id"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Detail"
+          },
+          "fencing_token": {
+            "minimum": 1.0,
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_type": {
+            "$ref": "#/components/schemas/JobType"
+          },
+          "max_attempts": {
+            "minimum": 1.0,
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          },
+          "status_url": {
+            "title": "Status Url",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "job_type",
+          "status",
+          "fencing_token",
+          "attempt_count",
+          "max_attempts",
+          "status_url",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "JobRead",
+        "type": "object"
+      },
+      "JobStatus": {
+        "description": "Durable pre-workflow / workflow execution job lifecycle states.",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ],
+        "title": "JobStatus",
+        "type": "string"
+      },
+      "JobType": {
+        "description": "Allowlisted background job types.",
+        "enum": [
+          "profile_dataset_version"
+        ],
+        "title": "JobType",
+        "type": "string"
+      },
+      "LivenessResponse": {
+        "description": "Process liveness response excluding confidential configuration or DB calls.",
+        "properties": {
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "const": "live",
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version"
+        ],
+        "title": "LivenessResponse",
+        "type": "object"
+      },
+      "LogicalColumnType": {
+        "description": "Normalized logical analytical column types inferred from immutable V1 Parquet.",
+        "enum": [
+          "integer",
+          "float",
+          "boolean",
+          "temporal",
+          "categorical",
+          "text",
+          "empty"
+        ],
+        "title": "LogicalColumnType",
+        "type": "string"
+      },
+      "NumericHistogramBin": {
+        "additionalProperties": false,
+        "description": "Finite equal-width histogram bin for numeric columns.",
+        "properties": {
+          "count": {
+            "minimum": 0.0,
+            "title": "Count",
+            "type": "integer"
+          },
+          "lower": {
+            "title": "Lower",
+            "type": "number"
+          },
+          "upper": {
+            "title": "Upper",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lower",
+          "upper",
+          "count"
+        ],
+        "title": "NumericHistogramBin",
+        "type": "object"
+      },
+      "ProfileJobAcceptedResponse": {
+        "additionalProperties": false,
+        "description": "202 Accepted response payload returned after durable profile job persistence.",
+        "properties": {
+          "job": {
+            "$ref": "#/components/schemas/JobRead"
+          },
+          "profile_url": {
+            "title": "Profile Url",
+            "type": "string"
+          },
+          "quality_url": {
+            "title": "Quality Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job",
+          "profile_url",
+          "quality_url"
+        ],
+        "title": "ProfileJobAcceptedResponse",
+        "type": "object"
+      },
+      "ProjectCreateRequest": {
+        "additionalProperties": false,
+        "description": "Validated project creation payload rejecting extra or privileged client fields.",
+        "properties": {
+          "business_objective": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Business Objective",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domain": {
+            "$ref": "#/components/schemas/ProjectDomain",
+            "default": "general"
+          },
+          "name": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "business_objective"
+        ],
+        "title": "ProjectCreateRequest",
+        "type": "object"
+      },
+      "ProjectDomain": {
+        "description": "Allowlisted analytical domains aligned with PRD.md representative cases.",
+        "enum": [
+          "general",
+          "sales",
+          "profitability",
+          "finance",
+          "survey",
+          "churn",
+          "segmentation",
+          "forecasting",
+          "inventory"
+        ],
+        "title": "ProjectDomain",
+        "type": "string"
+      },
+      "ProjectListResponse": {
+        "description": "Cursor-paginated project collection contract (`API_SPECIFICATION.md`).",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "has_more"
+        ],
+        "title": "ProjectListResponse",
+        "type": "object"
+      },
+      "ProjectRead": {
+        "description": "Sanitized public project response schema excluding fake metrics or internal metadata.",
+        "properties": {
+          "business_objective": {
+            "title": "Business Objective",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "name",
+          "business_objective",
+          "description",
+          "domain",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ProjectRead",
+        "type": "object"
+      },
+      "ProjectUpdateRequest": {
+        "additionalProperties": false,
+        "description": "Validated allowlisted project metadata update requiring `expected_row_version`.",
+        "properties": {
+          "business_objective": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Business Objective"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "maxLength": 4000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectDomain"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "required": [
+          "expected_row_version"
+        ],
+        "title": "ProjectUpdateRequest",
+        "type": "object"
+      },
+      "QualityFlagRead": {
+        "additionalProperties": false,
+        "description": "Structured dataset quality warning or issue indicator.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "column": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Column"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warning",
+              "high"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "detail"
+        ],
+        "title": "QualityFlagRead",
+        "type": "object"
+      },
+      "QualityStatus": {
+        "description": "Consolidated version-level data quality assessment tier.",
+        "enum": [
+          "good",
+          "warnings",
+          "issues_detected"
+        ],
+        "title": "QualityStatus",
+        "type": "string"
+      },
+      "ReadinessComponents": {
+        "description": "Honest component readiness breakdown distinguishing foundation vs product scope.",
+        "properties": {
+          "ai_provider": {
+            "const": "mock_uninitialized",
+            "title": "Ai Provider",
+            "type": "string"
+          },
+          "auth": {
+            "enum": [
+              "development_loopback_ready",
+              "development_identity_missing",
+              "account_disabled",
+              "unavailable",
+              "not_initialized",
+              "error"
+            ],
+            "title": "Auth",
+            "type": "string"
+          },
+          "configuration": {
+            "enum": [
+              "ready",
+              "not_initialized",
+              "error"
+            ],
+            "title": "Configuration",
+            "type": "string"
+          },
+          "database": {
+            "enum": [
+              "ready",
+              "migration_required",
+              "unavailable",
+              "not_initialized",
+              "error"
+            ],
+            "title": "Database",
+            "type": "string"
+          },
+          "hosted_auth": {
+            "const": "not_implemented",
+            "title": "Hosted Auth",
+            "type": "string"
+          },
+          "migrations": {
+            "enum": [
+              "current",
+              "required",
+              "unknown"
+            ],
+            "title": "Migrations",
+            "type": "string"
+          },
+          "worker": {
+            "const": "not_implemented",
+            "title": "Worker",
+            "type": "string"
+          },
+          "workspace": {
+            "enum": [
+              "ready",
+              "workspace_missing",
+              "suspended",
+              "unavailable",
+              "not_initialized",
+              "error"
+            ],
+            "title": "Workspace",
+            "type": "string"
+          }
+        },
+        "required": [
+          "configuration",
+          "database",
+          "migrations",
+          "auth",
+          "workspace",
+          "hosted_auth",
+          "worker",
+          "ai_provider"
+        ],
+        "title": "ReadinessComponents",
+        "type": "object"
+      },
+      "ReadinessResponse": {
+        "description": "Readiness payload distinguishing Phase 3.7 foundation state from full product state.",
+        "properties": {
+          "components": {
+            "$ref": "#/components/schemas/ReadinessComponents"
+          },
+          "foundation_ready": {
+            "title": "Foundation Ready",
+            "type": "boolean"
+          },
+          "full_product_ready": {
+            "title": "Full Product Ready",
+            "type": "boolean"
+          },
+          "service": {
+            "title": "Service",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "foundation_ready",
+              "not_ready"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "service",
+          "version",
+          "foundation_ready",
+          "full_product_ready",
+          "components"
+        ],
+        "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "SchemaColumnDetailRead": {
+        "additionalProperties": false,
+        "description": "Schema column summary including optional ambiguity/PII flags when profiled.",
+        "properties": {
+          "dtype": {
+            "title": "Dtype",
+            "type": "string"
+          },
+          "logical_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LogicalColumnType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "potential_pii": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potential Pii"
+          },
+          "type_ambiguity_flag": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ambiguity Flag"
+          }
+        },
+        "required": [
+          "name",
+          "dtype",
+          "nullable"
+        ],
+        "title": "SchemaColumnDetailRead",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "WorksheetInfo": {
+        "additionalProperties": false,
+        "description": "Safe worksheet metadata extracted from immutable V0 XLSX bytes without formula evaluation.",
+        "properties": {
+          "estimated_columns": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Columns"
+          },
+          "estimated_rows": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Estimated Rows"
+          },
+          "sheet_index": {
+            "minimum": 0.0,
+            "title": "Sheet Index",
+            "type": "integer"
+          },
+          "sheet_name": {
+            "title": "Sheet Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sheet_name",
+          "sheet_index"
+        ],
+        "title": "WorksheetInfo",
+        "type": "object"
+      },
+      "WorksheetListResponse": {
+        "additionalProperties": false,
+        "description": "Response listing inspectable worksheets belonging to an uploaded XLSX dataset.",
+        "properties": {
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorksheetInfo"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "source_format": {
+            "$ref": "#/components/schemas/DatasetSourceFormat"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "source_format",
+          "items"
+        ],
+        "title": "WorksheetListResponse",
+        "type": "object"
+      },
+      "WorksheetSelectionRead": {
+        "additionalProperties": false,
+        "description": "Persisted XLSX worksheet selection and header metadata.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "header_row_index": {
+            "minimum": 0.0,
+            "title": "Header Row Index",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "parser_summary_json": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parser Summary Json"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sheet_index": {
+            "minimum": 0.0,
+            "title": "Sheet Index",
+            "type": "integer"
+          },
+          "sheet_name": {
+            "title": "Sheet Name",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "dataset_id",
+          "workspace_id",
+          "project_id",
+          "sheet_name",
+          "sheet_index",
+          "header_row_index",
+          "created_at"
+        ],
+        "title": "WorksheetSelectionRead",
+        "type": "object"
+      },
+      "WorksheetSelectionRequest": {
+        "additionalProperties": false,
+        "description": "Validated user request selecting an XLSX worksheet and header row for V1 ingestion.",
+        "properties": {
+          "header_row_index": {
+            "default": 0,
+            "maximum": 500.0,
+            "minimum": 0.0,
+            "title": "Header Row Index",
+            "type": "integer"
+          },
+          "sheet_index": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Index"
+          },
+          "sheet_name": {
+            "anyOf": [
+              {
+                "maxLength": 255,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sheet Name"
+          }
+        },
+        "title": "WorksheetSelectionRequest",
+        "type": "object"
+      },
+      "WorksheetSelectionResultRead": {
+        "additionalProperties": false,
+        "description": "Result returned after persisting XLSX worksheet selection and V1 Parquet materialization.",
+        "properties": {
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetApiRead"
+          },
+          "selection": {
+            "$ref": "#/components/schemas/WorksheetSelectionRead"
+          },
+          "version": {
+            "$ref": "#/components/schemas/DatasetVersionApiRead"
+          }
+        },
+        "required": [
+          "selection",
+          "dataset",
+          "version"
+        ],
+        "title": "WorksheetSelectionResultRead",
+        "type": "object"
+      },
+      "WorkspaceListResponse": {
+        "description": "Cursor-paginated workspace collection contract.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "has_more"
+        ],
+        "title": "WorkspaceListResponse",
+        "type": "object"
+      },
+      "WorkspaceRead": {
+        "description": "Sanitized public representation of a personal workspace.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "owner_user_id": {
+            "title": "Owner User Id",
+            "type": "string"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "suspended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "owner_user_id",
+          "name",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WorkspaceRead",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "description": "Autonomous Analytics. Human Governance. Phase 3.7 adds personal workspace persistence, Core MVP project creation/listing/retrieval/metadata update with optimistic row-version concurrency, and database-backed ownership enforcement.",
+    "summary": "AnalystFlow AI Backend API (Phase 3.7 Workspace & Project Foundation)",
+    "title": "AnalystFlow AI",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/dataset-versions/{version_id}": {
+      "get": {
+        "description": "Retrieve a single immutable dataset version within active workspace ownership.",
+        "operationId": "get_dataset_version_endpoint_api_v1_dataset_versions__version_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionApiRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve a single dataset version and its tabular column schema",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/dataset-versions/{version_id}/profile": {
+      "get": {
+        "description": "Retrieve completed column distributions, missingness, duplicates, and cardinality.",
+        "operationId": "get_dataset_profile_endpoint_api_v1_dataset_versions__version_id__profile_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetProfileRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve persisted deterministic statistical profile for a dataset version",
+        "tags": [
+          "v1",
+          "profiling"
+        ]
+      }
+    },
+    "/api/v1/dataset-versions/{version_id}/profile-jobs": {
+      "post": {
+        "description": "Persist durable pre-workflow profiling job and schedule bounded DuckDB execution.",
+        "operationId": "create_profile_job_endpoint_api_v1_dataset_versions__version_id__profile_jobs_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileJobAcceptedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enqueue a durable dataset profiling job for an immutable dataset version",
+        "tags": [
+          "v1",
+          "profiling"
+        ]
+      }
+    },
+    "/api/v1/dataset-versions/{version_id}/quality": {
+      "get": {
+        "description": "Retrieve consolidated missingness, duplicate, outlier, ambiguity, and PII flags.",
+        "operationId": "get_dataset_quality_endpoint_api_v1_dataset_versions__version_id__quality_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetQualityReportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve consolidated data quality indicators and PII warnings for a version",
+        "tags": [
+          "v1",
+          "profiling"
+        ]
+      }
+    },
+    "/api/v1/dataset-versions/{version_id}/schema": {
+      "get": {
+        "description": "Return stored version column schema enriched with profiled indicators when available.",
+        "operationId": "get_dataset_version_schema_endpoint_api_v1_dataset_versions__version_id__schema_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionSchemaResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve column schema and profiling type-ambiguity/PII indicators for a version",
+        "tags": [
+          "v1",
+          "profiling"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}": {
+      "get": {
+        "description": "Retrieve dataset metadata within workspace ownership bounds (404 across tenants).",
+        "operationId": "get_dataset_endpoint_api_v1_datasets__dataset_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetApiRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve metadata for an owned dataset",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/versions": {
+      "get": {
+        "description": "List ordered immutable dataset versions for an owned dataset.",
+        "operationId": "list_dataset_versions_endpoint_api_v1_datasets__dataset_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List immutable version lineage belonging to an owned dataset",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/worksheet-selections": {
+      "post": {
+        "description": "Select an XLSX sheet and materialize immutable V1 Parquet without overwriting V0.",
+        "operationId": "select_dataset_worksheet_endpoint_api_v1_datasets__dataset_id__worksheet_selections_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorksheetSelectionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorksheetSelectionResultRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Select an XLSX worksheet and header row, materializing V1 dataset version",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/worksheets": {
+      "get": {
+        "description": "List worksheets and header preview metrics safely from immutable V0 XLSX bytes.",
+        "operationId": "list_dataset_worksheets_endpoint_api_v1_datasets__dataset_id__worksheets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorksheetListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect worksheets of an uploaded XLSX dataset without modifying V0 bytes",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}": {
+      "get": {
+        "description": "Retrieve status and fencing metadata for a workspace-owned job (404 across tenants).",
+        "operationId": "get_job_endpoint_api_v1_jobs__job_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect status of an owned durable background job",
+        "tags": [
+          "v1",
+          "profiling"
+        ]
+      }
+    },
+    "/api/v1/jobs/{job_id}/attempts": {
+      "get": {
+        "description": "List execution attempt history for an owned job strictly within tenant boundaries.",
+        "operationId": "list_job_attempts_endpoint_api_v1_jobs__job_id__attempts_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobAttemptsResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inspect recorded execution attempts for an owned durable job",
+        "tags": [
+          "v1",
+          "profiling"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "description": "Return minimal safe identity details after backend policy verification.",
+        "operationId": "get_current_user_profile_api_v1_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CurrentUserResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get current authenticated user profile (development loopback foundation)",
+        "tags": [
+          "v1",
+          "identity"
+        ]
+      }
+    },
+    "/api/v1/projects": {
+      "get": {
+        "description": "List projects owned by the authenticated user using cursor pagination.",
+        "operationId": "list_projects_endpoint_api_v1_projects_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List projects in the authenticated user's personal workspace",
+        "tags": [
+          "v1",
+          "projects"
+        ]
+      },
+      "post": {
+        "description": "Create a project scoped server-side to the current user's active workspace.",
+        "operationId": "create_project_endpoint_api_v1_projects_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a new project in the authenticated user's personal workspace",
+        "tags": [
+          "v1",
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}": {
+      "get": {
+        "description": "Retrieve a project owned by the current user (404 across tenant boundaries).",
+        "operationId": "get_project_endpoint_api_v1_projects__project_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get a single authorized project by ID",
+        "tags": [
+          "v1",
+          "projects"
+        ]
+      },
+      "patch": {
+        "description": "Update allowlisted project metadata fields with atomic `expected_row_version` check.",
+        "operationId": "update_project_endpoint_api_v1_projects__project_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update allowlisted project metadata with row-version concurrency control",
+        "tags": [
+          "v1",
+          "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/datasets": {
+      "get": {
+        "description": "List datasets within an owned project using deterministic keyset pagination.",
+        "operationId": "list_project_datasets_endpoint_api_v1_projects__project_id__datasets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List datasets belonging to an owned project",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      },
+      "post": {
+        "description": "Upload a bounded CSV/XLSX file into project-owned immutable storage.",
+        "operationId": "upload_dataset_endpoint_api_v1_projects__project_id__datasets_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_upload_dataset_endpoint_api_v1_projects__project_id__datasets_post"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetApiRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Upload and validate a CSV/XLSX dataset into immutable V0 (and V1 Parquet for CSV)",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/workspaces": {
+      "get": {
+        "description": "List personal workspaces owned strictly by the authenticated user.",
+        "operationId": "list_workspaces_endpoint_api_v1_workspaces_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List authorized workspaces owned by the current user",
+        "tags": [
+          "v1",
+          "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}": {
+      "get": {
+        "description": "Retrieve a personal workspace only when owned by the current user.",
+        "operationId": "get_workspace_endpoint_api_v1_workspaces__workspace_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get an authorized workspace by ID",
+        "tags": [
+          "v1",
+          "workspaces"
+        ]
+      }
+    },
+    "/health/live": {
+      "get": {
+        "description": "Confirm the API process is responsive without touching databases or external providers.",
+        "operationId": "get_liveness_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LivenessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Process liveness check",
+        "tags": [
+          "health"
+        ]
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "description": "Report startup, DB, Alembic, dev identity, and personal workspace readiness cleanly.",
+        "operationId": "get_readiness_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessResponse"
+                }
+              }
+            },
+            "description": "Backend foundation is not ready."
+          }
+        },
+        "summary": "Foundation readiness check",
+        "tags": [
+          "health"
+        ]
+      }
+    }
+  }
+}

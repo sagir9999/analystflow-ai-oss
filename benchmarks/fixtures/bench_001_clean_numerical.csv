@@ -1,0 +1,6 @@
+record_id,metric_x,metric_y,region
+row_1,10,100,north
+row_2,20,200,south
+row_3,30,300,east
+row_4,40,400,west
+row_5,50,500,north

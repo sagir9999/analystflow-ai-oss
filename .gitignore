@@ -1,0 +1,76 @@
+# Secrets and local environment configuration (keep .env.example trackable)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*credentials*.json
+*secret*.json
+.auth/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyright/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+dist/
+build/
+*.egg-info/
+
+# JavaScript / TypeScript / Next.js
+node_modules/
+.next/
+frontend/.next/
+frontend/out/
+frontend/dist/
+frontend/coverage/
+playwright-report/
+frontend/playwright-report/
+test-results/
+frontend/test-results/
+frontend/.verification/
+frontend/next-env.d.ts
+*.tsbuildinfo
+
+# Local runtime databases and SQLite journals
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite-journal
+
+# Local runtime data, logs, staging, and backups (kept outside Git)
+/runtime/
+/staging/
+/temporary/
+/backups/
+/logs/
+*.log
+/workspaces/
+/artifacts/
+/checkpoints/
+/data/uploads/
+/data/customer/
+/data/originals/
+/reports/generated/
+
+
+# OS / Editor noise
+.DS_Store
+Thumbs.db

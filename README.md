@@ -1,0 +1,290 @@
+# AnalystFlow AI (`analystflow-ai`)
+
+**Autonomous Analytics. Human Governance.**
+
+An agentic AI data analytics platform being built with human-in-the-loop governance, deterministic registered analytics, immutable dataset lineage, and evidence-linked business intelligence.
+
+> **Pre-Release Development Status:** AnalystFlow AI is in active early development (package version `0.1.0`, **not production-ready**). The local application foundation, storage layer, dataset ingestion, and local dataset profiling backend are implemented; AI orchestration agents, preprocessing workflows, enabled statistical/business analytical tools, hosted authentication, and deliverable/passport generation are **not yet implemented**. Production startup intentionally fails closed.
+>
+> **Public Open-Source Release Export:** Licensed under the [MIT License](LICENSE) (`Copyright (c) 2026 Sagir Yasin Ahmed`). See [Third-Party Notices](THIRD_PARTY_NOTICES.md) for upstream attributions. This `analystflow-ai-oss` tree is the sanitized public open-source release exported without legacy Git history from the private `analystflow-ai` development archive; ongoing open-source development will continue here once published.
+
+---
+
+## Project Vision
+
+Organizations increasingly want AI-assisted data analysis without sacrificing numerical accuracy, auditability, or human accountability. AnalystFlow AI is designed to separate **AI reasoning** from **deterministic computation** and **human governance**:
+
+- **Deterministic numbers only:** Every calculation, summary statistic, and chart is produced by registered, typed, versioned backend tools (`namespace:tool_name`). Arbitrary LLM-generated code execution, arbitrary SQL, shell access, and outbound network access from analytical workers are prohibited.
+- **Human-in-the-loop gates (`G1`–`G4`):** Planned workflow execution requires explicit backend-enforced human approvals for analytical plans, material preprocessing, analytical results, and final report publication / Analysis Passport issuance. No AI self-approval or timeout auto-approval is permitted.
+- **Immutable originals & full lineage:** Uploaded datasets (`V0`) are never overwritten. Parsing, transformations, and restorations produce new immutable versioned artifacts with audit trails.
+- **Privacy & tenant isolation by default:** Project ownership and workspace boundaries are enforced on the backend; external AI providers never receive raw customer rows without explicit authorization and privacy-gateway rules.
+
+---
+
+## Architecture Overview
+
+AnalystFlow AI is structured as a **modular monolith** (`backend/src/analystflow/` and `frontend/src/`) with typed port/adapter boundaries and strict separation between application services, deterministic computation, storage, and (in planned Phase 5+) AI orchestration.
+
+```mermaid
+flowchart LR
+    Browser["Browser UI<br/>(Next.js 16 / React 19)"] -->|"Same-origin /api/bff/*"| BFF["Next.js BFF<br/>(CSRF, SSRF & Header Guards)"]
+    BFF -->|"Loopback HTTP"| API["FastAPI Backend<br/>(Ownership, Validation, ProblemDetails)"]
+
+    API --> Services["Application Services<br/>(Identity, Workspaces, Projects, Ingestion, Profiling)"]
+    Services --> DB["SQLAlchemy + Alembic<br/>(SQLite local dev / PostgreSQL planned)"]
+    Services --> Storage["LocalFilesystemStorageAdapter<br/>(Immutable V0 & V1 Parquet Artifacts)"]
+    Services --> Analytical["Analytical Engine & DuckDB Profiler<br/>(Read-only :memory:, Typed Contracts)"]
+
+    Services -.->|"Planned (Phase 5+)"| AI["LangGraph Orchestration<br/>& Gates G1–G4"]
+    Services -.->|"Planned (Phase 7)"| Reports["Reports & Analysis Passport"]
+```
+
+*Solid nodes reflect implemented local development foundations; dashed nodes reflect planned phases documented in [`docs/architecture/SYSTEM_ARCHITECTURE.md`](docs/architecture/SYSTEM_ARCHITECTURE.md).*
+
+### Key Design Boundaries
+- **No frontend authority:** Browser components call only allowlisted same-origin `/api/bff/*` routes via TanStack Query. FastAPI remains the sole authority for identity, authorization, validation, and numerical outputs.
+- **Zero enabled production analytical tools yet:** The declarative tool catalog (`analystflow.analytical.catalog`) models `87` planned tools (`55` Core MVP + `32` Conditional V1), while the default runtime registry (`registry.py`) intentionally ships frozen with zero enabled production tools until subsequent implementation phases.
+- **Fail-closed production posture:** Hosted/production configurations fail closed if `development_loopback` authentication or local SQLite storage is enabled.
+
+---
+
+## Technology Stack
+
+| Layer | Implemented & Locked | Planned / Deferred |
+| --- | --- | --- |
+| **Backend & API** | Python 3.13 (`uv`), FastAPI, Pydantic / Pydantic Settings, `python-multipart`, HTTPX, Structlog, Uvicorn | Hosted OIDC/Auth0, `session_revocations`, `Idempotency-Key` replay |
+| **Database & Persistence** | SQLAlchemy 2.x, Alembic (`0001` → `0005` locally), synchronous SQLite (local dev, WAL + `FOREIGN KEYS`) | Hosted PostgreSQL driver/connectivity & RLS |
+| **Data & Analytical Foundation** | DuckDB 2.0.1, Pandas 3.1.2, NumPy 2.5.5, OpenPyXL 3.1.5, `defusedxml` 0.7.1 | Enabled business/statistical tools (`scipy`, `scikit-learn`, `statsmodels`) |
+| **Storage** | Immutable local filesystem adapter (`StoragePort`) with staging, SHA-256 verification, atomic `os.link`, and quota enforcement | Hosted object storage & encryption at rest |
+| **AI & Governance** | Mock AI config defaults & budget guard settings only | LangGraph orchestration (`38` planned nodes), Gate `G1`–`G4` UI/runtime, Analysis Passport |
+| **Frontend** | Node.js 24 (`npm`), Next.js 16, React 19, TypeScript, Tailwind CSS v4, TanStack Query v5, Lucide React | Dataset/profiling UI views, shadcn/ui, Plotly.js, Phase A UX enhancements |
+| **Testing & Quality** | Pytest (`pytest-cov` `>= 80%` branch coverage), Ruff, Pyright, `pip-audit`, Vitest, React Testing Library, ESLint, `npm audit`, Playwright E2E, `scripts/check_secrets.py`, `scripts/export_openapi.py` | Standalone `gitleaks` binary, automated `push`/`pull_request` CI triggers |
+
+---
+
+## Current Development Status
+
+| Phase / Increment | Status | Reference |
+| --- | --- | --- |
+| **Phase 1 — Product Baseline (v1.0)** | Approved (`2026-12-06`, baseline v1.0) — `329` unique requirements (`273` Core MVP, `39` Conditional V1, `17` Later) | [`docs/product/`](docs/product/PRD.md) |
+| **Phase 2 — Technical Architecture Baseline (v1.0)** | Approved (`2026-12-08`, baseline v1.0) — `36` entities, `117` planned API ops, `87` planned tools, `27` ADRs | [`docs/architecture/`](docs/architecture/SYSTEM_ARCHITECTURE.md) |
+| **Phase 3 — Local Application Foundation** | Approved locally (`2026-12-10`, private archive) — config, DB/Alembic, dev identity, workspaces, projects, Next.js BFF shell, CI foundation | [Closure Review](docs/implementation/PHASE_3_CLOSURE_REVIEW.md) |
+| **Phase 4.1 — Analytical Engine Foundation** | Completed (private archive) — typed contracts, numerical hygiene, `87`-tool declarative catalog (zero enabled) | [Phase 4.1 Evidence](docs/implementation/PHASE_4_1_IMPLEMENTATION_EVIDENCE.md) |
+| **Phase 4.2 — Immutable Local Storage Adapter** | Completed (private archive; `AnalystFlow AI CI #1` overall pass) | [Phase 4.2 Evidence](docs/implementation/PHASE_4_2_IMPLEMENTATION_EVIDENCE.md) |
+| **Phase 4.3 — Durable Storage Metadata & Quotas** | Completed (private archive; `AnalystFlow AI CI #2` owner-reported overall pass*) | [Phase 4.3 Evidence](docs/implementation/PHASE_4_3_IMPLEMENTATION_EVIDENCE.md) |
+| **Phase 4.4 — Dataset Upload, Validation & V1 Ingestion** | Completed (private archive; `AnalystFlow AI CI #3` owner-reported overall pass*) | [Phase 4.4 Evidence](docs/implementation/PHASE_4_4_IMPLEMENTATION_EVIDENCE.md) |
+| **Phase 4.5 — Dataset Profiling & Quality Assessment** | Completed (private archive; `AnalystFlow AI CI #4` owner-reported overall pass, `4/4` jobs, `2m 54s`*) | [Phase 4.5 Evidence](docs/implementation/PHASE_4_5_IMPLEMENTATION_EVIDENCE.md) |
+| **Frontend Experience Workstream (Phase A)** | Approved in principle (`2026-12-16`); execution deferred | [Workstream Doc](docs/implementation/FRONTEND_EXPERIENCE_WORKSTREAM.md) |
+
+*\*Raw per-test Linux CI logs for runs `#2`, `#3`, and `#4` were not directly inspected from this local environment (`gh` CLI unavailable); `.github/workflows/ci.yml` is currently `workflow_dispatch`-only pending owner confirmation of GitHub Actions account safeguards.*
+
+### Implemented Capabilities
+- **Backend & Security Foundation:** Typed central configuration (`Settings`), secret-redacting structured logs, `X-Request-ID` correlation, centralized `ProblemDetails` errors, explicit loopback CORS allowlist, `TrustedHostMiddleware`, and `LocalMutationSecurityMiddleware` (`Origin`/`Referer`/`Sec-Fetch-Site` + `application/json` checks).
+- **Database & Migrations:** Portable SQLAlchemy `Base`/`UTCDateTime` conventions, SQLite WAL + `SYNCHRONOUS = FULL` + `PRAGMA foreign_keys = ON`, controlled session scopes, and sequential Alembic migrations (`0001_initial_schema` → `0002_identity_foundation` → `0003_workspace_project_foundation` → `0004_storage_metadata_foundation` → `0005_dataset_profiling_foundation` locally in Phase 4.5).
+- **Identity, Workspaces & Projects:** `DevelopmentLoopbackIdentityProvider`, idempotent provisioning CLIs (`provision-dev-identity`, `provision-dev-workspace`), deny-by-default DB-backed ownership enforcement (`404` across tenants), keyset cursor pagination, and optimistic concurrency (`expected_row_version` → `409 STALE_VERSION_CONFLICT`).
+- **Storage & Dataset Ingestion (Phases 4.2–4.4):** Symlink/junction/Win32 long-path guarded `LocalFilesystemStorageAdapter`, exclusive `64 KiB` streaming with incremental SHA-256 and atomic `os.link` publication, cross-process `BEGIN IMMEDIATE` quota tracking, multipart upload with MIME/magic/ZIP-bomb/XXE/`vbaProject` guards, immutable `V0` originals, XLSX worksheet inspection/selection, and DuckDB `V1` Parquet materialization.
+- **Dataset Profiling & Quality Assessment (Phase 4.5):** `jobs`, `job_attempts`, and `dataset_profiles` schema, read-only DuckDB `:memory:` profiler (`memory_limit='512MB'`, `threads=2`), finite JSON sanitization (`None` vs. `0`), missingness/duplicates/cardinality/IQR & Z-score outlier flags, heuristic PII redaction (`top_values_redacted=True` + disclaimer), durable `202 Accepted` profiling jobs with fencing-checked success/failure handling, and `6` profiling/job endpoints (`19` total paths in `contracts/openapi.foundation.json`).
+- **Frontend Foundation & BFF:** Same-origin `/api/bff/*` routes with SSRF origin validation, CSRF checks, header stripping, and `Cache-Control: no-store`. Live Overview, Projects (keyset pagination), Project Creation, Project Detail, Metadata Edit (`409` conflict recovery), and Settings views; Review Center, Reports, and AI Analyst panels are honestly labeled as deferred.
+
+### Not Yet Implemented
+Hosted OIDC/Auth0 login and `session_revocations`; `POST /api/v1/projects` `Idempotency-Key` replay (`FR-WFL-010`); `DELETE /api/v1/projects/{id}` (`FR-PRJ-009`); Conditional V1 archive/restore (`FR-PRJ-008`); `workspace_memberships` / team sharing; remaining domain/auxiliary tables; hosted PostgreSQL connectivity; preprocessing transformations; enabled business/statistical/ML tools; frontend dataset & profiling UI integration; hosted object storage and encryption at rest; OS worker cgroups / Job Objects (`SEC-OS-01`); AI orchestration agents (Phase 5); and reports / Analysis Passports (Phase 7).
+
+---
+
+## Installation & Quick Start (Local Development Only)
+
+### Prerequisites
+- **Python 3.13** and [`uv`](https://docs.astral.sh/uv/)
+- **Node.js 24** and `npm`
+- **Git**
+- At least `10 GB` free disk space (and `>= 3 GB` available RAM recommended before Next.js builds or Playwright suites). No Docker, Redis, local PostgreSQL server, or local LLM is required.
+
+### 1. Clone & Configure (Optional)
+```powershell
+git clone https://github.com/sagir9999/analystflow-ai-oss.git
+cd analystflow-ai
+```
+Defaults work out of the box for local loopback development. To customize settings, copy `.env.example` to an untracked `.env` file. **Never commit `.env`, credentials, or customer datasets.**
+
+### 2. Backend Setup & Startup (`backend/`)
+Runtime data and the local synchronous SQLite database live outside Git under `%LOCALAPPDATA%\AnalystFlowAI\database\analystflow.db` on Windows:
+
+```powershell
+cd backend
+uv sync --locked
+uv run --locked --no-python-downloads alembic upgrade head
+uv run --locked --no-python-downloads alembic current
+uv run --locked --no-python-downloads python -m analystflow provision-dev-identity
+uv run --locked --no-python-downloads python -m analystflow provision-dev-workspace
+uv run --locked --no-python-downloads python -m analystflow
+```
+
+- **Backend API:** `http://127.0.0.1:8000`
+- **Interactive API Docs (dev):** `http://127.0.0.1:8000/docs` · ReDoc: `http://127.0.0.1:8000/redoc` · OpenAPI JSON: `http://127.0.0.1:8000/openapi.json`
+- **Security note:** Use `python -m analystflow` (not bare `uvicorn --host ...`) so loopback host checks and disabled raw access logs remain enforced. Local SQLite is **not** encrypted at rest; `development_loopback` is a synthetic development identity only.
+
+### 3. Frontend Setup & Startup (`frontend/`)
+In a separate terminal:
+
+```powershell
+cd frontend
+# On Windows, set PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 to reuse system Chrome/Edge
+npm ci
+npm run typecheck
+npm run lint
+npm run test
+npm run build
+npm run dev
+```
+
+- **Frontend URL:** `http://127.0.0.1:3000/`
+- **Implemented UI routes:** `/`, `/overview`, `/projects`, `/projects/new`, `/projects/{id}/{analyst,dataset,analysis,workflow,validation,insights,history}`, `/reviews`, `/reports`, `/settings`.
+- **Implemented BFF routes:** `/api/bff/health/{live,ready}`, `/api/bff/v1/me`, `/api/bff/v1/workspaces`, `/api/bff/v1/workspaces/{workspaceId}`, `/api/bff/v1/projects`, `/api/bff/v1/projects/{projectId}`.
+
+### 4. Implemented Backend API Endpoints (`19` OpenAPI Paths)
+- **Health:** `GET /health/live`, `GET /health/ready` *(checks config, DB, Alembic revision `0003_workspace_project_foundation`, provisioned dev identity/workspace; always reports `hosted_auth: "not_implemented"` and `full_product_ready: false`)*
+- **Identity, Workspaces & Projects:** `GET /api/v1/me`, `GET /api/v1/workspaces`, `GET /api/v1/workspaces/{workspace_id}`, `POST/GET /api/v1/projects`, `GET/PATCH /api/v1/projects/{project_id}`
+- **Datasets & Ingestion (Phases 4.3–4.4):** `POST/GET /api/v1/projects/{project_id}/datasets`, `GET /api/v1/datasets/{dataset_id}`, `GET /api/v1/datasets/{dataset_id}/versions`, `GET /api/v1/datasets/{dataset_id}/worksheets`, `POST /api/v1/datasets/{dataset_id}/worksheet-selections`, `GET /api/v1/dataset-versions/{version_id}`
+- **Profiling & Jobs (Phase 4.5):** `GET /api/v1/dataset-versions/{version_id}/schema`, `POST /api/v1/dataset-versions/{version_id}/profile-jobs`, `GET /api/v1/dataset-versions/{version_id}/profile`, `GET /api/v1/dataset-versions/{version_id}/quality`, `GET /api/v1/jobs/{job_id}`, `GET /api/v1/jobs/{job_id}/attempts`
+
+---
+
+## Verification & Quality Checks
+
+### Repository Hygiene & Contract Parity (from repo root)
+```powershell
+python scripts/check_secrets.py
+python scripts/export_openapi.py --check
+git diff --check
+```
+
+### Backend Tests, Lint, Typecheck & Audit (from `backend/`)
+```powershell
+uv run --locked --no-python-downloads pytest -v -m "not e2e" --cov=src/analystflow
+uv run --locked --no-python-downloads pytest -m regression
+ruff check . ../scripts
+ruff format --check . ../scripts
+pyright
+uv run --no-sync python -m pip_audit --local --progress-spinner off
+```
+
+### Frontend Checks & Isolated E2E (from `frontend/`)
+```powershell
+npm run typecheck
+npm run lint
+npm run test
+npm audit --audit-level=moderate
+npm run build
+npm run test:e2e
+```
+
+---
+
+## Operational Safeguards & Troubleshooting
+
+- **Graceful shutdown:** Stop backend and frontend with `Ctrl+C` or `SIGTERM` so SQLite WAL checkpoints flush cleanly. Avoid `.cmd`/`npm` wrappers in automated daemon scripts.
+- **Test isolation:** `backend/tests/conftest.py` redirects `LOCALAPPDATA` per test; `frontend/scripts/run-e2e.mjs` and `scripts/verify_foundation_lifecycle.py` bind ephemeral loopback ports and isolated temporary directories (`analystflow-e2e-*` / `analystflow-p311-*`), leaving `%LOCALAPPDATA%\AnalystFlowAI` untouched.
+- **Resource & budget defaults:** `25 MB` max upload, `100,000 × 100` max dimensions, `1` concurrent analytical job, `1,024 MiB` worker budget, `120 s` standard timeout, `2` max recoverable retries, `4 GB` soft / `5 GB` hard runtime quota, `500 MB` project quota, `10 GB` minimum free-disk guard, `$10/month` dev / `$0.25/project` hard AI cap (mock AI active by default).
+- **Known non-blocking dependency notices:** `eslint@9.39.5` deprecation notice (pinned via `eslint-config-next@16.5.1`), Starlette `httpx` notice in `TestClient`, optional platform packages (`@emnapi/runtime`, `@img/sharp-wasm32`, `tslib`) in `frontend/node_modules`, and `pip-audit` skipping editable local `analystflow-ai 0.1.0`.
+- **Common local issues:**
+  - `/health/ready` or `/api/bff/health/ready` returns `503`: verify `alembic upgrade head`, `provision-dev-identity`, and `provision-dev-workspace` ran against your active `LOCAL_RUNTIME_ROOT` / `DATABASE_URL`.
+  - Isolated ports return `500 BFF_CONFIGURATION_ERROR` or `403 ORIGIN_NOT_ALLOWED`: align `BACKEND_API_BASE_URL`, `BACKEND_ALLOWED_PORTS`, `ANALYSTFLOW_ALLOWED_ORIGIN`, and backend `CORS_ALLOWED_ORIGINS` / `FRONTEND_URL`.
+
+---
+
+## Repository Organization
+
+```text
+analystflow-ai/
+  .github/workflows/ci.yml                            # Pinned-SHA CI workflow (workflow_dispatch only)
+  docs/product/                                       # Approved Phase 1 product baseline (5 files)
+  docs/{architecture,development,decisions}/          # Approved Phase 2 architecture baseline (16 files)
+  docs/implementation/                                # Non-baseline phase evidence & workstreams (8 files)
+  backend/alembic/                                    # Alembic configuration & sequential migrations
+  backend/src/analystflow/                            # FastAPI modular monolith package
+  backend/tests/                                      # Unit, integration, security, contract, migration & regression tests
+  contracts/openapi.foundation.json                   # Deterministic exported OpenAPI snapshot
+  frontend/src/                                       # Next.js App Router UI shell & BFF routes
+  frontend/scripts/run-e2e.mjs                        # Isolated ephemeral E2E launcher
+  frontend/tests/                                     # Vitest unit/BFF/integration & Playwright E2E specs
+  benchmarks/                                         # Synthetic non-PII benchmark fixtures & references
+  scripts/                                            # Secret scanner, OpenAPI exporter, lifecycle verifier
+  tests/                                              # Cross-cutting tests root (placeholder)
+  AGENTS.md                                           # Repository-level AI agent instructions
+  LICENSE                                             # MIT License (Copyright (c) 2026 Sagir Yasin Ahmed)
+  THIRD_PARTY_NOTICES.md                              # Upstream dependency license & attribution notices
+  CONTRIBUTING.md                                     # Contributor workflow & verification standards
+  SECURITY.md                                         # Security posture & vulnerability disclosure policy
+  CODE_OF_CONDUCT.md                                  # Contributor Covenant v2.1
+  .env.example                                        # Secret-free configuration template
+```
+
+---
+
+## Documentation Index
+
+### Community, Licensing & Governance
+- [MIT License](LICENSE)
+- [Third-Party Notices](THIRD_PARTY_NOTICES.md)
+- [Contributing Guide](CONTRIBUTING.md)
+- [Security Policy](SECURITY.md)
+- [Code of Conduct](CODE_OF_CONDUCT.md)
+
+### Product Baseline (`docs/product/`)
+- [Product Requirements Document (PRD)](docs/product/PRD.md)
+- [MVP Scope (Controlling Release Scope)](docs/product/MVP_SCOPE.md)
+- [Requirements Register](docs/product/REQUIREMENTS_REGISTER.md)
+- [Acceptance Criteria](docs/product/ACCEPTANCE_CRITERIA.md)
+- [Product Traceability Matrix](docs/product/TRACEABILITY_MATRIX.md)
+
+### Architecture, Development & Decisions (`docs/architecture/`, `docs/development/`, `docs/decisions/`)
+- [System Architecture](docs/architecture/SYSTEM_ARCHITECTURE.md)
+- [Technology Stack & Dependencies](docs/architecture/TECHNOLOGY_STACK.md)
+- [Repository Structure](docs/architecture/REPOSITORY_STRUCTURE.md)
+- [Database & Entity Design](docs/architecture/DATABASE_DESIGN.md)
+- [Backend API Specification](docs/architecture/API_SPECIFICATION.md)
+- [Dataset & Artifact Storage](docs/architecture/STORAGE_ARCHITECTURE.md)
+- [Registered Analytical Engine](docs/architecture/ANALYTICAL_ENGINE.md)
+- [LangGraph Workflow & AI Orchestration](docs/architecture/AI_ORCHESTRATION.md)
+- [Human Governance & State Machine](docs/architecture/HUMAN_GOVERNANCE.md)
+- [Security & Authentication](docs/architecture/SECURITY_ARCHITECTURE.md)
+- [Frontend Technical Architecture](docs/architecture/FRONTEND_ARCHITECTURE.md)
+- [Architecture Traceability](docs/architecture/ARCHITECTURE_TRACEABILITY.md)
+- [Development Guidelines](docs/development/DEVELOPMENT_GUIDELINES.md)
+- [Testing Strategy](docs/development/TESTING_STRATEGY.md)
+- [Deployment & Operations Strategy](docs/development/DEPLOYMENT_STRATEGY.md)
+- [Consolidated Architecture Decision Register](docs/decisions/ARCHITECTURE_DECISIONS.md)
+
+### Non-Baseline Implementation Evidence (`docs/implementation/`)
+- [Phase 3 Implementation Evidence Register](docs/implementation/PHASE_3_IMPLEMENTATION_EVIDENCE.md)
+- [Phase 3 Application Foundation Closure Review](docs/implementation/PHASE_3_CLOSURE_REVIEW.md)
+- [Phase 4.1 Implementation Evidence](docs/implementation/PHASE_4_1_IMPLEMENTATION_EVIDENCE.md)
+- [Phase 4.2 Implementation Evidence](docs/implementation/PHASE_4_2_IMPLEMENTATION_EVIDENCE.md)
+- [Phase 4.3 Implementation Evidence](docs/implementation/PHASE_4_3_IMPLEMENTATION_EVIDENCE.md)
+- [Phase 4.4 Implementation Evidence](docs/implementation/PHASE_4_4_IMPLEMENTATION_EVIDENCE.md)
+- [Phase 4.5 Implementation Evidence](docs/implementation/PHASE_4_5_IMPLEMENTATION_EVIDENCE.md)
+- [Frontend Experience Enhancement Workstream (Phase A)](docs/implementation/FRONTEND_EXPERIENCE_WORKSTREAM.md) *(deferred)*
+
+---
+
+## Contributing
+
+Please read [`CONTRIBUTING.md`](CONTRIBUTING.md), [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md), and [`SECURITY.md`](SECURITY.md) before opening issues or pull requests. All contributions must preserve the `21` approved Phase 1/2 baseline documents, use synthetic test data only, follow modular monolith boundaries, and report exact observed verification results.
+
+---
+
+## Security & Governance Summary
+
+- **No arbitrary code execution** from LLMs; registered, versioned tools only.
+- **Human-in-the-loop gates (`G1`–`G4`)** planned and enforced server-side (no self-approval or timeout auto-approval).
+- **Immutable `V0` originals** and lineage-preserving dataset versions.
+- **Fail-closed production auth & storage guards** plus strict backend ownership checks.
+- Report security issues privately per [`SECURITY.md`](SECURITY.md).
+
+---
+
+## License
+
+Licensed under the [MIT License](LICENSE) — Copyright © 2026 Sagir Yasin Ahmed.
+
+Third-party dependency licenses and attribution notices (including `MPL-2.0`, `CC-BY-4.0`, and optional binary-distribution notes for `LGPL-3.0-or-later` packages) are documented in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
