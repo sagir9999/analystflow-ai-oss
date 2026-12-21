@@ -176,9 +176,12 @@ test.describe("AnalystFlow AI Phase 4.6 Dataset & Profiling E2E", () => {
       await page.getByLabel(/Header row index/i).fill("1");
       await page.getByRole("button", { name: /Confirm Worksheet & Ingest V1/i }).click();
 
-      // 5. Verify V1 materialized (4 rows x 3 columns)
-      await expect(page.getByText("V1", { exact: false }).first()).toBeVisible({ timeout: 15_000 });
-      await expect(page.getByText("4 × 3")).toBeVisible({ timeout: 15_000 });
+      // 5. Verify V1 materialized row (4 rows x 3 columns) in Versions & Lineage table
+      const v1Row = page
+        .getByRole("row")
+        .filter({ has: page.getByRole("cell", { name: /^V1\b/ }) })
+        .filter({ has: page.getByRole("cell", { name: "4 × 3", exact: true }) });
+      await expect(v1Row).toBeVisible({ timeout: 15_000 });
 
       // 6. Schema tab shows XLSX Orders columns before profiling
       await page.getByRole("tab", { name: "Schema" }).click();

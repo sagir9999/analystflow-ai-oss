@@ -252,7 +252,7 @@ function DatasetDetailPanel({
         ) : null}
 
         {activeTab === "versions" ? (
-          versionsQuery.isPending ? (
+          versionsQuery.isPending || (versions.length === 0 && versionsQuery.isFetching) ? (
             <LoadingState
               label="Loading dataset versions"
               detail="Fetching immutable dataset lineage from backend."
@@ -435,7 +435,6 @@ export function DatasetWorkspace({ projectId, userId, workspaceId }: DatasetWork
     void queryClient.invalidateQueries({
       queryKey: ["datasets", "list", { userId, workspaceId, projectId }],
     });
-    void queryClient.invalidateQueries({ queryKey: queryKeys.datasets.all });
   }
 
   function handleUploaded(created: DatasetRecord) {

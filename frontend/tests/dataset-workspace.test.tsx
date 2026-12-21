@@ -326,6 +326,88 @@ describe("DatasetWorkspace UI Integration (UI-008 subset)", () => {
     });
   });
 
+  it("shows loading state rather than stale empty versions while post-selection refetch is pending", async () => {
+    const xlsxDs: DatasetRecord = {
+      ...SAMPLE_CSV_DS,
+      id: DS_XLSX_ID,
+      source_format: "xlsx",
+      original_filename: "workbook.xlsx",
+      status: "pending",
+      active_version_id: null,
+    };
+
+    let resolveRefetchVersions!: (value: { dataset_id: string; items: DatasetVersionRecord[] }) => void;
+    const listDatasetsSpy = vi.spyOn(analystFlowApi, "listProjectDatasets").mockResolvedValue({
+      items: [xlsxDs],
+      cursor: null,
+      limit: 10,
+      has_more: false,
+    });
+    const listVersionsSpy = vi
+      .spyOn(analystFlowApi, "listDatasetVersions")
+      .mockResolvedValueOnce({ dataset_id: DS_XLSX_ID, items: [] })
+      .mockImplementationOnce(
+        () =>
+          new Promise((resolve) => {
+            resolveRefetchVersions = resolve;
+          }),
+      );
+    vi.spyOn(analystFlowApi, "listDatasetWorksheets").mockResolvedValueOnce({
+      dataset_id: DS_XLSX_ID,
+      source_format: "xlsx",
+      items: [{ sheet_name: "Orders", sheet_index: 0, estimated_rows: 5, estimated_columns: 3 }],
+    });
+    vi.spyOn(analystFlowApi, "selectDatasetWorksheet").mockResolvedValueOnce({
+      selection: {
+        id: "99999999-9999-4999-8999-999999999999",
+        dataset_id: DS_XLSX_ID,
+        workspace_id: WS_ID,
+        project_id: PROJ_ID,
+        sheet_name: "Orders",
+        sheet_index: 0,
+        header_row_index: 0,
+        parser_summary_json: null,
+        created_at: "2026-12-21T10:02:00Z",
+      },
+      dataset: { ...xlsxDs, status: "active", active_version_id: VER_1_ID },
+      version: { ...SAMPLE_VERSION, dataset_id: DS_XLSX_ID, row_count: 4, column_count: 3 },
+    });
+
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidateSpy = vi.spyOn(queryClient, "invalidateQueries");
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <DatasetWorkspace projectId={PROJ_ID} userId={USER_ID} workspaceId={WS_ID} />
+      </QueryClientProvider>,
+    );
+
+    expect(await screen.findByText("Orders")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Confirm Worksheet & Ingest V1/i }));
+
+    // While the versions refetch is still pending, stale empty state must not be shown.
+    expect(await screen.findByText("Loading dataset versions")).toBeInTheDocument();
+    expect(screen.queryByText("No materialized V1 versions yet")).not.toBeInTheDocument();
+
+    // Ensure no broad redundant `queryKeys.datasets.all` invalidation was issued.
+    const invalidatedKeys = invalidateSpy.mock.calls.map((args) => args[0]?.queryKey);
+    expect(invalidatedKeys).not.toContainEqual(["datasets"]);
+
+    listDatasetsSpy.mockResolvedValue({
+      items: [{ ...xlsxDs, status: "active", active_version_id: VER_1_ID }],
+      cursor: null,
+      limit: 10,
+      has_more: false,
+    });
+    resolveRefetchVersions({
+      dataset_id: DS_XLSX_ID,
+      items: [{ ...SAMPLE_VERSION, dataset_id: DS_XLSX_ID, row_count: 4, column_count: 3 }],
+    });
+
+    expect(await screen.findByText("4 × 3")).toBeInTheDocument();
+    expect(listVersionsSpy).toHaveBeenCalledTimes(2);
+  });
+
   it("renders schema, profiling job status/attempts, PII redaction, quality flags, and honest row-preview note", async () => {
     const queuedJob: JobRecord = {
       id: JOB_ID,

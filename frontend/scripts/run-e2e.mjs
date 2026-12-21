@@ -237,6 +237,17 @@ async function main() {
       pwProc.on("exit", (code) => resolve(code ?? 1));
     });
     if (exitCode !== 0) {
+      for (const [label, logPath] of [
+        ["Backend log tail", beLogPath],
+        ["Frontend log tail", feLogPath],
+      ]) {
+        if (fs.existsSync(logPath)) {
+          const content = fs.readFileSync(logPath, "utf-8").trim();
+          if (content) {
+            console.error(`\n--- ${label} ---\n${content.slice(-4000)}\n--- End ${label} ---`);
+          }
+        }
+      }
       process.exitCode = exitCode;
     }
   } finally {
