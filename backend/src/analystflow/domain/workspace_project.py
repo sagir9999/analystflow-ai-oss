@@ -9,7 +9,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 WorkspaceStatus = Literal["active", "suspended"]
-ProjectStatus = Literal["draft", "active"]
+ProjectStatus = Literal["draft", "active", "deleted"]
 
 
 class ProjectDomain(StrEnum):
@@ -130,3 +130,22 @@ class ProjectListResponse(BaseModel):
     cursor: str | None = None
     limit: int
     has_more: bool
+
+
+class ProjectDeleteResponse(BaseModel):
+    """Controlled project soft-deletion outcome (`FR-PRJ-009`, `NFR-PRV-002`).
+
+    Distinguishes logical deletion from physical artifact cleanup: `cleanup_status`
+    reports `"pending_reconciliation"` whenever prior unshared artifact unlinks remain
+    unresolved in durable audit records.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    project_id: str
+    status: ProjectStatus
+    already_deleted: bool = False
+    pending_cleanup_count: int = Field(default=0, ge=0)
+    cleanup_status: Literal["complete", "pending_reconciliation"] = "complete"
+    released_quota_bytes: int = Field(default=0, ge=0)
+    retained_audit_events_count: int = Field(default=0, ge=0)

@@ -49,7 +49,7 @@ class ProjectModel(Base):
 
     __tablename__ = "projects"
     __table_args__ = (
-        CheckConstraint("status IN ('draft', 'active')", name="valid_status"),
+        CheckConstraint("status IN ('draft', 'active', 'deleted')", name="valid_status"),
         CheckConstraint(
             "domain IN ('general', 'sales', 'profitability', 'finance', "
             "'survey', 'churn', 'segmentation', 'forecasting', 'inventory')",

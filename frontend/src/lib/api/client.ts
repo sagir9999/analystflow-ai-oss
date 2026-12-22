@@ -6,6 +6,7 @@ import {
   parseCurrentUserResponse,
   parseLivenessResponse,
   parseProblemDetails,
+  parseProjectDeleteResponse,
   parseProjectListResponse,
   parseProjectRecord,
   parseReadinessResponse,
@@ -15,6 +16,7 @@ import {
   type HealthReadyStatus,
   type LivenessResponse,
   type ProjectCreatePayload,
+  type ProjectDeleteResponse,
   type ProjectListResponse,
   type ProjectRecord,
   type ProjectUpdatePayload,
@@ -386,6 +388,29 @@ export const analystFlowApi = {
         method: "PATCH",
         body: payload,
         timeoutMs: 10000,
+      },
+    );
+    return res.data;
+  },
+
+  async deleteProject(
+    projectId: string,
+    options?: {
+      readonly expectedRowVersion?: number;
+      readonly idempotencyKey?: string;
+    },
+  ): Promise<ProjectDeleteResponse> {
+    const qs =
+      options?.expectedRowVersion !== undefined
+        ? `?expected_row_version=${encodeURIComponent(String(options.expectedRowVersion))}`
+        : "";
+    const res = await requestJson(
+      `/api/bff/v1/projects/${encodeURIComponent(projectId)}${qs}`,
+      parseProjectDeleteResponse,
+      {
+        method: "DELETE",
+        idempotencyKey: options?.idempotencyKey,
+        timeoutMs: 15_000,
       },
     );
     return res.data;

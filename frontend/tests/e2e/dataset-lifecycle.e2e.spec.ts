@@ -183,7 +183,10 @@ test.describe("AnalystFlow AI Phase 4.14 Dataset Lifecycle E2E", () => {
 
     // Referenced dataset deletion refusal via UI
     await page.goto(`/projects/${projectId}/dataset`);
-    await page.getByLabel(/I understand this will logically delete/i).click();
+    await page
+      .getByLabel("Danger Zone: controlled dataset deletion")
+      .getByRole("checkbox")
+      .click();
     await page.getByRole("button", { name: /Delete Dataset/i }).click();
     await expect(page.getByText(/DATASET_REFERENCED/i)).toBeVisible({ timeout: 10_000 });
   });
@@ -219,7 +222,10 @@ test.describe("AnalystFlow AI Phase 4.14 Dataset Lifecycle E2E", () => {
     await page.setViewportSize({ width: 1440, height: 900 });
     const delBtn = page.getByRole("button", { name: /Delete Dataset/i });
     await expect(delBtn).toBeDisabled();
-    await page.getByLabel(/I understand this will logically delete/i).click();
+    await page
+      .getByLabel("Danger Zone: controlled dataset deletion")
+      .getByRole("checkbox")
+      .click();
     await expect(delBtn).toBeEnabled();
     await delBtn.click();
 

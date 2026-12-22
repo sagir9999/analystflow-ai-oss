@@ -1657,6 +1657,7 @@ class AnalyticalExecutionService:
                 job_repo = ProfilingRepository(session)
                 prep_repo = PreprocessingRepository(session)
                 repo = AnalyticalRepository(session)
+                storage_repo = StorageMetadataRepository(session)
 
                 # TOCTOU guard: revalidate active plan & G1 approval BEFORE publishing results.
                 pv_pub = repo.get_plan_version_by_id_and_scope(

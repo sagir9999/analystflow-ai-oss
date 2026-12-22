@@ -17,7 +17,7 @@ export const PROJECT_DOMAINS = [
 ] as const;
 
 export type ProjectDomain = (typeof PROJECT_DOMAINS)[number]["value"];
-export type ProjectStatus = "draft" | "active";
+export type ProjectStatus = "draft" | "active" | "deleted";
 
 export const PROJECT_NAME_MAX_LENGTH = 160;
 export const PROJECT_OBJECTIVE_MAX_LENGTH = 2000;

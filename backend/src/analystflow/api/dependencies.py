@@ -108,3 +108,13 @@ def get_analytical_execution_service(request: Request) -> AnalyticalExecutionSer
     if service is None:
         raise ServiceUnavailableError("Analytical execution service is not initialized.")
     return service
+
+
+def get_session_factory(request: Request) -> sessionmaker[Session]:
+    """Resolve the initialized SQLAlchemy session factory for write-locked units of work."""
+    session_factory: sessionmaker[Session] | None = getattr(
+        request.app.state, "session_factory", None
+    )
+    if session_factory is None:
+        raise ServiceUnavailableError("Database session factory is not initialized.")
+    return session_factory

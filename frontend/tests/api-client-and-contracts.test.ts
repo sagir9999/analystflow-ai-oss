@@ -249,6 +249,7 @@ describe("Typed API Client & Contract Parity (NFR-MNT-004 / NFR-MNT-006)", () =>
     ]);
     expect(Object.keys(openapi.paths["/api/v1/projects"]!).sort()).toEqual(["get", "post"]);
     expect(Object.keys(openapi.paths["/api/v1/projects/{project_id}"]!).sort()).toEqual([
+      "delete",
       "get",
       "patch",
     ]);

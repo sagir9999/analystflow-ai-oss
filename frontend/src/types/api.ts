@@ -81,6 +81,16 @@ export interface ProjectUpdatePayload {
   readonly domain?: ProjectDomain;
 }
 
+export interface ProjectDeleteResponse {
+  readonly project_id: string;
+  readonly status: ProjectStatus;
+  readonly already_deleted: boolean;
+  readonly pending_cleanup_count: number;
+  readonly cleanup_status: "complete" | "pending_reconciliation";
+  readonly released_quota_bytes: number;
+  readonly retained_audit_events_count: number;
+}
+
 export interface ProblemDetails {
   readonly code: string;
   readonly detail: string;
@@ -233,7 +243,7 @@ export function parseProjectRecord(raw: unknown): ProjectRecord {
     throw new Error(`Unsupported project domain '${domain}'.`);
   }
   const status = raw.status;
-  if (status !== "draft" && status !== "active") {
+  if (status !== "draft" && status !== "active" && status !== "deleted") {
     throw new Error("Invalid project lifecycle status.");
   }
   const descriptionRaw = raw.description;
@@ -268,6 +278,29 @@ export function parseProjectListResponse(raw: unknown): ProjectListResponse {
     cursor,
     limit: assertNumber(raw, "limit"),
     has_more: assertBoolean(raw, "has_more"),
+  };
+}
+
+export function parseProjectDeleteResponse(raw: unknown): ProjectDeleteResponse {
+  if (!isPlainObject(raw)) {
+    throw new Error("Invalid project delete response envelope.");
+  }
+  const status = raw.status;
+  if (status !== "draft" && status !== "active" && status !== "deleted") {
+    throw new Error("Invalid project delete status.");
+  }
+  const cleanupStatus = raw.cleanup_status;
+  if (cleanupStatus !== "complete" && cleanupStatus !== "pending_reconciliation") {
+    throw new Error("Invalid project delete cleanup_status.");
+  }
+  return {
+    project_id: assertString(raw, "project_id"),
+    status,
+    already_deleted: assertBoolean(raw, "already_deleted"),
+    pending_cleanup_count: assertNumber(raw, "pending_cleanup_count"),
+    cleanup_status: cleanupStatus,
+    released_quota_bytes: assertNumber(raw, "released_quota_bytes"),
+    retained_audit_events_count: assertNumber(raw, "retained_audit_events_count"),
   };
 }
 

@@ -72,8 +72,11 @@ class ProjectRepository:
         after_created_at: datetime | None = None,
         after_id: str | None = None,
     ) -> list[ProjectModel]:
-        """List workspace projects ordered newest-first using deterministic keyset cursors."""
-        stmt = select(ProjectModel).where(ProjectModel.workspace_id == workspace_id)
+        """List non-deleted workspace projects ordered newest-first via keyset cursors."""
+        stmt = select(ProjectModel).where(
+            ProjectModel.workspace_id == workspace_id,
+            ProjectModel.status != "deleted",
+        )
         if after_created_at is not None and after_id is not None:
             stmt = stmt.where(
                 tuple_(ProjectModel.created_at, ProjectModel.id) < (after_created_at, after_id)
@@ -81,12 +84,20 @@ class ProjectRepository:
         stmt = stmt.order_by(ProjectModel.created_at.desc(), ProjectModel.id.desc()).limit(limit)
         return list(self._session.scalars(stmt).all())
 
-    def get_by_id_and_workspace(self, *, project_id: str, workspace_id: str) -> ProjectModel | None:
+    def get_by_id_and_workspace(
+        self,
+        *,
+        project_id: str,
+        workspace_id: str,
+        include_deleted: bool = False,
+    ) -> ProjectModel | None:
         """Load a project only when owned by the specified workspace."""
         stmt = select(ProjectModel).where(
             ProjectModel.id == project_id,
             ProjectModel.workspace_id == workspace_id,
         )
+        if not include_deleted:
+            stmt = stmt.where(ProjectModel.status != "deleted")
         return self._session.scalars(stmt).first()
 
     def update_with_expected_version(
@@ -103,6 +114,7 @@ class ProjectRepository:
             .where(
                 ProjectModel.id == project_id,
                 ProjectModel.workspace_id == workspace_id,
+                ProjectModel.status != "deleted",
                 ProjectModel.row_version == expected_row_version,
             )
             .values(

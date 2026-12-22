@@ -27,13 +27,21 @@ class StorageMetadataRepository:
     def __init__(self, session: Session) -> None:
         self._session = session
 
-    def lock_project_row(self, *, project_id: str, workspace_id: str) -> ProjectModel | None:
+    def lock_project_row(
+        self,
+        *,
+        project_id: str,
+        workspace_id: str,
+        include_deleted: bool = False,
+    ) -> ProjectModel | None:
         """Load owned project row; acquires row lock on dialects supporting SELECT FOR UPDATE."""
-        stmt = (
-            select(ProjectModel)
-            .where(ProjectModel.id == project_id, ProjectModel.workspace_id == workspace_id)
-            .with_for_update()
+        stmt = select(ProjectModel).where(
+            ProjectModel.id == project_id,
+            ProjectModel.workspace_id == workspace_id,
         )
+        if not include_deleted:
+            stmt = stmt.where(ProjectModel.status != "deleted")
+        stmt = stmt.with_for_update()
         return self._session.scalars(stmt).first()
 
     def sum_committed_project_bytes(self, *, workspace_id: str, project_id: str) -> int:

@@ -3542,6 +3542,63 @@
         "title": "ProjectCreateRequest",
         "type": "object"
       },
+      "ProjectDeleteResponse": {
+        "additionalProperties": false,
+        "description": "Controlled project soft-deletion outcome (`FR-PRJ-009`, `NFR-PRV-002`).\n\nDistinguishes logical deletion from physical artifact cleanup: `cleanup_status`\nreports `\"pending_reconciliation\"` whenever prior unshared artifact unlinks remain\nunresolved in durable audit records.",
+        "properties": {
+          "already_deleted": {
+            "default": false,
+            "title": "Already Deleted",
+            "type": "boolean"
+          },
+          "cleanup_status": {
+            "default": "complete",
+            "enum": [
+              "complete",
+              "pending_reconciliation"
+            ],
+            "title": "Cleanup Status",
+            "type": "string"
+          },
+          "pending_cleanup_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Pending Cleanup Count",
+            "type": "integer"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "released_quota_bytes": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Released Quota Bytes",
+            "type": "integer"
+          },
+          "retained_audit_events_count": {
+            "default": 0,
+            "minimum": 0.0,
+            "title": "Retained Audit Events Count",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "active",
+              "deleted"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "project_id",
+          "status"
+        ],
+        "title": "ProjectDeleteResponse",
+        "type": "object"
+      },
       "ProjectDomain": {
         "description": "Allowlisted analytical domains aligned with PRD.md representative cases.",
         "enum": [
@@ -3638,7 +3695,8 @@
           "status": {
             "enum": [
               "draft",
-              "active"
+              "active",
+              "deleted"
             ],
             "title": "Status",
             "type": "string"
@@ -7193,6 +7251,81 @@
       }
     },
     "/api/v1/projects/{project_id}": {
+      "delete": {
+        "description": "Soft-delete an unreferenced project while preserving durable audit history (FR-PRJ-009).",
+        "operationId": "delete_project_endpoint_api_v1_projects__project_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_row_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Row Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDeleteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Controlled soft deletion of an unreferenced project (FR-PRJ-009)",
+        "tags": [
+          "v1",
+          "projects"
+        ]
+      },
       "get": {
         "description": "Retrieve a project owned by the current user (404 across tenant boundaries).",
         "operationId": "get_project_endpoint_api_v1_projects__project_id__get",

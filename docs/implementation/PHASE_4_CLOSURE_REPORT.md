@@ -1,22 +1,23 @@
 # AnalystFlow AI — Formal Phase 4 Closure Audit Report
 
-> **Audit Date:** `2026-12-22`
-> **Evaluated Repository State:** `analystflow-ai-oss` at base `68ef4329dafde7911d0ca8e7b64a950cb38e2c8c` + local Phase 4.14 changes (awaiting review checkpoint)
+> **Audit Date:** `2026-12-23`
+> **Evaluated Repository State:** `analystflow-ai-oss` at base `22857652f796e2a157edd9b867bf8bc358bc0066` + reviewed Phase 4.15 changes (`27` files, finalized for commit & push; awaiting hosted `CI #12`)
 > **Baselines Audited:** `REQUIREMENTS_REGISTER.md`, `ACCEPTANCE_CRITERIA.md`, `TRACEABILITY_MATRIX.md`, `MVP_SCOPE.md`, `DEVELOPMENT_GUIDELINES.md`
-> **Hosted CI Evidence (Owner-Reported):** `AnalystFlow AI CI #1`–`#10` across `4.6`–`4.13` (`CI #10` on `68ef432`: `4/4` jobs, `4m 18s`; raw Linux logs not directly inspected locally)
+> **Hosted CI Evidence (Owner-Reported):** `AnalystFlow AI CI #1`–`#11` across `4.6`–`4.14` (`CI #11` on `2285765`: `2026-12-23`, `main`, `Success`, `4/4` jobs, `4m 16s`; raw Linux logs not directly inspected locally)
 
 ## 1. Executive Closure Verdict
 
-**Verdict: Conditional / Substantial Phase 4 Completion — NOT unconditionally closed yet due to one tracked Core MVP deletion gap (`DELETE /api/v1/projects/{id}` under `FR-PRJ-009`).**
+**Verdict: Phase 4 Core MVP Scope Locally Complete — Awaiting Manual Hosted `AnalystFlow AI CI #12` Verification.**
 
-Across Phases `4.1` through `4.14`, **every deterministic storage, ingestion, profiling, preview, preprocessing (`G2`), analytical engine (`24` Core MVP tools), governed analytical execution (`G1`), validation reporting, structured JSON download, and dataset lifecycle (`PATCH`/`DELETE`/`POST /restorations`) requirement assigned to Phase 4 is implemented and verified** with:
-- **`205 passed, 1 skipped`** backend tests (**`89.75%`** total coverage, target `>= 80%`)
-- **`16/16`** Vitest suites (**`73/73`** tests)
-- **`18/18`** live Playwright E2E workflows (`1` worker, `1.1m`)
-- **`52` OpenAPI paths**, `SECRET_SCAN_STATUS=clean`, `pip-audit` & `npm audit` **`0` vulnerabilities**
+Across Phases `4.1` through `4.15`, **every deterministic storage, ingestion, profiling, preview, preprocessing (`G2`), analytical engine (`24` Core MVP tools), governed analytical execution (`G1`), validation reporting, structured JSON download, dataset lifecycle (`PATCH`/`DELETE`/`POST /restorations`), and project-level controlled deletion (`DELETE /api/v1/projects/{id}`, `FR-PRJ-009`) requirement assigned to Phase 4 is implemented and verified** with:
+- **`211 passed, 1 skipped, 1 warning`** backend tests (**`89.83%`** total coverage; **`117/117`** explicit regression suite; **`0` SQLite `ResourceWarning`s**)
+- **`17/17`** Vitest suites (**`78/78`** tests)
+- **`20/20`** live Playwright E2E workflows (`1` worker, `1.3m`)
+- **`52` OpenAPI paths**, `pip-audit` & `npm audit` **`0` vulnerabilities**, `SECRET_SCAN_STATUS=clean`, production Next.js build green
 - `0` enabled AI tools, `32` `Conditional V1` tools strictly disabled, `0` arbitrary code/SQL/shell execution
+- Migration `0008_project_deletion_foundation` verified on populated disposable SQLite DBs (PRAGMA restoration & DDL rollback verified); persistent local DB untouched at revision `0003`
 
-However, in accordance with strict baseline compliance (`MVP_SCOPE.md`, `DEVELOPMENT_GUIDELINES.md`), **`FR-PRJ-009` project-level deletion (`DELETE /api/v1/projects/{id}`)** is a `P0` `Core MVP` requirement that is **only partially satisfied** (dataset deletion is complete; project deletion is not yet implemented) and is **not** silently reclassified as deferred.
+With Phase 4.15 closing **`FR-PRJ-009` project-level deletion (`DELETE /api/v1/projects/{id}`)**, **zero open Core MVP gaps remain within Phase 4 scope.** Conservative limitation: projects retaining historical operational/evidence records fail closed (`409 PROJECT_REFERENCED`) with no force-delete bypass; authorized retention/purge policies (`NFR-PRV-003`) are required prior to hosted pilot/launch. All remaining items in Section 3 are explicitly assigned to approved later phases (`Phase 5`–`Phase 9` and the deferred Phase A UX workstream).
 
 ## 2. Phase 4 Requirement-by-Requirement Audit Matrix
 
@@ -43,14 +44,14 @@ However, in accordance with strict baseline compliance (`MVP_SCOPE.md`, `DEVELOP
 | `FR-WFL-001`, `003`–`005`, `010`, `014` | Core MVP (`P0`/`P1`) | Option A draft workflows, registered tools only, durable jobs, fencing, idempotency, restoration invalidation | `test_preprocessing_governance_api.py`, `test_analytical_execution_phase411.py`, `test_dataset_lifecycle_phase413.py` | **Partial (expected phase split)** | Checkpointed crash recovery (`FR-WFL-006`), retries (`FR-WFL-008`), cancel (`FR-WFL-009`), AI budgets (`FR-WFL-012`/`013`) assigned to **Phase 5** |
 | `FR-HIT-001`–`013` (G1 & G2) | Core MVP (`P0`) | Pure-Python RFC 8785 JCS, `approval_requests`/`decisions`/`invalidations`, Review Center | `test_canonical_jcs.py`, `test_phase48_final_review.py`, `E2E-PRE-01/02`, `E2E-ANA-01/02/03`, `E2E-LIF-02` | **Complete for G1 & G2** | Gate **G3** & **G4** assigned to **Phase 7** (insights/reports/passports) |
 | `FR-PRJ-003` | Core MVP (`P0`) | `PATCH /projects/{id}` & `PATCH /datasets/{id}` allowlisted metadata with CAS | `test_workspaces_and_projects.py`, `test_dataset_lifecycle_phase413.py`, `E2E-APP-02`, `E2E-LIF-01` | **Complete** | — |
-| `FR-PRJ-009` | Core MVP (`P0`) | `DELETE /api/v1/datasets/{id}` + `DatasetDeletePanel` (reference-checked, durable `pending_reconciliation`) | `test_dataset_lifecycle_phase413.py`, `dataset-lifecycle-ui.test.tsx`, `E2E-LIF-02/03` | **Partial — OPEN GAP** | **`DELETE /api/v1/projects/{id}` is NOT implemented.** Must be completed or explicitly tracked before claiming full `FR-PRJ-009` closure. |
+| `FR-PRJ-009` | Core MVP (`P0`) | `DELETE /api/v1/datasets/{id}` + `DatasetDeletePanel` (Phase 4.13–4.14) and `DELETE /api/v1/projects/{id}` + migration `0008` + `ProjectDeletePanel` (Phase 4.15) | `test_dataset_lifecycle_phase413.py`, `test_project_deletion_phase415.py`, `dataset-lifecycle-ui.test.tsx`, `project-delete.test.tsx`, `E2E-LIF-02/03`, `E2E-PRJ-DEL-01/02` | **Complete** | Non-cascading, durable `audit_events`, honest `pending_reconciliation`; bulk/force delete excluded; archival remains `Conditional V1` (`FR-PRJ-008`) |
 | `NFR-SEC-003`, `NFR-PRV-001/002`, `NFR-UX-001` | Core MVP (`P0`) | Ownership checks (`404`), raw JSON BFF, CSRF, `no-store`, dark-first responsive UI | `test_identity_and_authz.py`, `*-bff*.test.ts`, `E2E-SEC-01/02`, `E2E-ACC-01/02` | **Complete (local dev)** | Hosted OIDC/RLS/TLS/encryption-at-rest assigned to **Phases 8–9** |
 
 ## 3. Explicit Reconciliation of Known Limitations & Phase Assignments
 
 | Item | Current State | Approved Phase / Tracking |
 | --- | --- | --- |
-| **Project-level deletion (`DELETE /api/v1/projects/{id}`, `FR-PRJ-009`)** | **Not implemented** (only dataset-level deletion exists) | **Open Core MVP gap** — recommend small follow-up (`4.15` or pre-release) rather than silent deferral |
+| **Project-level deletion (`DELETE /api/v1/projects/{id}`, `FR-PRJ-009`)** | **Closed locally in Phase 4.15** (migration `0008`, `DELETE /api/v1/projects/{id}`, BFF `DELETE`, `ProjectDeletePanel`, `20/20` E2E) | Complete pending checkpoint commit & `CI #12` |
 | **Automated cleanup sweeper for deferred post-commit OS unlinks** | `dataset_artifact_unlink_pending_reconciliation` audit event recorded; `reconcile_incomplete_intents` handles incomplete write-ahead `creation_intents` | **Phase 8 (Hardening & Verification)** operational reconciliation |
 | **OS-level worker isolation (`SEC-OS-01`: cgroups / Job Objects)** | Logical containment & no arbitrary code/SQL/shell/network implemented; no OS sandbox yet | **Phase 8 (Hardening & Verification)** (explicitly documented in `DEVELOPMENT_GUIDELINES.md`) |
 | **Job cancellation (`FR-WFL-009`), bounded automatic retries (`FR-WFL-008`), automatic crash-restart rescheduling (`FR-WFL-006`)** | Durable job/attempt/fencing schema exists; manual execution only | **Phase 5 (AI Orchestration & Governance)** durable workflow runtime |
@@ -60,17 +61,15 @@ However, in accordance with strict baseline compliance (`MVP_SCOPE.md`, `DEVELOP
 | **Hosted PostgreSQL + RLS, OIDC/Auth0, object storage, encryption at rest, backup/restore drills** | Local SQLite + loopback dev auth (production startup fails closed) | **Phases 8–9 (Hardening & Staging/Production)** |
 | **Deferred UX polish (Phase A decorative enhancements)** | Approved in principle; unstarted | Separate workstream (`FRONTEND_EXPERIENCE_WORKSTREAM.md`) |
 
-## 4. Registered Next Increment & Phase 4 Closure Plan
+## 4. Phase 4 Closure Status
 
-Per Product Owner decision (`2026-12-23`), `FR-PRJ-009` project-level deletion (`DELETE /api/v1/projects/{id}`) is accepted as an outstanding Core MVP requirement and registered as:
-
-- **Phase 4.15: Controlled Project Deletion & Final Closure** *(registered — NOT yet implemented)*
-  - **Backend:** `DELETE /api/v1/projects/{id}` (`FR-PRJ-009`, `NFR-PRV-002`) with strict ownership/tenant authorization, `expected_row_version` CAS, `Idempotency-Key`, reference protection across datasets/workflows/plans/approvals/results/active jobs/external `artifact_references`, audit trail, and durable reconciliation guarantees.
-  - **Frontend:** Same-origin BFF `DELETE` route, typed client contract, clearly separated Danger Zone project-deletion UI with explicit confirmation, conflict/reference-blocked messaging, and cache cleanup.
-  - **Verification:** Targeted backend/BFF/UI/live Playwright E2E regression tests + final Phase 4 acceptance verification before declaring Phase 4 fully closed and beginning Phase 5.
+- **Phase 4.15: Controlled Project Deletion & Final Closure** *(implemented locally `2026-12-23` — awaiting review checkpoint & `CI #12`)*
+  - **Backend:** Alembic migration `0008_project_deletion_foundation`, `DELETE /api/v1/projects/{id}` (`FR-PRJ-009`, `NFR-PRV-002`), `21`-table operational/evidence reference guards, durable `project_deleted` audit retention, post-delete mutation blocking, and resolution of the `analytical_execution_service.py` stale `storage_repo` connection-pool leak.
+  - **Frontend:** Same-origin BFF `DELETE` route (`Sec-Fetch-Site`/`Origin` CSRF, `expected_row_version`, `optionalIdempotencyKey`), typed contract parser, accessible `ProjectDeletePanel` Danger Zone with explicit confirmation, conflict recovery, cache clearing, and redirect only after backend success.
+  - **Verification:** See [Phase 4.15 Evidence](PHASE_4_15_IMPLEMENTATION_EVIDENCE.md).
 
 All other items listed in Section 3 remain preserved in their approved later phase assignments (`Phase 5`, `Phase 6`, `Phase 7`, `Phases 8–9`, and the deferred Phase A UX workstream).
 
 ## 5. Checkpoint Action
-1. Commit and push **Phase 4.14** (`feat: integrate dataset lifecycle controls and Phase 4 closure audit`) and await manual hosted `AnalystFlow AI CI #11` verification.
-2. Do **not** declare Phase 4 fully closed, implement Phase 4.15, or begin Phase 5 until authorized after CI verification.
+1. Commit and push **Phase 4.15** (`feat: implement controlled project deletion and finalize Phase 4 closure audit`) using the approved repository-local noreply identity.
+2. Do **not** trigger GitHub Actions or start Phase 5; await manual hosted `AnalystFlow AI CI #12` verification.

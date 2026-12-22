@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, status
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, Header, Query, status
+from sqlalchemy.orm import Session, sessionmaker
 
-from analystflow.api.dependencies import get_current_user
+from analystflow.api.dependencies import get_current_user, get_session_factory
 from analystflow.domain.identity import AuthenticatedUser
 from analystflow.domain.workspace_project import (
     ProjectCreateRequest,
+    ProjectDeleteResponse,
     ProjectListResponse,
     ProjectRead,
     ProjectUpdateRequest,
@@ -16,6 +17,7 @@ from analystflow.domain.workspace_project import (
 from analystflow.infrastructure.database import get_db_session
 from analystflow.services.project_service import (
     create_project,
+    delete_project,
     get_project,
     list_projects,
     update_project,
@@ -81,3 +83,25 @@ def update_project_endpoint(
 ) -> ProjectRead:
     """Update allowlisted project metadata fields with atomic `expected_row_version` check."""
     return update_project(session, current_user, project_id=project_id, payload=payload)
+
+
+@projects_router.delete(
+    "/{project_id}",
+    response_model=ProjectDeleteResponse,
+    summary="Controlled soft deletion of an unreferenced project (FR-PRJ-009)",
+)
+def delete_project_endpoint(
+    project_id: str,
+    expected_row_version: int | None = Query(default=None, ge=1),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    current_user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
+    session_factory: sessionmaker[Session] = Depends(get_session_factory),  # noqa: B008
+) -> ProjectDeleteResponse:
+    """Soft-delete an unreferenced project while preserving durable audit history (FR-PRJ-009)."""
+    return delete_project(
+        session_factory,
+        current_user,
+        project_id=project_id,
+        expected_row_version=expected_row_version,
+        idempotency_key=idempotency_key,
+    )

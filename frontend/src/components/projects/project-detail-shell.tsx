@@ -2,11 +2,13 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { ArrowLeft } from "lucide-react";
 import { AnalyticalWorkspace } from "@/components/analytical/analytical-workspace";
 import { ValidationWorkspace } from "@/components/analytical/validation-workspace";
 import { DatasetWorkspace } from "@/components/datasets/dataset-workspace";
 import { PreprocessingWorkspace } from "@/components/preprocessing/preprocessing-workspace";
+import { ProjectDeletePanel } from "@/components/projects/project-delete-panel";
 import { ProjectEditForm } from "@/components/projects/project-edit-form";
 import { useSessionWorkspace } from "@/components/providers/app-providers";
 import { buttonClasses } from "@/components/ui/button";
@@ -21,6 +23,7 @@ import {
 import { StatusLabel } from "@/components/ui/status-label";
 import { analystFlowApi, ApiClientError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
+import type { ProjectDeleteResponse } from "@/types/api";
 import {
   getProjectDomainLabel,
   PROJECT_SECTIONS,
@@ -39,13 +42,14 @@ export interface ProjectDetailShellProps {
   readonly errorMessage?: string;
   readonly onRetry?: () => void;
   readonly onReloadLatest?: () => Promise<unknown>;
+  readonly onProjectDeleted?: (outcome: ProjectDeleteResponse) => void;
   readonly userId?: string | null;
   readonly workspaceId?: string | null;
 }
 
 /**
  * Pure presentation shell for project details, 7 section navigation tabs, metadata editor,
- * and honest deferred lifecycle boundaries.
+ * and controlled project deletion controls (FR-PRJ-009).
  */
 export function ProjectDetailShell({
   projectId,
@@ -55,6 +59,7 @@ export function ProjectDetailShell({
   errorMessage,
   onRetry,
   onReloadLatest,
+  onProjectDeleted,
   userId = null,
   workspaceId = null,
 }: ProjectDetailShellProps) {
@@ -241,24 +246,14 @@ export function ProjectDetailShell({
             onReloadLatest={onReloadLatest}
           />
 
-          <Card elevated>
-            <CardContent className="flex items-start gap-3 p-4 text-xs text-[var(--color-text-secondary)]">
-              <ShieldAlert
-                aria-hidden="true"
-                className="mt-0.5 h-4 w-4 shrink-0 text-[var(--color-status-warning-text)]"
-              />
-              <div>
-                <p className="font-semibold text-[var(--color-text-primary)]">
-                  Project Deletion & Lifecycle Controls Deferred (FR-PRJ-009)
-                </p>
-                <p className="mt-1 text-[var(--color-text-muted)]">
-                  Authorized project deletion requires persistent <code>idempotency_records</code>
-                  , append-oriented <code>audit_events</code>, and dataset/artifact storage cleanup
-                  layers before activation. Archival/restoration remains disabled (Conditional V1).
-                </p>
-              </div>
-            </CardContent>
-          </Card>
+          <ProjectDeletePanel
+            key={`delete-${project.id}-${project.row_version}`}
+            project={project}
+            userId={userId}
+            workspaceId={workspaceId}
+            onReloadLatest={onReloadLatest}
+            onDeleted={onProjectDeleted}
+          />
         </div>
       ) : null}
     </div>
@@ -277,6 +272,7 @@ export function LiveProjectDetailContainer({
   readonly activeSection: ProjectSectionSlug;
   readonly invalidSection?: boolean;
 }) {
+  const router = useRouter();
   const {
     me,
     meLoading,
@@ -345,6 +341,12 @@ export function LiveProjectDetailContainer({
       userId={userId}
       workspaceId={workspaceId}
       onReloadLatest={() => projectQuery.refetch()}
+      onProjectDeleted={(outcome) => {
+        if (outcome.cleanup_status === "pending_reconciliation") {
+          return;
+        }
+        router.push("/projects");
+      }}
       onRetry={() => {
         void refreshAll();
         void projectQuery.refetch();

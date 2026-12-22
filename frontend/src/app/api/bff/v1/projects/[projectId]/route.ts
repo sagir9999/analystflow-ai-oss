@@ -62,3 +62,37 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     bodyText: body.bodyText,
   });
 }
+
+export async function DELETE(request: NextRequest, context: RouteContext) {
+  const requestId = resolveSafeRequestId(request.headers.get("x-request-id"));
+  const { projectId } = await context.params;
+  if (!isValidUuidParam(projectId)) {
+    return problemJsonResponse(422, {
+      code: "VALIDATION_ERROR",
+      detail: "Invalid project_id UUID identifier.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+
+  let qs = "";
+  const rawRv = request.nextUrl.searchParams.get("expected_row_version");
+  if (rawRv !== null) {
+    if (!/^[1-9]\d*$/.test(rawRv)) {
+      return problemJsonResponse(422, {
+        code: "VALIDATION_ERROR",
+        detail: "Query parameter 'expected_row_version' must be a positive integer.",
+        request_id: requestId,
+        retryable: false,
+      });
+    }
+    qs = `?expected_row_version=${encodeURIComponent(rawRv)}`;
+  }
+
+  return forwardJsonToBackend({
+    method: "DELETE",
+    upstreamPath: `/api/v1/projects/${encodeURIComponent(projectId)}${qs}`,
+    request,
+    optionalIdempotencyKey: true,
+  });
+}

@@ -97,9 +97,9 @@ describe("Project Interfaces & Form Validation (FR-PRJ-001..005 UI Foundations)"
     expect(screen.getByRole("heading", { level: 1, name: "Synthetic Margin Study" })).toBeVisible();
     expect(screen.getByText(/Section Workflow Pending/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/Project Deletion & Lifecycle Controls Deferred/i),
+      screen.getByRole("heading", { name: /Danger Zone — Controlled Project Deletion/i }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /Delete Project/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Delete Project/i })).toBeDisabled();
   });
 
   it("validates ProjectCreateForm fields against backend contract without touching localStorage", async () => {
