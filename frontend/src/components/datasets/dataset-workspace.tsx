@@ -2,7 +2,13 @@
 
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { Database, RefreshCw } from "lucide-react";
+import { Database, Edit3, History, RefreshCw } from "lucide-react";
+import {
+  DatasetDeleteOutcomeBanner,
+  DatasetDeletePanel,
+  DatasetEditForm,
+  DatasetRestoreDialog,
+} from "@/components/datasets/dataset-lifecycle-controls";
 import { DatasetPreviewPanel } from "@/components/datasets/dataset-preview-panel";
 import { DatasetProfilePanel } from "@/components/datasets/dataset-profile-panel";
 import { DatasetQualityPanel } from "@/components/datasets/dataset-quality-panel";
@@ -14,7 +20,14 @@ import { EmptyState, ErrorState, LoadingState } from "@/components/ui/state-view
 import { StatusLabel, type StatusTone } from "@/components/ui/status-label";
 import { analystFlowApi, ApiClientError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
-import type { DatasetRecord, DatasetStatus, WorksheetSelectionResult } from "@/types/dataset";
+import type {
+  DatasetDeleteResponse,
+  DatasetRecord,
+  DatasetRestorationResponse,
+  DatasetStatus,
+  DatasetVersionRecord,
+  WorksheetSelectionResult,
+} from "@/types/dataset";
 
 type DatasetSubTab = "versions" | "preview" | "schema" | "profile" | "quality" | "worksheets";
 
@@ -141,11 +154,17 @@ function DatasetDetailPanel({
   userId,
   workspaceId,
   onDatasetUpdated,
+  onDatasetRestored,
+  onDatasetDeleted,
+  onReloadDatasets,
 }: {
   readonly dataset: DatasetRecord;
   readonly userId: string | null;
   readonly workspaceId: string | null;
   readonly onDatasetUpdated: (updated: DatasetRecord, newVersionId?: string) => void;
+  readonly onDatasetRestored: (result: DatasetRestorationResponse) => void;
+  readonly onDatasetDeleted: (outcome: DatasetDeleteResponse) => void;
+  readonly onReloadDatasets: () => void;
 }) {
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<DatasetSubTab>(
@@ -154,6 +173,8 @@ function DatasetDetailPanel({
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(
     dataset.active_version_id,
   );
+  const [editingMetadata, setEditingMetadata] = useState(false);
+  const [restoreTarget, setRestoreTarget] = useState<DatasetVersionRecord | null>(null);
 
   const versionsQuery = useQuery({
     queryKey: queryKeys.datasets.versions(userId, workspaceId, dataset.id),
@@ -203,11 +224,37 @@ function DatasetDetailPanel({
               Dataset ID: {dataset.id} · Immutable V0 Artifact: {dataset.original_artifact_id}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {dataset.status !== "deleted" ? (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setEditingMetadata((prev) => !prev)}
+              >
+                <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>{editingMetadata ? "Close Editor" : "Edit Dataset"}</span>
+              </Button>
+            ) : null}
             <StatusLabel tone="neutral" label={dataset.source_format.toUpperCase()} />
             <StatusLabel tone={datasetStatusTone(dataset.status)} label={dataset.status} />
           </div>
         </div>
+
+        {editingMetadata ? (
+          <DatasetEditForm
+            dataset={dataset}
+            onSaved={(updated) => {
+              setEditingMetadata(false);
+              onDatasetUpdated(updated);
+            }}
+            onCancel={() => setEditingMetadata(false)}
+            onReloadRequested={() => {
+              setEditingMetadata(false);
+              onReloadDatasets();
+            }}
+          />
+        ) : null}
 
         <div
           role="tablist"
@@ -331,14 +378,27 @@ function DatasetDetailPanel({
                           {ver.created_at}
                         </td>
                         <td className="px-3 py-2">
-                          <Button
-                            type="button"
-                            variant={isSelected ? "secondary" : "ghost"}
-                            size="sm"
-                            onClick={() => setSelectedVersionId(ver.id)}
-                          >
-                            {isSelected ? "Selected" : "Inspect"}
-                          </Button>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant={isSelected ? "secondary" : "ghost"}
+                              size="sm"
+                              onClick={() => setSelectedVersionId(ver.id)}
+                            >
+                              {isSelected ? "Selected" : "Inspect"}
+                            </Button>
+                            {!isActive && dataset.status === "active" ? (
+                              <Button
+                                type="button"
+                                variant="secondary"
+                                size="sm"
+                                onClick={() => setRestoreTarget(ver)}
+                              >
+                                <History aria-hidden="true" className="h-3 w-3" />
+                                <span>Restore V{ver.version_number}</span>
+                              </Button>
+                            ) : null}
+                          </div>
                         </td>
                       </tr>
                     );
@@ -347,6 +407,26 @@ function DatasetDetailPanel({
               </table>
             </div>
           )
+        ) : null}
+
+        {activeTab === "versions" && restoreTarget ? (
+          <DatasetRestoreDialog
+            dataset={dataset}
+            targetVersion={restoreTarget}
+            activeVersion={versions.find((v) => v.id === dataset.active_version_id) ?? null}
+            userId={userId}
+            workspaceId={workspaceId}
+            onRestored={(result) => {
+              setRestoreTarget(null);
+              setSelectedVersionId(result.restored_version.id);
+              onDatasetRestored(result);
+            }}
+            onCancel={() => setRestoreTarget(null)}
+            onReloadRequested={() => {
+              setRestoreTarget(null);
+              onReloadDatasets();
+            }}
+          />
         ) : null}
 
         {(activeTab === "preview" ||
@@ -407,6 +487,16 @@ function DatasetDetailPanel({
             onGoToProfile={() => setActiveTab("profile")}
           />
         ) : null}
+
+        {dataset.status !== "deleted" ? (
+          <div className="border-t border-[var(--color-border-subtle)] pt-4">
+            <DatasetDeletePanel
+              dataset={dataset}
+              onDeleted={onDatasetDeleted}
+              onReloadRequested={onReloadDatasets}
+            />
+          </div>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -427,6 +517,8 @@ export function DatasetWorkspace({ projectId, userId, workspaceId }: DatasetWork
   const [cursor, setCursor] = useState<string | null>(null);
   const [cursorHistory, setCursorHistory] = useState<Array<string | null>>([]);
   const [selectedDatasetId, setSelectedDatasetId] = useState<string | null>(null);
+  const [restoreBanner, setRestoreBanner] = useState<DatasetRestorationResponse | null>(null);
+  const [deleteOutcome, setDeleteOutcome] = useState<DatasetDeleteResponse | null>(null);
   const pageLimit = 10;
 
   const listQuery = useQuery({
@@ -457,9 +549,53 @@ export function DatasetWorkspace({ projectId, userId, workspaceId }: DatasetWork
     invalidateProjectDatasets();
   }
 
+  function handleDatasetRestored(result: DatasetRestorationResponse) {
+    setRestoreBanner(result);
+    setSelectedDatasetId(result.dataset.id);
+    invalidateProjectDatasets();
+  }
+
+  function handleDatasetDeleted(outcome: DatasetDeleteResponse) {
+    setDeleteOutcome(outcome);
+    if (selectedDatasetId === outcome.dataset_id) {
+      setSelectedDatasetId(null);
+    }
+    void Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.datasets.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.datasetVersions.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.jobs.all }),
+    ]);
+  }
+
   return (
     <div className="space-y-6">
       <DatasetUploadPanel projectId={projectId} onUploaded={handleUploaded} />
+
+      {restoreBanner ? (
+        <div
+          role="status"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-[var(--color-accent-primary)]/40 bg-[var(--color-interactive-active)] px-3 py-2 text-xs text-[var(--color-text-primary)]"
+        >
+          <span>
+            Restored <strong>V{restoreBanner.source_version_number}</strong> as immutable active{" "}
+            <strong>V{restoreBanner.restored_version.version_number}</strong>. Invalidated{" "}
+            {restoreBanner.invalidated_transformation_proposals.length} proposal(s),{" "}
+            {restoreBanner.invalidated_plan_versions.length} plan revision(s), and{" "}
+            {restoreBanner.invalidated_approval_requests.length} approval request(s). Retained{" "}
+            {restoreBanner.retained_historical_results_count} historical result(s).
+          </span>
+          <Button type="button" variant="ghost" size="sm" onClick={() => setRestoreBanner(null)}>
+            Dismiss
+          </Button>
+        </div>
+      ) : null}
+
+      {deleteOutcome ? (
+        <DatasetDeleteOutcomeBanner
+          outcome={deleteOutcome}
+          onDismiss={() => setDeleteOutcome(null)}
+        />
+      ) : null}
 
       <Card>
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
@@ -597,11 +733,17 @@ export function DatasetWorkspace({ projectId, userId, workspaceId }: DatasetWork
 
       {selectedDataset ? (
         <DatasetDetailPanel
-          key={`${selectedDataset.id}:${selectedDataset.active_version_id ?? "none"}`}
+          key={`${selectedDataset.id}:${selectedDataset.active_version_id ?? "none"}:${selectedDataset.row_version}`}
           dataset={selectedDataset}
           userId={userId}
           workspaceId={workspaceId}
           onDatasetUpdated={handleDatasetUpdated}
+          onDatasetRestored={handleDatasetRestored}
+          onDatasetDeleted={handleDatasetDeleted}
+          onReloadDatasets={() => {
+            invalidateProjectDatasets();
+            void listQuery.refetch();
+          }}
         />
       ) : null}
     </div>

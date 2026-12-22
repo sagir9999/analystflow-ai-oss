@@ -216,7 +216,9 @@ export function validatePaginationParams(
 export function validateBffMutationRequest(
   request: NextRequest,
   requestId: string,
+  options?: { readonly requireJsonContentType?: boolean },
 ): { ok: true; forwardedOrigin: string | null } | { ok: false; response: NextResponse<ProblemDetails> } {
+  const requireJsonContentType = options?.requireJsonContentType ?? true;
   const secFetchSite = (request.headers.get("sec-fetch-site") ?? "").trim().toLowerCase();
   if (secFetchSite === "cross-site") {
     return {
@@ -267,31 +269,34 @@ export function validateBffMutationRequest(
     }
   }
 
-  const rawContentType = request.headers.get("content-type") ?? "";
-  const mediaType = rawContentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
-  if (mediaType !== "application/json") {
-    return {
-      ok: false,
-      response: problemJsonResponse(415, {
-        code: "UNSUPPORTED_MEDIA_TYPE",
-        detail: "State-changing BFF requests must use 'application/json'.",
-        request_id: requestId,
-        retryable: false,
-      }),
-    };
+  if (requireJsonContentType) {
+    const rawContentType = request.headers.get("content-type") ?? "";
+    const mediaType = rawContentType.split(";", 1)[0]?.trim().toLowerCase() ?? "";
+    if (mediaType !== "application/json") {
+      return {
+        ok: false,
+        response: problemJsonResponse(415, {
+          code: "UNSUPPORTED_MEDIA_TYPE",
+          detail: "State-changing BFF requests must use 'application/json'.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
   }
 
   return { ok: true, forwardedOrigin: resolvedOrigin };
 }
 
 export interface ForwardOptions {
-  readonly method: "GET" | "POST" | "PATCH";
+  readonly method: "GET" | "POST" | "PATCH" | "DELETE";
   readonly upstreamPath: string;
   readonly request: NextRequest;
   readonly bodyText?: string;
   readonly timeoutMs?: number;
   readonly maxResponseBytes?: number;
   readonly forwardIdempotencyKey?: boolean;
+  readonly optionalIdempotencyKey?: boolean;
 }
 
 export async function forwardJsonToBackend({
@@ -302,6 +307,7 @@ export async function forwardJsonToBackend({
   timeoutMs = UPSTREAM_TIMEOUT_MS,
   maxResponseBytes = MAX_UPSTREAM_RESPONSE_BYTES,
   forwardIdempotencyKey = false,
+  optionalIdempotencyKey = false,
 }: ForwardOptions): Promise<NextResponse> {
   const requestId = resolveSafeRequestId(request.headers.get("x-request-id"));
 
@@ -332,7 +338,9 @@ export async function forwardJsonToBackend({
 
   let forwardedOrigin: string | null = null;
   if (method !== "GET") {
-    const guard = validateBffMutationRequest(request, requestId);
+    const guard = validateBffMutationRequest(request, requestId, {
+      requireJsonContentType: method !== "DELETE" || bodyText !== undefined,
+    });
     if (!guard.ok) return guard.response;
     forwardedOrigin = guard.forwardedOrigin;
   }
@@ -373,14 +381,16 @@ export async function forwardJsonToBackend({
     "X-Request-ID": requestId,
   };
   if (method !== "GET") {
-    outboundHeaders["Content-Type"] = "application/json";
+    if (bodyText !== undefined || method !== "DELETE") {
+      outboundHeaders["Content-Type"] = "application/json";
+    }
     if (forwardedOrigin) {
       outboundHeaders.Origin = forwardedOrigin;
     }
-    if (forwardIdempotencyKey) {
+    if (forwardIdempotencyKey || optionalIdempotencyKey) {
       const rawKey = request.headers.get("idempotency-key");
       const trimmedKey = rawKey?.trim() ?? "";
-      if (!trimmedKey || !VALID_IDEMPOTENCY_KEY_RE.test(trimmedKey)) {
+      if (forwardIdempotencyKey && (!trimmedKey || !VALID_IDEMPOTENCY_KEY_RE.test(trimmedKey))) {
         return problemJsonResponse(422, {
           code: "VALIDATION_ERROR",
           detail: "Header 'Idempotency-Key' is required (1-128 printable ASCII characters).",
@@ -388,7 +398,19 @@ export async function forwardJsonToBackend({
           retryable: false,
         });
       }
-      outboundHeaders["Idempotency-Key"] = trimmedKey;
+      if (optionalIdempotencyKey && rawKey !== null) {
+        if (!trimmedKey || !VALID_IDEMPOTENCY_KEY_RE.test(trimmedKey)) {
+          return problemJsonResponse(422, {
+            code: "VALIDATION_ERROR",
+            detail: "Header 'Idempotency-Key' must be 1-128 printable ASCII characters.",
+            request_id: requestId,
+            retryable: false,
+          });
+        }
+        outboundHeaders["Idempotency-Key"] = trimmedKey;
+      } else if (trimmedKey) {
+        outboundHeaders["Idempotency-Key"] = trimmedKey;
+      }
     }
   }
 

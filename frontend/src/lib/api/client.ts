@@ -22,10 +22,12 @@ import {
   type WorkspaceRecord,
 } from "@/types/api";
 import {
+  parseDatasetDeleteResponse,
   parseDatasetListResponse,
   parseDatasetProfile,
   parseDatasetQualityReport,
   parseDatasetRecord,
+  parseDatasetRestorationResponse,
   parseDatasetVersionListResponse,
   parseDatasetVersionPreviewResponse,
   parseDatasetVersionRecord,
@@ -35,10 +37,14 @@ import {
   parseProfileJobAcceptedResponse,
   parseWorksheetListResponse,
   parseWorksheetSelectionResult,
+  type DatasetDeleteResponse,
   type DatasetListResponse,
   type DatasetProfile,
   type DatasetQualityReport,
   type DatasetRecord,
+  type DatasetRestorationRequest,
+  type DatasetRestorationResponse,
+  type DatasetUpdateRequest,
   type DatasetVersionListResponse,
   type DatasetVersionPreviewResponse,
   type DatasetVersionRecord,
@@ -110,7 +116,7 @@ export class ApiClientError extends Error {
 }
 
 export interface RequestOptions {
-  readonly method?: "GET" | "POST" | "PATCH";
+  readonly method?: "GET" | "POST" | "PATCH" | "DELETE";
   readonly body?: unknown;
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
@@ -195,8 +201,8 @@ export async function requestJson<T>(
         kind: "timeout",
         code: "REQUEST_TIMEOUT",
         detail:
-          method === "POST"
-            ? "Request timed out after submission. Outcome is uncertain; refresh projects before retrying."
+          method === "POST" || method === "PATCH" || method === "DELETE"
+            ? "Request timed out after submission. Outcome is uncertain; refresh state before retrying."
             : "Request timed out while waiting for the backend.",
         retryable: method === "GET",
       });
@@ -567,6 +573,63 @@ export const analystFlowApi = {
       `/api/bff/v1/datasets/${encodeURIComponent(datasetId)}`,
       parseDatasetRecord,
       { signal },
+    );
+    return res.data;
+  },
+
+  async updateDataset(
+    datasetId: string,
+    payload: DatasetUpdateRequest,
+  ): Promise<DatasetRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/datasets/${encodeURIComponent(datasetId)}`,
+      parseDatasetRecord,
+      {
+        method: "PATCH",
+        body: payload,
+        timeoutMs: 10_000,
+      },
+    );
+    return res.data;
+  },
+
+  async deleteDataset(
+    datasetId: string,
+    options?: {
+      readonly expectedRowVersion?: number;
+      readonly idempotencyKey?: string;
+    },
+  ): Promise<DatasetDeleteResponse> {
+    const qs =
+      options?.expectedRowVersion !== undefined
+        ? `?expected_row_version=${encodeURIComponent(String(options.expectedRowVersion))}`
+        : "";
+    const res = await requestJson(
+      `/api/bff/v1/datasets/${encodeURIComponent(datasetId)}${qs}`,
+      parseDatasetDeleteResponse,
+      {
+        method: "DELETE",
+        idempotencyKey: options?.idempotencyKey,
+        timeoutMs: 15_000,
+      },
+    );
+    return res.data;
+  },
+
+  async restoreDatasetVersion(
+    datasetId: string,
+    payload: DatasetRestorationRequest,
+    idempotencyKey: string,
+  ): Promise<DatasetRestorationResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/datasets/${encodeURIComponent(datasetId)}/restorations`,
+      parseDatasetRestorationResponse,
+      {
+        method: "POST",
+        body: payload,
+        idempotencyKey,
+        timeoutMs: 30_000,
+      },
     );
     return res.data;
   },

@@ -29,6 +29,41 @@ export interface PreviewRowRecord {
   readonly values: readonly PreviewCellValue[];
 }
 
+export interface DatasetUpdateRequest {
+  readonly original_filename: string;
+  readonly expected_row_version: number;
+}
+
+export interface DatasetRestorationRequest {
+  readonly target_version_id: string;
+  readonly expected_row_version: number;
+  readonly rationale?: string | null;
+}
+
+export interface DatasetRestorationResponse {
+  readonly dataset: DatasetRecord;
+  readonly restored_version: DatasetVersionRecord;
+  readonly source_version_id: string;
+  readonly source_version_number: number;
+  readonly artifact_sha256: string;
+  readonly invalidated_transformation_proposals: readonly string[];
+  readonly invalidated_plan_versions: readonly string[];
+  readonly invalidated_approval_requests: readonly string[];
+  readonly retained_historical_results_count: number;
+  readonly rationale: string | null;
+}
+
+export interface DatasetDeleteResponse {
+  readonly dataset_id: string;
+  readonly status: DatasetStatus;
+  readonly already_deleted: boolean;
+  readonly deleted_artifacts_count: number;
+  readonly preserved_shared_artifacts_count: number;
+  readonly released_quota_bytes: number;
+  readonly pending_cleanup_count: number;
+  readonly cleanup_status: string;
+}
+
 export interface DatasetVersionPreviewResponse {
   readonly dataset_version_id: string;
   readonly dataset_id: string;
@@ -805,5 +840,39 @@ export function parseDatasetVersionPreviewResponse(raw: unknown): DatasetVersion
     has_more: reqBool(raw, "has_more"),
     truncated_cells_count: reqNum(raw, "truncated_cells_count"),
     sensitivity_disclaimer: reqStr(raw, "sensitivity_disclaimer"),
+  };
+}
+
+export function parseDatasetRestorationResponse(raw: unknown): DatasetRestorationResponse {
+  if (!isPlainObject(raw)) {
+    throw new Error("Invalid dataset restoration response object.");
+  }
+  return {
+    dataset: parseDatasetRecord(raw.dataset),
+    restored_version: parseDatasetVersionRecord(raw.restored_version),
+    source_version_id: reqStr(raw, "source_version_id"),
+    source_version_number: reqNum(raw, "source_version_number"),
+    artifact_sha256: reqStr(raw, "artifact_sha256"),
+    invalidated_transformation_proposals: reqStrArray(raw, "invalidated_transformation_proposals"),
+    invalidated_plan_versions: reqStrArray(raw, "invalidated_plan_versions"),
+    invalidated_approval_requests: reqStrArray(raw, "invalidated_approval_requests"),
+    retained_historical_results_count: reqNum(raw, "retained_historical_results_count"),
+    rationale: optStr(raw, "rationale"),
+  };
+}
+
+export function parseDatasetDeleteResponse(raw: unknown): DatasetDeleteResponse {
+  if (!isPlainObject(raw)) {
+    throw new Error("Invalid dataset delete response object.");
+  }
+  return {
+    dataset_id: reqStr(raw, "dataset_id"),
+    status: reqEnum<DatasetStatus>(raw, "status", DATASET_STATUSES),
+    already_deleted: reqBool(raw, "already_deleted"),
+    deleted_artifacts_count: reqNum(raw, "deleted_artifacts_count"),
+    preserved_shared_artifacts_count: reqNum(raw, "preserved_shared_artifacts_count"),
+    released_quota_bytes: reqNum(raw, "released_quota_bytes"),
+    pending_cleanup_count: reqNum(raw, "pending_cleanup_count"),
+    cleanup_status: reqStr(raw, "cleanup_status"),
   };
 }
