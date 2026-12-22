@@ -128,6 +128,21 @@ class WorkflowStateConflictError(AppError):
         )
 
 
+class ArtifactIntegrityError(AppError):
+    """Raised when a committed artifact is missing, unreadable, or fails hash/parse checks."""
+
+    def __init__(
+        self,
+        detail: str = "Dataset artifact is unavailable or failed integrity verification.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="ARTIFACT_INTEGRITY_FAILURE",
+            detail=detail,
+            retryable=False,
+        )
+
+
 class ValidationAppError(AppError):
     """Raised when semantic request parameters (such as cursor or empty patch) are invalid."""
 

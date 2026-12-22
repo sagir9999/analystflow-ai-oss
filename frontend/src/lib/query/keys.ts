@@ -49,6 +49,13 @@ export const queryKeys = {
     all: ["dataset-versions"] as const,
     detail: (userId: string | null, workspaceId: string | null, versionId: string) =>
       ["dataset-versions", "detail", { userId, workspaceId, versionId }] as const,
+    preview: (
+      userId: string | null,
+      workspaceId: string | null,
+      versionId: string,
+      cursor: string | null,
+      limit: number,
+    ) => ["dataset-versions", "preview", { userId, workspaceId, versionId, cursor, limit }] as const,
     schema: (userId: string | null, workspaceId: string | null, versionId: string) =>
       ["dataset-versions", "schema", { userId, workspaceId, versionId }] as const,
     profile: (userId: string | null, workspaceId: string | null, versionId: string) =>

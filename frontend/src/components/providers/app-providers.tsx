@@ -96,7 +96,13 @@ function SessionWorkspaceSynchronizer({ children }: { readonly children: ReactNo
       prevScopeRef.current = scopeKey;
       if (previous !== null) {
         void queryClient.cancelQueries({ queryKey: queryKeys.projects.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.datasets.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.datasetVersions.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.jobs.all });
         queryClient.removeQueries({ queryKey: queryKeys.projects.all });
+        queryClient.removeQueries({ queryKey: queryKeys.datasets.all });
+        queryClient.removeQueries({ queryKey: queryKeys.datasetVersions.all });
+        queryClient.removeQueries({ queryKey: queryKeys.jobs.all });
         if (userId === null) {
           void queryClient.cancelQueries({ queryKey: queryKeys.workspaces.all });
           queryClient.removeQueries({ queryKey: queryKeys.workspaces.all });

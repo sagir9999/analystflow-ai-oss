@@ -156,7 +156,10 @@ export function isValidUuidParam(value: string): boolean {
   return UUID_RE.test(value);
 }
 
-export function validatePaginationParams(searchParams: URLSearchParams):
+export function validatePaginationParams(
+  searchParams: URLSearchParams,
+  maxLimit = 100,
+):
   | { ok: true; queryString: string }
   | { ok: false; error: NextResponse<ProblemDetails> } {
   const out = new URLSearchParams();
@@ -168,19 +171,19 @@ export function validatePaginationParams(searchParams: URLSearchParams):
         ok: false,
         error: problemJsonResponse(422, {
           code: "VALIDATION_ERROR",
-          detail: "Query parameter 'limit' must be an integer between 1 and 100.",
+          detail: `Query parameter 'limit' must be an integer between 1 and ${maxLimit}.`,
           request_id: null,
           retryable: false,
         }),
       };
     }
     const parsedLimit = Number.parseInt(rawLimit, 10);
-    if (parsedLimit < 1 || parsedLimit > 100) {
+    if (parsedLimit < 1 || parsedLimit > maxLimit) {
       return {
         ok: false,
         error: problemJsonResponse(422, {
           code: "VALIDATION_ERROR",
-          detail: "Query parameter 'limit' must be between 1 and 100.",
+          detail: `Query parameter 'limit' must be between 1 and ${maxLimit}.`,
           request_id: null,
           retryable: false,
         }),

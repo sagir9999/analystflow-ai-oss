@@ -2,13 +2,16 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Query, Response, status
 
 from analystflow.api.dependencies import get_current_user, get_profiling_service
 from analystflow.domain.identity import AuthenticatedUser
 from analystflow.domain.profiling import (
+    PREVIEW_DEFAULT_LIMIT,
+    PREVIEW_MAX_LIMIT,
     DatasetProfileRead,
     DatasetQualityReportRead,
+    DatasetVersionPreviewResponse,
     DatasetVersionSchemaResponse,
     JobAttemptsResponse,
     JobRead,
@@ -17,6 +20,30 @@ from analystflow.domain.profiling import (
 from analystflow.services.profiling_service import DatasetProfilingService
 
 profiling_router = APIRouter(tags=["profiling"])
+
+
+@profiling_router.get(
+    "/dataset-versions/{version_id}/preview",
+    response_model=DatasetVersionPreviewResponse,
+    summary="Retrieve bounded paginated read-only row preview for a dataset version",
+)
+def get_dataset_version_preview_endpoint(
+    version_id: str,
+    response: Response,
+    cursor: str | None = Query(default=None, max_length=128),
+    limit: int = Query(default=PREVIEW_DEFAULT_LIMIT, ge=1, le=PREVIEW_MAX_LIMIT),
+    current_user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
+    service: DatasetProfilingService = Depends(get_profiling_service),  # noqa: B008
+) -> DatasetVersionPreviewResponse:
+    """Return bounded read-only rows directly from immutable Parquet storage (FR-DAT-006)."""
+    response.headers["Cache-Control"] = "no-store, max-age=0"
+    response.headers["Pragma"] = "no-cache"
+    return service.preview_dataset_version(
+        current_user,
+        version_id=version_id,
+        cursor=cursor,
+        limit=limit,
+    )
 
 
 @profiling_router.get(

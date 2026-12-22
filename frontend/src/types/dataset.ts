@@ -10,6 +10,41 @@ import { isPlainObject, type CursorPaginatedResponse } from "@/types/api";
 export const MAX_DATASET_UPLOAD_BYTES = 25 * 1024 * 1024;
 export const MAX_MULTIPART_BODY_BYTES = MAX_DATASET_UPLOAD_BYTES + 1024 * 1024;
 export const SUPPORTED_DATASET_EXTENSIONS = [".csv", ".xlsx"] as const;
+export const PREVIEW_DEFAULT_LIMIT = 50;
+export const PREVIEW_MAX_LIMIT = 200;
+export const PREVIEW_PAGE_SIZES = [25, 50, 100, 200] as const;
+
+export type PreviewCellValue = string | number | boolean | null;
+
+export interface PreviewColumnRecord {
+  readonly name: string;
+  readonly dtype: string;
+  readonly nullable: boolean;
+  readonly logical_type: LogicalColumnType | null;
+  readonly potential_pii: boolean | null;
+}
+
+export interface PreviewRowRecord {
+  readonly row_index: number;
+  readonly values: readonly PreviewCellValue[];
+}
+
+export interface DatasetVersionPreviewResponse {
+  readonly dataset_version_id: string;
+  readonly dataset_id: string;
+  readonly version_number: number;
+  readonly columns: readonly PreviewColumnRecord[];
+  readonly items: readonly PreviewRowRecord[];
+  readonly offset: number;
+  readonly limit: number;
+  readonly returned_rows: number;
+  readonly total_rows: number;
+  readonly cursor: string | null;
+  readonly previous_cursor: string | null;
+  readonly has_more: boolean;
+  readonly truncated_cells_count: number;
+  readonly sensitivity_disclaimer: string;
+}
 
 export type DatasetSourceFormat = "csv" | "xlsx";
 export type DatasetStatus = "pending" | "active" | "error" | "deleted";
@@ -720,5 +755,55 @@ export function parseProfileJobAcceptedResponse(raw: unknown): ProfileJobAccepte
     job: parseJobRecord(raw.job),
     profile_url: reqStr(raw, "profile_url"),
     quality_url: reqStr(raw, "quality_url"),
+  };
+}
+
+function parsePreviewCellValue(raw: unknown): PreviewCellValue {
+  if (raw === null) return null;
+  if (typeof raw === "string" || typeof raw === "boolean") return raw;
+  if (typeof raw === "number" && Number.isFinite(raw)) return raw;
+  throw new Error("Invalid preview cell value type.");
+}
+
+function parsePreviewColumn(raw: unknown): PreviewColumnRecord {
+  if (!isPlainObject(raw)) throw new Error("Invalid preview column object.");
+  return {
+    name: reqStr(raw, "name"),
+    dtype: reqStr(raw, "dtype"),
+    nullable: reqBool(raw, "nullable"),
+    logical_type: optEnum<LogicalColumnType>(raw, "logical_type", LOGICAL_TYPES),
+    potential_pii: optBool(raw, "potential_pii"),
+  };
+}
+
+function parsePreviewRow(raw: unknown): PreviewRowRecord {
+  if (!isPlainObject(raw) || !Array.isArray(raw.values)) {
+    throw new Error("Invalid preview row object.");
+  }
+  return {
+    row_index: reqNum(raw, "row_index"),
+    values: raw.values.map(parsePreviewCellValue),
+  };
+}
+
+export function parseDatasetVersionPreviewResponse(raw: unknown): DatasetVersionPreviewResponse {
+  if (!isPlainObject(raw) || !Array.isArray(raw.columns) || !Array.isArray(raw.items)) {
+    throw new Error("Invalid dataset version preview response.");
+  }
+  return {
+    dataset_version_id: reqStr(raw, "dataset_version_id"),
+    dataset_id: reqStr(raw, "dataset_id"),
+    version_number: reqNum(raw, "version_number"),
+    columns: raw.columns.map(parsePreviewColumn),
+    items: raw.items.map(parsePreviewRow),
+    offset: reqNum(raw, "offset"),
+    limit: reqNum(raw, "limit"),
+    returned_rows: reqNum(raw, "returned_rows"),
+    total_rows: reqNum(raw, "total_rows"),
+    cursor: optStr(raw, "cursor"),
+    previous_cursor: optStr(raw, "previous_cursor"),
+    has_more: reqBool(raw, "has_more"),
+    truncated_cells_count: reqNum(raw, "truncated_cells_count"),
+    sensitivity_disclaimer: reqStr(raw, "sensitivity_disclaimer"),
   };
 }

@@ -27,6 +27,7 @@ import {
   parseDatasetQualityReport,
   parseDatasetRecord,
   parseDatasetVersionListResponse,
+  parseDatasetVersionPreviewResponse,
   parseDatasetVersionRecord,
   parseDatasetVersionSchemaResponse,
   parseJobAttemptsResponse,
@@ -39,6 +40,7 @@ import {
   type DatasetQualityReport,
   type DatasetRecord,
   type DatasetVersionListResponse,
+  type DatasetVersionPreviewResponse,
   type DatasetVersionRecord,
   type DatasetVersionSchemaResponse,
   type JobAttemptsResponse,
@@ -581,6 +583,26 @@ export const analystFlowApi = {
       `/api/bff/v1/dataset-versions/${encodeURIComponent(versionId)}`,
       parseDatasetVersionRecord,
       { signal },
+    );
+    return res.data;
+  },
+
+  async getDatasetVersionPreview(
+    versionId: string,
+    options: { cursor?: string | null; limit?: number; signal?: AbortSignal } = {},
+  ): Promise<DatasetVersionPreviewResponse> {
+    const params = new URLSearchParams();
+    if (options.limit !== undefined) {
+      params.set("limit", String(options.limit));
+    }
+    if (options.cursor) {
+      params.set("cursor", options.cursor);
+    }
+    const qs = params.toString();
+    const res = await requestJson(
+      `/api/bff/v1/dataset-versions/${encodeURIComponent(versionId)}/preview${qs ? `?${qs}` : ""}`,
+      parseDatasetVersionPreviewResponse,
+      { signal: options.signal, timeoutMs: 15_000 },
     );
     return res.data;
   },

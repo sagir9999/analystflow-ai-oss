@@ -282,6 +282,9 @@ export function DatasetProfilePanel({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.datasetVersions.schema(userId, workspaceId, versionId),
       });
+      void queryClient.invalidateQueries({
+        queryKey: ["dataset-versions", "preview", { userId, workspaceId, versionId }],
+      });
     }
   }, [jobStatus, queryClient, userId, workspaceId, versionId]);
 

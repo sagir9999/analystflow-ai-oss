@@ -2,17 +2,20 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import threading
 import uuid
 from datetime import UTC, datetime, timedelta
 
+import duckdb
 from sqlalchemy.orm import Session, sessionmaker
 
 from analystflow.analytical.numerical import dumps_json_strict
 from analystflow.core.config import Settings
 from analystflow.core.errors import (
+    ArtifactIntegrityError,
     AuthorizationDeniedError,
     ResourceNotFoundError,
     ValidationAppError,
@@ -25,15 +28,19 @@ from analystflow.domain.identity import (
     ResourceOwnershipContext,
 )
 from analystflow.domain.profiling import (
+    PREVIEW_DEFAULT_LIMIT,
+    PREVIEW_MAX_LIMIT,
     ColumnProfileRead,
     DatasetProfileRead,
     DatasetQualityReportRead,
+    DatasetVersionPreviewResponse,
     DatasetVersionSchemaResponse,
     JobAttemptRead,
     JobAttemptsResponse,
     JobRead,
     JobStatus,
     JobType,
+    PreviewColumnRead,
     ProfileJobAcceptedResponse,
     QualityFlagRead,
     QualityStatus,
@@ -50,11 +57,44 @@ from analystflow.repositories.storage_metadata_repository import StorageMetadata
 from analystflow.repositories.workspace_project_models import WorkspaceModel
 from analystflow.repositories.workspace_project_repository import WorkspaceRepository
 from analystflow.services.authorization import require_authorized
+from analystflow.services.tabular_preview import preview_parquet_file
 from analystflow.services.tabular_profiler import (
     SENSITIVITY_DISCLAIMER,
     profile_parquet_file,
 )
 from analystflow.storage import LocalFilesystemStorageAdapter, StorageError, StorageScope
+
+_PREVIEW_CURSOR_PREFIX = "p1:"
+_MAX_PREVIEW_CURSOR_LEN = 128
+
+
+def encode_preview_cursor(offset: int) -> str:
+    """Encode a deterministic non-negative row offset as an opaque URL-safe cursor."""
+    if offset < 0:
+        raise ValidationAppError("Preview offset must be non-negative.")
+    raw = f"{_PREVIEW_CURSOR_PREFIX}{offset}".encode("ascii")
+    return base64.urlsafe_b64encode(raw).decode("ascii")
+
+
+def decode_preview_cursor(cursor: str) -> int:
+    """Decode and strictly validate an opaque preview pagination cursor."""
+    if not cursor or len(cursor) > _MAX_PREVIEW_CURSOR_LEN:
+        raise ValidationAppError("Invalid preview pagination cursor.")
+    try:
+        decoded = base64.urlsafe_b64decode(cursor.encode("ascii")).decode("ascii")
+    except (ValueError, UnicodeDecodeError) as exc:
+        raise ValidationAppError("Invalid preview pagination cursor.") from exc
+    if not decoded.startswith(_PREVIEW_CURSOR_PREFIX):
+        raise ValidationAppError("Invalid preview pagination cursor.")
+    num_part = decoded[len(_PREVIEW_CURSOR_PREFIX) :]
+    if not num_part.isdigit():
+        raise ValidationAppError("Invalid preview pagination cursor.")
+    offset = int(num_part)
+    # Reject non-canonical leading zeros or values above 1,000,000,000 rows.
+    if str(offset) != num_part or offset > 1_000_000_000:
+        raise ValidationAppError("Invalid preview pagination cursor.")
+    return offset
+
 
 _logger = get_logger("analystflow.services.profiling")
 
@@ -607,3 +647,163 @@ class DatasetProfilingService:
                     "Dataset version has not been profiled yet; enqueue a profile job first."
                 )
             return _to_quality_read(profile)
+
+    def preview_dataset_version(
+        self,
+        current_user: AuthenticatedUser,
+        *,
+        version_id: str,
+        cursor: str | None = None,
+        limit: int = PREVIEW_DEFAULT_LIMIT,
+    ) -> DatasetVersionPreviewResponse:
+        """Return bounded, read-only row preview for an owned immutable dataset version."""
+        vid = _validate_uuid(version_id, "version_id")
+        if limit < 1 or limit > PREVIEW_MAX_LIMIT:
+            raise ValidationAppError(f"Preview limit must be between 1 and {PREVIEW_MAX_LIMIT}.")
+        offset = decode_preview_cursor(cursor) if cursor is not None else 0
+
+        with session_scope(self._session_factory) as session:
+            workspace = _resolve_active_owned_workspace(
+                session, current_user, Permission.DATASET_READ
+            )
+            storage_repo = StorageMetadataRepository(session)
+            version = storage_repo.get_dataset_version_by_id_and_scope(
+                version_id=vid, workspace_id=workspace.id
+            )
+            if version is None:
+                raise ResourceNotFoundError("Dataset version was not found.")
+
+            artifact = storage_repo.get_artifact_by_id_and_scope(
+                artifact_id=version.artifact_id,
+                workspace_id=workspace.id,
+                project_id=version.project_id,
+            )
+            if artifact is None or artifact.lifecycle_state != "available":
+                raise ArtifactIntegrityError("Dataset version artifact is unavailable for preview.")
+
+            schema_cols = [
+                ColumnSchemaRead.model_validate(item) for item in json.loads(version.schema_json)
+            ]
+            nullable_by_name = {c.name: c.nullable for c in schema_cols}
+
+            profile_model = ProfilingRepository(session).get_profile_by_version_and_workspace(
+                dataset_version_id=vid, workspace_id=workspace.id
+            )
+            prof_cols_by_name: dict[str, ColumnProfileRead] = {}
+            if profile_model is not None:
+                prof = _to_profile_read(profile_model)
+                prof_cols_by_name = {c.name: c for c in prof.columns}
+
+            scope = StorageScope(
+                workspace_id=workspace.id,
+                project_id=version.project_id,
+                dataset_id=version.dataset_id,
+            )
+            dataset_id = version.dataset_id
+            version_number = version.version_number
+            storage_key = artifact.storage_key
+            expected_sha256 = artifact.sha256
+            expected_size_bytes = artifact.size_bytes
+
+        try:
+            verification = self._adapter.verify_hash(
+                scope=scope,
+                storage_key=storage_key,
+                expected_sha256=expected_sha256,
+                expected_size_bytes=expected_size_bytes,
+            )
+        except (StorageError, OSError, ValueError) as exc:
+            _logger.warning(
+                "dataset_preview_artifact_unavailable",
+                dataset_version_id=vid,
+                workspace_id=scope.workspace_id,
+                error_category=type(exc).__name__,
+            )
+            raise ArtifactIntegrityError(
+                "Dataset version artifact could not be read or verified."
+            ) from exc
+
+        if not verification.verified:
+            _logger.warning(
+                "dataset_preview_integrity_mismatch",
+                dataset_version_id=vid,
+                workspace_id=scope.workspace_id,
+            )
+            raise ArtifactIntegrityError("Dataset version artifact failed integrity verification.")
+
+        try:
+            preview = self._adapter.inspect_finalized_file(
+                scope=scope,
+                storage_key=storage_key,
+                inspector=lambda p: preview_parquet_file(p, offset=offset, limit=limit),
+            )
+        except ValidationAppError:
+            raise
+        except (StorageError, duckdb.Error, OSError, ValueError, RuntimeError) as exc:
+            _logger.warning(
+                "dataset_preview_read_failed",
+                dataset_version_id=vid,
+                workspace_id=scope.workspace_id,
+                error_category=type(exc).__name__,
+            )
+            raise ArtifactIntegrityError(
+                "Dataset version Parquet artifact is unreadable or corrupted."
+            ) from exc
+
+        preview_columns = [
+            PreviewColumnRead(
+                name=col.name,
+                dtype=col.dtype,
+                nullable=nullable_by_name.get(col.name, True),
+                logical_type=(
+                    prof_cols_by_name[col.name].logical_type
+                    if col.name in prof_cols_by_name
+                    else None
+                ),
+                potential_pii=(
+                    prof_cols_by_name[col.name].potential_pii
+                    if col.name in prof_cols_by_name
+                    else None
+                ),
+            )
+            for col in preview.columns
+        ]
+
+        next_cursor = (
+            encode_preview_cursor(preview.offset + preview.returned_rows)
+            if preview.has_more
+            else None
+        )
+        previous_cursor = (
+            encode_preview_cursor(max(0, preview.offset - preview.limit))
+            if preview.offset > 0 and preview.total_rows > 0
+            else None
+        )
+
+        # Never log raw cell values; log strictly bounded pagination telemetry.
+        _logger.info(
+            "dataset_preview_served",
+            workspace_id=scope.workspace_id,
+            dataset_version_id=vid,
+            offset=preview.offset,
+            limit=preview.limit,
+            returned_rows=preview.returned_rows,
+            total_rows=preview.total_rows,
+            truncated_cells_count=preview.truncated_cells_count,
+        )
+        return DatasetVersionPreviewResponse(
+            dataset_version_id=vid,
+            dataset_id=dataset_id,
+            version_number=version_number,
+            columns=preview_columns,
+            items=preview.items,
+            offset=preview.offset,
+            limit=preview.limit,
+            returned_rows=preview.returned_rows,
+            total_rows=preview.total_rows,
+            cursor=next_cursor,
+            previous_cursor=previous_cursor,
+            has_more=preview.has_more,
+            truncated_cells_count=preview.truncated_cells_count,
+            sensitivity_disclaimer=SENSITIVITY_DISCLAIMER,
+        )

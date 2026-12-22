@@ -500,7 +500,8 @@ describe("DatasetWorkspace UI Integration (UI-008 subset)", () => {
     );
 
     expect(await screen.findByRole("heading", { name: "sales_synth.csv" })).toBeInTheDocument();
-    expect(screen.getByText(/FR-DAT-006/)).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Data Preview" })).toBeInTheDocument();
+    expect(screen.queryByText(/pending backend endpoint support/i)).not.toBeInTheDocument();
 
     // Schema tab
     fireEvent.click(screen.getByRole("tab", { name: "Schema" }));

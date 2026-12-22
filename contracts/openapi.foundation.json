@@ -969,6 +969,111 @@
         "title": "DatasetVersionListResponse",
         "type": "object"
       },
+      "DatasetVersionPreviewResponse": {
+        "additionalProperties": false,
+        "description": "Paginated read-only preview aligned with GET `/api/v1/dataset-versions/{id}/preview`.",
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewColumnRead"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PreviewRowRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "maximum": 200.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          },
+          "offset": {
+            "minimum": 0.0,
+            "title": "Offset",
+            "type": "integer"
+          },
+          "previous_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous Cursor"
+          },
+          "returned_rows": {
+            "minimum": 0.0,
+            "title": "Returned Rows",
+            "type": "integer"
+          },
+          "sensitivity_disclaimer": {
+            "title": "Sensitivity Disclaimer",
+            "type": "string"
+          },
+          "total_rows": {
+            "minimum": 0.0,
+            "title": "Total Rows",
+            "type": "integer"
+          },
+          "truncated_cells_count": {
+            "minimum": 0.0,
+            "title": "Truncated Cells Count",
+            "type": "integer"
+          },
+          "version_number": {
+            "minimum": 1.0,
+            "title": "Version Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset_version_id",
+          "dataset_id",
+          "version_number",
+          "columns",
+          "items",
+          "offset",
+          "limit",
+          "returned_rows",
+          "total_rows",
+          "has_more",
+          "truncated_cells_count",
+          "sensitivity_disclaimer"
+        ],
+        "title": "DatasetVersionPreviewResponse",
+        "type": "object"
+      },
       "DatasetVersionSchemaResponse": {
         "additionalProperties": false,
         "description": "Schema endpoint payload aligned with GET `/api/v1/dataset-versions/{id}/schema`.",
@@ -1357,6 +1462,92 @@
           "count"
         ],
         "title": "NumericHistogramBin",
+        "type": "object"
+      },
+      "PreviewColumnRead": {
+        "additionalProperties": false,
+        "description": "Column metadata returned alongside bounded read-only dataset preview rows.",
+        "properties": {
+          "dtype": {
+            "title": "Dtype",
+            "type": "string"
+          },
+          "logical_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LogicalColumnType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "potential_pii": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potential Pii"
+          }
+        },
+        "required": [
+          "name",
+          "dtype",
+          "nullable"
+        ],
+        "title": "PreviewColumnRead",
+        "type": "object"
+      },
+      "PreviewRowRead": {
+        "additionalProperties": false,
+        "description": "Single deterministic row slice preserving exact column ordering.",
+        "properties": {
+          "row_index": {
+            "minimum": 0.0,
+            "title": "Row Index",
+            "type": "integer"
+          },
+          "values": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "row_index",
+          "values"
+        ],
+        "title": "PreviewRowRead",
         "type": "object"
       },
       "ProfileJobAcceptedResponse": {
@@ -2225,6 +2416,79 @@
         "tags": [
           "v1",
           "datasets"
+        ]
+      }
+    },
+    "/api/v1/dataset-versions/{version_id}/preview": {
+      "get": {
+        "description": "Return bounded read-only rows directly from immutable Parquet storage (FR-DAT-006).",
+        "operationId": "get_dataset_version_preview_endpoint_api_v1_dataset_versions__version_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "version_id",
+            "required": true,
+            "schema": {
+              "title": "Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetVersionPreviewResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve bounded paginated read-only row preview for a dataset version",
+        "tags": [
+          "v1",
+          "profiling"
         ]
       }
     },

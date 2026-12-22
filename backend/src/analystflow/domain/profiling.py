@@ -255,6 +255,56 @@ class JobAttemptsResponse(BaseModel):
     items: list[JobAttemptRead]
 
 
+PREVIEW_DEFAULT_LIMIT = 50
+PREVIEW_MAX_LIMIT = 200
+PREVIEW_MAX_CELL_CHARS = 1024
+PREVIEW_MAX_RESPONSE_BYTES = 3 * 1024 * 1024
+
+PreviewCellValue = str | int | float | bool | None
+
+
+class PreviewColumnRead(BaseModel):
+    """Column metadata returned alongside bounded read-only dataset preview rows."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    name: str
+    dtype: str
+    nullable: bool
+    logical_type: LogicalColumnType | None = None
+    potential_pii: bool | None = None
+
+
+class PreviewRowRead(BaseModel):
+    """Single deterministic row slice preserving exact column ordering."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    row_index: int = Field(ge=0)
+    values: list[PreviewCellValue]
+
+
+class DatasetVersionPreviewResponse(BaseModel):
+    """Paginated read-only preview aligned with GET `/api/v1/dataset-versions/{id}/preview`."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    dataset_version_id: str
+    dataset_id: str
+    version_number: int = Field(ge=1)
+    columns: list[PreviewColumnRead]
+    items: list[PreviewRowRead]
+    offset: int = Field(ge=0)
+    limit: int = Field(ge=1, le=PREVIEW_MAX_LIMIT)
+    returned_rows: int = Field(ge=0)
+    total_rows: int = Field(ge=0)
+    cursor: str | None = None
+    previous_cursor: str | None = None
+    has_more: bool
+    truncated_cells_count: int = Field(ge=0)
+    sensitivity_disclaimer: str
+
+
 class ProfileJobAcceptedResponse(BaseModel):
     """202 Accepted response payload returned after durable profile job persistence."""
 

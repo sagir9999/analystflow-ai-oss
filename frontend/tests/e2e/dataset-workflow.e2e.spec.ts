@@ -62,7 +62,7 @@ test.describe("AnalystFlow AI Phase 4.6 Dataset & Profiling E2E", () => {
     await expect(page.getByText(/Uploaded bench_002_quality_edge_cases\.csv/i)).toBeVisible({
       timeout: 15_000,
     });
-    await expect(page.getByText(/FR-DAT-006/)).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Data Preview" })).toBeVisible();
 
     // 4. Schema tab (before profiling)
     await page.getByRole("tab", { name: "Schema" }).click();
@@ -165,7 +165,7 @@ test.describe("AnalystFlow AI Phase 4.6 Dataset & Profiling E2E", () => {
         timeout: 15_000,
       });
       await expect(page.getByText(/Select an XLSX worksheet below/i)).toBeVisible();
-      await expect(page.getByText(/FR-DAT-006/)).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Data Preview" })).toBeVisible();
 
       // 4. Inspect worksheets & select Orders with header row index 1
       await expect(page.getByRole("cell", { name: "Summary", exact: true })).toBeVisible({
@@ -198,6 +198,90 @@ test.describe("AnalystFlow AI Phase 4.6 Dataset & Profiling E2E", () => {
       // 8. Data Quality tab confirms duplicate row detection from Orders sheet
       await page.getByRole("tab", { name: "Data Quality" }).click();
       await expect(page.getByText("DUPLICATE_ROWS")).toBeVisible();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
+  });
+
+  test("E2E-DAT-03: previews real CSV rows with pagination, page-size control, responsive scrolling, and dataset version switching", async ({
+    page,
+  }) => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "analystflow-preview-e2e-"));
+    const csvPath = path.join(tmpDir, "preview_60_rows.csv");
+    const secondCsvPath = path.join(tmpDir, "second_dataset.csv");
+
+    const rows = ["row_key,city,amount_usd,flag"];
+    for (let i = 1; i <= 60; i += 1) {
+      const city = i === 2 ? "" : i % 2 === 0 ? "Zürich" : "Tokyo";
+      const amt = i === 3 ? "" : String(i * 10.5);
+      rows.push(`ITEM_${String(i).padStart(3, "0")},${city},${amt},${i % 2 === 0 ? "true" : "false"}`);
+    }
+    fs.writeFileSync(csvPath, rows.join("\n"), "utf-8");
+    fs.writeFileSync(
+      secondCsvPath,
+      "alt_code,label\nALT_101,Second Version Row\nALT_102,Another Row\n",
+      "utf-8",
+    );
+
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.goto("/projects/new");
+
+      await page.getByLabel(/Project Name/i).fill("E2E Data Preview Explorer Project");
+      await page
+        .getByLabel(/Business Objective/i)
+        .fill("Verify paginated read-only preview, NULL rendering, and version switching.");
+      await page.getByRole("button", { name: /Create Project/i }).click();
+      await page.waitForURL(/\/projects\/[0-9a-f-]+/i, { timeout: 15_000 });
+
+      // Upload 60-row CSV
+      await page.getByRole("link", { name: "Dataset", exact: true }).click();
+      await page.getByLabel("Dataset file").setInputFiles(csvPath);
+      await page.getByRole("button", { name: /Upload Dataset/i }).click();
+      await expect(page.getByText(/Uploaded preview_60_rows\.csv/i)).toBeVisible({
+        timeout: 15_000,
+      });
+
+      // Open Data Preview tab and verify default page (rows 1-50 of 60)
+      await page.getByRole("tab", { name: "Data Preview" }).click();
+      await expect(page.getByText("Showing rows 1–50 of 60")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("cell", { name: "ITEM_001" })).toBeVisible();
+      await expect(page.getByRole("cell", { name: "Zürich" }).first()).toBeVisible();
+      await expect(page.getByText("NULL").first()).toBeVisible();
+
+      // Switch page size to 25 -> paginate Next (26-50) -> Previous (1-25)
+      await page.getByLabel("Rows per page").selectOption("25");
+      await expect(page.getByText("Showing rows 1–25 of 60")).toBeVisible({ timeout: 15_000 });
+      await page.getByRole("button", { name: "Next" }).click();
+      await expect(page.getByText("Showing rows 26–50 of 60")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("cell", { name: "ITEM_026" })).toBeVisible();
+      await page.getByRole("button", { name: "Previous" }).click();
+      await expect(page.getByText("Showing rows 1–25 of 60")).toBeVisible({ timeout: 15_000 });
+
+      // Responsive overflow check with preview table visible
+      for (const vp of [
+        { width: 1440, height: 900 },
+        { width: 768, height: 1024 },
+        { width: 375, height: 812 },
+      ]) {
+        await page.setViewportSize(vp);
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth > window.innerWidth + 1,
+        );
+        expect(overflow, `Unexpected horizontal overflow at ${vp.width}x${vp.height}`).toBe(false);
+      }
+
+      // Upload a second dataset and verify preview switches cleanly to the new version
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await page.getByLabel("Dataset file").setInputFiles(secondCsvPath);
+      await page.getByRole("button", { name: /Upload Dataset/i }).click();
+      await expect(page.getByText(/Uploaded second_dataset\.csv/i)).toBeVisible({
+        timeout: 15_000,
+      });
+      await page.getByRole("tab", { name: "Data Preview" }).click();
+      await expect(page.getByText("Showing rows 1–2 of 2")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("cell", { name: "ALT_101" })).toBeVisible();
+      await expect(page.getByRole("cell", { name: "Second Version Row" })).toBeVisible();
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }

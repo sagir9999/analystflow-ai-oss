@@ -74,10 +74,11 @@ flowchart LR
 | **Phase 4.3 — Durable Storage Metadata & Quotas** | Completed (private archive; `AnalystFlow AI CI #2` owner-reported overall pass*) | [Phase 4.3 Evidence](docs/implementation/PHASE_4_3_IMPLEMENTATION_EVIDENCE.md) |
 | **Phase 4.4 — Dataset Upload, Validation & V1 Ingestion** | Completed (private archive; `AnalystFlow AI CI #3` owner-reported overall pass*) | [Phase 4.4 Evidence](docs/implementation/PHASE_4_4_IMPLEMENTATION_EVIDENCE.md) |
 | **Phase 4.5 — Dataset Profiling & Quality Assessment** | Completed (private archive; `AnalystFlow AI CI #4` owner-reported overall pass, `4/4` jobs, `2m 54s`*; initial public OSS release `1092a59` passed `AnalystFlow AI CI #1` `4/4` jobs, `2m 55s`*) | [Phase 4.5 Evidence](docs/implementation/PHASE_4_5_IMPLEMENTATION_EVIDENCE.md) |
-| **Phase 4.6 — Frontend Dataset, Profiling & Quality UI Integration** | Finalized locally (`2026-12-21`) — `12` BFF routes, CSV/XLSX upload, worksheet selection, lineage, schema, profiling, quality (`FR-DAT-006` row preview pending backend) | [Phase 4.6 Evidence](docs/implementation/PHASE_4_6_IMPLEMENTATION_EVIDENCE.md) |
+| **Phase 4.6 — Frontend Dataset, Profiling & Quality UI Integration** | Closed (`a1da30d`, `2026-12-21`; `AnalystFlow AI CI #3` owner-reported overall pass, `4/4` jobs, `3m 3s`*) — `12` BFF routes, CSV/XLSX upload, worksheet selection, lineage, schema, profiling, quality, and DB pool-exhaustion remediation | [Phase 4.6 Evidence](docs/implementation/PHASE_4_6_IMPLEMENTATION_EVIDENCE.md) |
+| **Phase 4.7 — Dataset Explorer & Row-Level Data Preview (`FR-DAT-006`)** | Finalized locally (`2026-12-21`, awaiting review/hosted CI) — read-only bounded Parquet preview API (`default 50 / max 200`), BFF route, `Data Preview` tab, pagination, PII badges, zero cell-value logging | [Phase 4.7 Evidence](docs/implementation/PHASE_4_7_IMPLEMENTATION_EVIDENCE.md) |
 | **Frontend Experience Workstream (Phase A)** | Approved in principle (`2026-12-16`); execution deferred | [Workstream Doc](docs/implementation/FRONTEND_EXPERIENCE_WORKSTREAM.md) |
 
-*\*Raw per-test Linux CI logs for private-archive runs `#2`–`#4` and public-repo run `#1` (`1092a59`) were not directly inspected from this local environment (`gh` CLI unavailable); `.github/workflows/ci.yml` is currently `workflow_dispatch`-only pending owner confirmation of GitHub Actions account safeguards.*
+*\*Raw per-test Linux CI logs for private-archive runs `#2`–`#4` and public-repo runs `#1` (`1092a59`) and `#3` (`a1da30d`) were not directly inspected from this local environment (`gh` CLI unavailable); `.github/workflows/ci.yml` is currently `workflow_dispatch`-only pending owner confirmation of GitHub Actions account safeguards.*
 
 ### Implemented Capabilities
 - **Backend & Security Foundation:** Typed central configuration (`Settings`), secret-redacting structured logs, `X-Request-ID` correlation, centralized `ProblemDetails` errors, explicit loopback CORS allowlist, `TrustedHostMiddleware`, and `LocalMutationSecurityMiddleware` (`Origin`/`Referer`/`Sec-Fetch-Site` + `application/json` checks).
@@ -140,13 +141,13 @@ npm run dev
 
 - **Frontend URL:** `http://127.0.0.1:3000/`
 - **Implemented UI routes:** `/`, `/overview`, `/projects`, `/projects/new`, `/projects/{id}/{analyst,dataset,analysis,workflow,validation,insights,history}`, `/reviews`, `/reports`, `/settings`.
-- **Implemented BFF routes:** `/api/bff/health/{live,ready}`, `/api/bff/v1/me`, `/api/bff/v1/workspaces`, `/api/bff/v1/workspaces/{workspaceId}`, `/api/bff/v1/projects`, `/api/bff/v1/projects/{projectId}`.
+- **Implemented BFF routes (`20` total):** `/api/bff/health/{live,ready}`, `/api/bff/v1/me`, `/api/bff/v1/workspaces`, `/api/bff/v1/workspaces/{workspaceId}`, `/api/bff/v1/projects`, `/api/bff/v1/projects/{projectId}`, `/api/bff/v1/projects/{projectId}/datasets`, `/api/bff/v1/datasets/{datasetId}`, `/api/bff/v1/datasets/{datasetId}/worksheets`, `/api/bff/v1/datasets/{datasetId}/worksheet-selections`, `/api/bff/v1/datasets/{datasetId}/versions`, `/api/bff/v1/dataset-versions/{versionId}`, `/api/bff/v1/dataset-versions/{versionId}/{preview,schema,profile-jobs,profile,quality}`, `/api/bff/v1/jobs/{jobId}`, `/api/bff/v1/jobs/{jobId}/attempts`.
 
-### 4. Implemented Backend API Endpoints (`19` OpenAPI Paths)
+### 4. Implemented Backend API Endpoints (`20` OpenAPI Paths)
 - **Health:** `GET /health/live`, `GET /health/ready` *(checks config, DB, Alembic revision `0003_workspace_project_foundation`, provisioned dev identity/workspace; always reports `hosted_auth: "not_implemented"` and `full_product_ready: false`)*
 - **Identity, Workspaces & Projects:** `GET /api/v1/me`, `GET /api/v1/workspaces`, `GET /api/v1/workspaces/{workspace_id}`, `POST/GET /api/v1/projects`, `GET/PATCH /api/v1/projects/{project_id}`
 - **Datasets & Ingestion (Phases 4.3–4.4):** `POST/GET /api/v1/projects/{project_id}/datasets`, `GET /api/v1/datasets/{dataset_id}`, `GET /api/v1/datasets/{dataset_id}/versions`, `GET /api/v1/datasets/{dataset_id}/worksheets`, `POST /api/v1/datasets/{dataset_id}/worksheet-selections`, `GET /api/v1/dataset-versions/{version_id}`
-- **Profiling & Jobs (Phase 4.5):** `GET /api/v1/dataset-versions/{version_id}/schema`, `POST /api/v1/dataset-versions/{version_id}/profile-jobs`, `GET /api/v1/dataset-versions/{version_id}/profile`, `GET /api/v1/dataset-versions/{version_id}/quality`, `GET /api/v1/jobs/{job_id}`, `GET /api/v1/jobs/{job_id}/attempts`
+- **Preview, Profiling & Jobs (Phases 4.5 & 4.7):** `GET /api/v1/dataset-versions/{version_id}/preview`, `GET /api/v1/dataset-versions/{version_id}/schema`, `POST /api/v1/dataset-versions/{version_id}/profile-jobs`, `GET /api/v1/dataset-versions/{version_id}/profile`, `GET /api/v1/dataset-versions/{version_id}/quality`, `GET /api/v1/jobs/{job_id}`, `GET /api/v1/jobs/{job_id}/attempts`
 
 ---
 

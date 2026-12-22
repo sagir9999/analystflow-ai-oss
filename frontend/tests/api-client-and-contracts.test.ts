@@ -195,6 +195,7 @@ describe("Typed API Client & Contract Parity (NFR-MNT-004 / NFR-MNT-006)", () =>
 
     expect(Object.keys(openapi.paths).sort()).toEqual([
       "/api/v1/dataset-versions/{version_id}",
+      "/api/v1/dataset-versions/{version_id}/preview",
       "/api/v1/dataset-versions/{version_id}/profile",
       "/api/v1/dataset-versions/{version_id}/profile-jobs",
       "/api/v1/dataset-versions/{version_id}/quality",

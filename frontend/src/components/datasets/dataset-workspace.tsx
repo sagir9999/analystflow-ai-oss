@@ -3,6 +3,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { Database, RefreshCw } from "lucide-react";
+import { DatasetPreviewPanel } from "@/components/datasets/dataset-preview-panel";
 import { DatasetProfilePanel } from "@/components/datasets/dataset-profile-panel";
 import { DatasetQualityPanel } from "@/components/datasets/dataset-quality-panel";
 import { DatasetUploadPanel } from "@/components/datasets/dataset-upload-panel";
@@ -15,7 +16,7 @@ import { analystFlowApi, ApiClientError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
 import type { DatasetRecord, DatasetStatus, WorksheetSelectionResult } from "@/types/dataset";
 
-type DatasetSubTab = "versions" | "schema" | "profile" | "quality" | "worksheets";
+type DatasetSubTab = "versions" | "preview" | "schema" | "profile" | "quality" | "worksheets";
 
 function datasetStatusTone(status: DatasetStatus): StatusTone {
   if (status === "active") return "success";
@@ -167,6 +168,7 @@ function DatasetDetailPanel({
 
   const tabs: { slug: DatasetSubTab; label: string; visible: boolean }[] = [
     { slug: "versions", label: "Versions & Lineage", visible: true },
+    { slug: "preview", label: "Data Preview", visible: true },
     { slug: "schema", label: "Schema", visible: true },
     { slug: "profile", label: "Profile", visible: true },
     { slug: "quality", label: "Data Quality", visible: true },
@@ -236,12 +238,6 @@ function DatasetDetailPanel({
         </div>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="rounded-md border border-[var(--color-border-subtle)] bg-[var(--color-bg-inset)] px-3 py-2 text-xs text-[var(--color-text-muted)]">
-          Row-level tabular preview (<code>FR-DAT-006</code>) is pending backend endpoint support
-          and is intentionally not simulated here. Schema, immutable lineage, profiling, and quality
-          indicators are served directly from backend APIs.
-        </p>
-
         {activeTab === "worksheets" && dataset.source_format === "xlsx" ? (
           <WorksheetSelector
             datasetId={dataset.id}
@@ -353,12 +349,15 @@ function DatasetDetailPanel({
           )
         ) : null}
 
-        {(activeTab === "schema" || activeTab === "profile" || activeTab === "quality") &&
+        {(activeTab === "preview" ||
+          activeTab === "schema" ||
+          activeTab === "profile" ||
+          activeTab === "quality") &&
         !effectiveVersionId ? (
           <EmptyState
             badgeLabel="No version"
             title="Select or materialize a dataset version first"
-            description="Upload a CSV or complete XLSX worksheet selection to create an immutable V1 version before inspecting schema, profile, or quality reports."
+            description="Upload a CSV or complete XLSX worksheet selection to create an immutable V1 version before inspecting preview rows, schema, profile, or quality reports."
             action={
               dataset.source_format === "xlsx" ? (
                 <Button
@@ -371,6 +370,15 @@ function DatasetDetailPanel({
                 </Button>
               ) : undefined
             }
+          />
+        ) : null}
+
+        {activeTab === "preview" && effectiveVersionId ? (
+          <DatasetPreviewPanel
+            key={effectiveVersionId}
+            versionId={effectiveVersionId}
+            userId={userId}
+            workspaceId={workspaceId}
           />
         ) : null}
 
