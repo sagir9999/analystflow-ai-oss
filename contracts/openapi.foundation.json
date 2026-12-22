@@ -1,6 +1,360 @@
 {
   "components": {
     "schemas": {
+      "ApprovalDecisionListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_request_id": {
+            "title": "Approval Request Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalDecisionRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "approval_request_id",
+          "items"
+        ],
+        "title": "ApprovalDecisionListResponse",
+        "type": "object"
+      },
+      "ApprovalDecisionOutcome": {
+        "enum": [
+          "approve",
+          "reject",
+          "revision_required",
+          "modify_proposal",
+          "request_explanation",
+          "defer",
+          "cancel"
+        ],
+        "title": "ApprovalDecisionOutcome",
+        "type": "string"
+      },
+      "ApprovalDecisionRead": {
+        "additionalProperties": false,
+        "properties": {
+          "actor_user_id": {
+            "title": "Actor User Id",
+            "type": "string"
+          },
+          "approval_request_id": {
+            "title": "Approval Request Id",
+            "type": "string"
+          },
+          "canonical_hash": {
+            "title": "Canonical Hash",
+            "type": "string"
+          },
+          "comments": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/ApprovalDecisionOutcome"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "policy_version_id": {
+            "title": "Policy Version Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "approval_request_id",
+          "workspace_id",
+          "project_id",
+          "actor_user_id",
+          "decision",
+          "canonical_hash",
+          "policy_version_id",
+          "created_at"
+        ],
+        "title": "ApprovalDecisionRead",
+        "type": "object"
+      },
+      "ApprovalDecisionSubmitRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "canonical_hash": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Canonical Hash",
+            "type": "string"
+          },
+          "comments": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comments"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/ApprovalDecisionOutcome"
+          },
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "proposal_version": {
+            "minimum": 1.0,
+            "title": "Proposal Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "decision",
+          "proposal_version",
+          "canonical_hash",
+          "expected_row_version"
+        ],
+        "title": "ApprovalDecisionSubmitRequest",
+        "type": "object"
+      },
+      "ApprovalInvalidationListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_request_id": {
+            "title": "Approval Request Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalInvalidationRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "approval_request_id",
+          "items"
+        ],
+        "title": "ApprovalInvalidationListResponse",
+        "type": "object"
+      },
+      "ApprovalInvalidationRead": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_request_id": {
+            "title": "Approval Request Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason_code": {
+            "title": "Reason Code",
+            "type": "string"
+          },
+          "reason_detail": {
+            "title": "Reason Detail",
+            "type": "string"
+          },
+          "triggered_by_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Triggered By User Id"
+          }
+        },
+        "required": [
+          "id",
+          "approval_request_id",
+          "reason_code",
+          "reason_detail",
+          "created_at"
+        ],
+        "title": "ApprovalInvalidationRead",
+        "type": "object"
+      },
+      "ApprovalRequestListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalRequestRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ApprovalRequestListResponse",
+        "type": "object"
+      },
+      "ApprovalRequestRead": {
+        "additionalProperties": false,
+        "properties": {
+          "canonical_hash": {
+            "title": "Canonical Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dependency_refs": {
+            "additionalProperties": true,
+            "title": "Dependency Refs",
+            "type": "object"
+          },
+          "gate": {
+            "enum": [
+              "G1",
+              "G2",
+              "G3",
+              "G4"
+            ],
+            "title": "Gate",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "policy_version_id": {
+            "title": "Policy Version Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "proposal_version": {
+            "minimum": 1.0,
+            "title": "Proposal Version",
+            "type": "integer"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "row_version": {
+            "minimum": 1.0,
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ApprovalRequestStatus"
+          },
+          "target_id": {
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "title": "Target Type",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "gate",
+          "target_type",
+          "target_id",
+          "proposal_version",
+          "canonical_hash",
+          "dependency_refs",
+          "policy_version_id",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ApprovalRequestRead",
+        "type": "object"
+      },
+      "ApprovalRequestStatus": {
+        "enum": [
+          "created",
+          "pending",
+          "approved",
+          "rejected",
+          "revision_required",
+          "cancelled",
+          "superseded",
+          "invalidated"
+        ],
+        "title": "ApprovalRequestStatus",
+        "type": "string"
+      },
       "Body_upload_dataset_endpoint_api_v1_projects__project_id__datasets_post": {
         "properties": {
           "file": {
@@ -14,6 +368,39 @@
           "file"
         ],
         "title": "Body_upload_dataset_endpoint_api_v1_projects__project_id__datasets_post",
+        "type": "object"
+      },
+      "CastTypeStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "target_type": {
+            "enum": [
+              "integer",
+              "float",
+              "string",
+              "boolean"
+            ],
+            "title": "Target Type",
+            "type": "string"
+          },
+          "tool_id": {
+            "const": "preprocessing:cast_type",
+            "default": "preprocessing:cast_type",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column",
+          "target_type"
+        ],
+        "title": "CastTypeStep",
         "type": "object"
       },
       "CategoryFrequency": {
@@ -1125,6 +1512,106 @@
         "title": "DatasetVersionSchemaResponse",
         "type": "object"
       },
+      "DropDuplicatesStep": {
+        "additionalProperties": false,
+        "properties": {
+          "keep": {
+            "default": "first",
+            "enum": [
+              "first",
+              "last"
+            ],
+            "title": "Keep",
+            "type": "string"
+          },
+          "subset": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "maxItems": 100,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subset"
+          },
+          "tool_id": {
+            "const": "preprocessing:drop_duplicates",
+            "default": "preprocessing:drop_duplicates",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "title": "DropDuplicatesStep",
+        "type": "object"
+      },
+      "DropMissingStep": {
+        "additionalProperties": false,
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Columns",
+            "type": "array"
+          },
+          "tool_id": {
+            "const": "preprocessing:drop_missing",
+            "default": "preprocessing:drop_missing",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "columns"
+        ],
+        "title": "DropMissingStep",
+        "type": "object"
+      },
+      "EncodeCategoricalStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "max_categories": {
+            "default": 20,
+            "maximum": 50.0,
+            "minimum": 2.0,
+            "title": "Max Categories",
+            "type": "integer"
+          },
+          "method": {
+            "default": "one_hot",
+            "enum": [
+              "one_hot",
+              "ordinal"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "tool_id": {
+            "const": "preprocessing:encode_categorical",
+            "default": "preprocessing:encode_categorical",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "EncodeCategoricalStep",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1136,6 +1623,72 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImputeMeanStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "tool_id": {
+            "const": "preprocessing:impute_mean",
+            "default": "preprocessing:impute_mean",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "ImputeMeanStep",
+        "type": "object"
+      },
+      "ImputeMedianStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "tool_id": {
+            "const": "preprocessing:impute_median",
+            "default": "preprocessing:impute_median",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "ImputeMedianStep",
+        "type": "object"
+      },
+      "ImputeModeStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "tool_id": {
+            "const": "preprocessing:impute_mode",
+            "default": "preprocessing:impute_mode",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "ImputeModeStep",
         "type": "object"
       },
       "JobAttemptRead": {
@@ -1394,7 +1947,8 @@
       "JobType": {
         "description": "Allowlisted background job types.",
         "enum": [
-          "profile_dataset_version"
+          "profile_dataset_version",
+          "execute_transformation"
         ],
         "title": "JobType",
         "type": "string"
@@ -1438,6 +1992,93 @@
         "title": "LogicalColumnType",
         "type": "string"
       },
+      "MaterialityTier": {
+        "enum": [
+          "R0",
+          "R1",
+          "R2",
+          "R3",
+          "R4"
+        ],
+        "title": "MaterialityTier",
+        "type": "string"
+      },
+      "NormalizeCategoriesStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "is_key_or_analytical_column": {
+            "default": false,
+            "title": "Is Key Or Analytical Column",
+            "type": "boolean"
+          },
+          "operation": {
+            "default": "trim_whitespace",
+            "enum": [
+              "trim_whitespace",
+              "lowercase",
+              "uppercase",
+              "synonym_map"
+            ],
+            "title": "Operation",
+            "type": "string"
+          },
+          "synonym_map": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Synonym Map",
+            "type": "object"
+          },
+          "tool_id": {
+            "const": "preprocessing:normalize_categories",
+            "default": "preprocessing:normalize_categories",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "NormalizeCategoriesStep",
+        "type": "object"
+      },
+      "NormalizeDatesStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "output_format": {
+            "default": "iso_date",
+            "enum": [
+              "iso_date",
+              "iso_timestamp"
+            ],
+            "title": "Output Format",
+            "type": "string"
+          },
+          "tool_id": {
+            "const": "preprocessing:normalize_dates",
+            "default": "preprocessing:normalize_dates",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "NormalizeDatesStep",
+        "type": "object"
+      },
       "NumericHistogramBin": {
         "additionalProperties": false,
         "description": "Finite equal-width histogram bin for numeric columns.",
@@ -1462,6 +2103,102 @@
           "count"
         ],
         "title": "NumericHistogramBin",
+        "type": "object"
+      },
+      "OutlierIqrStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "multiplier": {
+            "default": 1.5,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Multiplier",
+            "type": "number"
+          },
+          "tool_id": {
+            "const": "preprocessing:outlier_iqr",
+            "default": "preprocessing:outlier_iqr",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "OutlierIqrStep",
+        "type": "object"
+      },
+      "OutlierTreatmentStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "method": {
+            "default": "clip_iqr",
+            "enum": [
+              "clip_iqr",
+              "drop_iqr"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "multiplier": {
+            "default": 1.5,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Multiplier",
+            "type": "number"
+          },
+          "tool_id": {
+            "const": "preprocessing:outlier_treatment",
+            "default": "preprocessing:outlier_treatment",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "OutlierTreatmentStep",
+        "type": "object"
+      },
+      "OutlierZscoreStep": {
+        "additionalProperties": false,
+        "properties": {
+          "column": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Column",
+            "type": "string"
+          },
+          "threshold": {
+            "default": 3.0,
+            "exclusiveMinimum": 0.0,
+            "maximum": 10.0,
+            "title": "Threshold",
+            "type": "number"
+          },
+          "tool_id": {
+            "const": "preprocessing:outlier_zscore",
+            "default": "preprocessing:outlier_zscore",
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "column"
+        ],
+        "title": "OutlierZscoreStep",
         "type": "object"
       },
       "PreviewColumnRead": {
@@ -1804,6 +2541,20 @@
         "title": "ProjectUpdateRequest",
         "type": "object"
       },
+      "ProposalStatus": {
+        "enum": [
+          "draft",
+          "pending_review",
+          "approved",
+          "rejected",
+          "revision_required",
+          "superseded",
+          "executed",
+          "failed"
+        ],
+        "title": "ProposalStatus",
+        "type": "string"
+      },
       "QualityFlagRead": {
         "additionalProperties": false,
         "description": "Structured dataset quality warning or issue indicator.",
@@ -1982,6 +2733,25 @@
         "title": "ReadinessResponse",
         "type": "object"
       },
+      "ReviewRequestCreatePayload": {
+        "additionalProperties": false,
+        "properties": {
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          }
+        },
+        "title": "ReviewRequestCreatePayload",
+        "type": "object"
+      },
       "SchemaColumnDetailRead": {
         "additionalProperties": false,
         "description": "Schema column summary including optional ambiguity/PII flags when profiled.",
@@ -2039,6 +2809,746 @@
         "title": "SchemaColumnDetailRead",
         "type": "object"
       },
+      "TransformationCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "steps": {
+            "items": {
+              "discriminator": {
+                "mapping": {
+                  "preprocessing:cast_type": "#/components/schemas/CastTypeStep",
+                  "preprocessing:drop_duplicates": "#/components/schemas/DropDuplicatesStep",
+                  "preprocessing:drop_missing": "#/components/schemas/DropMissingStep",
+                  "preprocessing:encode_categorical": "#/components/schemas/EncodeCategoricalStep",
+                  "preprocessing:impute_mean": "#/components/schemas/ImputeMeanStep",
+                  "preprocessing:impute_median": "#/components/schemas/ImputeMedianStep",
+                  "preprocessing:impute_mode": "#/components/schemas/ImputeModeStep",
+                  "preprocessing:normalize_categories": "#/components/schemas/NormalizeCategoriesStep",
+                  "preprocessing:normalize_dates": "#/components/schemas/NormalizeDatesStep",
+                  "preprocessing:outlier_iqr": "#/components/schemas/OutlierIqrStep",
+                  "preprocessing:outlier_treatment": "#/components/schemas/OutlierTreatmentStep",
+                  "preprocessing:outlier_zscore": "#/components/schemas/OutlierZscoreStep"
+                },
+                "propertyName": "tool_id"
+              },
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/ImputeMeanStep"
+                },
+                {
+                  "$ref": "#/components/schemas/ImputeMedianStep"
+                },
+                {
+                  "$ref": "#/components/schemas/ImputeModeStep"
+                },
+                {
+                  "$ref": "#/components/schemas/DropMissingStep"
+                },
+                {
+                  "$ref": "#/components/schemas/DropDuplicatesStep"
+                },
+                {
+                  "$ref": "#/components/schemas/OutlierIqrStep"
+                },
+                {
+                  "$ref": "#/components/schemas/OutlierZscoreStep"
+                },
+                {
+                  "$ref": "#/components/schemas/OutlierTreatmentStep"
+                },
+                {
+                  "$ref": "#/components/schemas/CastTypeStep"
+                },
+                {
+                  "$ref": "#/components/schemas/NormalizeDatesStep"
+                },
+                {
+                  "$ref": "#/components/schemas/NormalizeCategoriesStep"
+                },
+                {
+                  "$ref": "#/components/schemas/EncodeCategoricalStep"
+                }
+              ]
+            },
+            "maxItems": 25,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          },
+          "supersedes_proposal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Proposal Id"
+          }
+        },
+        "required": [
+          "dataset_version_id",
+          "steps"
+        ],
+        "title": "TransformationCreateRequest",
+        "type": "object"
+      },
+      "TransformationExecutionAcceptedResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "execution": {
+            "$ref": "#/components/schemas/TransformationExecutionRead"
+          },
+          "job": {
+            "$ref": "#/components/schemas/JobRead"
+          },
+          "result_url": {
+            "title": "Result Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "execution",
+          "job",
+          "result_url"
+        ],
+        "title": "TransformationExecutionAcceptedResponse",
+        "type": "object"
+      },
+      "TransformationExecutionRead": {
+        "additionalProperties": false,
+        "properties": {
+          "approval_decision_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Decision Id"
+          },
+          "approval_request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Request Id"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Detail"
+          },
+          "g2_skip_justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G2 Skip Justification"
+          },
+          "g2_skipped": {
+            "title": "G2 Skipped",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "materiality_tier": {
+            "$ref": "#/components/schemas/MaterialityTier"
+          },
+          "output_artifact_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Artifact Id"
+          },
+          "output_dataset_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Dataset Version Id"
+          },
+          "output_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Output Sha256"
+          },
+          "parent_dataset_version_id": {
+            "title": "Parent Dataset Version Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "proposal_id",
+          "job_id",
+          "parent_dataset_version_id",
+          "materiality_tier",
+          "g2_skipped",
+          "status",
+          "created_at"
+        ],
+        "title": "TransformationExecutionRead",
+        "type": "object"
+      },
+      "TransformationExecutionRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_canonical_hash": {
+            "maxLength": 64,
+            "minLength": 64,
+            "title": "Expected Canonical Hash",
+            "type": "string"
+          },
+          "expected_proposal_version": {
+            "minimum": 1.0,
+            "title": "Expected Proposal Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_canonical_hash",
+          "expected_proposal_version"
+        ],
+        "title": "TransformationExecutionRequest",
+        "type": "object"
+      },
+      "TransformationImpactStepRead": {
+        "additionalProperties": false,
+        "properties": {
+          "cells_changed": {
+            "minimum": 0.0,
+            "title": "Cells Changed",
+            "type": "integer"
+          },
+          "data_loss_detected": {
+            "default": false,
+            "title": "Data Loss Detected",
+            "type": "boolean"
+          },
+          "is_exact_full_dataset": {
+            "const": true,
+            "default": true,
+            "title": "Is Exact Full Dataset",
+            "type": "boolean"
+          },
+          "materiality_tier": {
+            "$ref": "#/components/schemas/MaterialityTier"
+          },
+          "nulls_after": {
+            "minimum": 0.0,
+            "title": "Nulls After",
+            "type": "integer"
+          },
+          "nulls_before": {
+            "minimum": 0.0,
+            "title": "Nulls Before",
+            "type": "integer"
+          },
+          "requires_g2": {
+            "title": "Requires G2",
+            "type": "boolean"
+          },
+          "rows_after": {
+            "minimum": 0.0,
+            "title": "Rows After",
+            "type": "integer"
+          },
+          "rows_before": {
+            "minimum": 0.0,
+            "title": "Rows Before",
+            "type": "integer"
+          },
+          "rows_removed": {
+            "minimum": 0.0,
+            "title": "Rows Removed",
+            "type": "integer"
+          },
+          "step_index": {
+            "minimum": 0.0,
+            "title": "Step Index",
+            "type": "integer"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "string"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "step_index",
+          "tool_id",
+          "rows_before",
+          "rows_after",
+          "rows_removed",
+          "cells_changed",
+          "nulls_before",
+          "nulls_after",
+          "materiality_tier",
+          "requires_g2"
+        ],
+        "title": "TransformationImpactStepRead",
+        "type": "object"
+      },
+      "TransformationPreviewRead": {
+        "additionalProperties": false,
+        "properties": {
+          "g2_skip_justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G2 Skip Justification"
+          },
+          "is_exact_full_dataset": {
+            "const": true,
+            "default": true,
+            "title": "Is Exact Full Dataset",
+            "type": "boolean"
+          },
+          "is_sample_representative_only": {
+            "const": true,
+            "default": true,
+            "title": "Is Sample Representative Only",
+            "type": "boolean"
+          },
+          "materiality_tier": {
+            "$ref": "#/components/schemas/MaterialityTier"
+          },
+          "ordered_recipe": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Ordered Recipe",
+            "type": "array"
+          },
+          "potential_data_loss": {
+            "default": false,
+            "title": "Potential Data Loss",
+            "type": "boolean"
+          },
+          "proposal_id": {
+            "title": "Proposal Id",
+            "type": "string"
+          },
+          "representative_after": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Representative After",
+            "type": "array"
+          },
+          "representative_before": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "number"
+                  },
+                  {
+                    "type": "boolean"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Representative Before",
+            "type": "array"
+          },
+          "requires_g2": {
+            "title": "Requires G2",
+            "type": "boolean"
+          },
+          "rows_after": {
+            "minimum": 0.0,
+            "title": "Rows After",
+            "type": "integer"
+          },
+          "rows_before": {
+            "minimum": 0.0,
+            "title": "Rows Before",
+            "type": "integer"
+          },
+          "rows_removed": {
+            "minimum": 0.0,
+            "title": "Rows Removed",
+            "type": "integer"
+          },
+          "sample_row_count": {
+            "minimum": 0.0,
+            "title": "Sample Row Count",
+            "type": "integer"
+          },
+          "schema_after": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnSchemaRead"
+            },
+            "title": "Schema After",
+            "type": "array"
+          },
+          "schema_before": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnSchemaRead"
+            },
+            "title": "Schema Before",
+            "type": "array"
+          },
+          "source_dataset_version_id": {
+            "title": "Source Dataset Version Id",
+            "type": "string"
+          },
+          "source_modified": {
+            "const": false,
+            "default": false,
+            "title": "Source Modified",
+            "type": "boolean"
+          },
+          "step_impacts": {
+            "items": {
+              "$ref": "#/components/schemas/TransformationImpactStepRead"
+            },
+            "title": "Step Impacts",
+            "type": "array"
+          },
+          "total_cells_changed": {
+            "minimum": 0.0,
+            "title": "Total Cells Changed",
+            "type": "integer"
+          },
+          "total_nulls_after": {
+            "minimum": 0.0,
+            "title": "Total Nulls After",
+            "type": "integer"
+          },
+          "total_nulls_before": {
+            "minimum": 0.0,
+            "title": "Total Nulls Before",
+            "type": "integer"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "proposal_id",
+          "source_dataset_version_id",
+          "ordered_recipe",
+          "schema_before",
+          "schema_after",
+          "rows_before",
+          "rows_after",
+          "rows_removed",
+          "total_cells_changed",
+          "total_nulls_before",
+          "total_nulls_after",
+          "representative_before",
+          "representative_after",
+          "sample_row_count",
+          "step_impacts",
+          "materiality_tier",
+          "requires_g2"
+        ],
+        "title": "TransformationPreviewRead",
+        "type": "object"
+      },
+      "TransformationProposalListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransformationProposalRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "items"
+        ],
+        "title": "TransformationProposalListResponse",
+        "type": "object"
+      },
+      "TransformationProposalRead": {
+        "additionalProperties": false,
+        "properties": {
+          "canonical_hash": {
+            "title": "Canonical Hash",
+            "type": "string"
+          },
+          "canonical_schema_version": {
+            "title": "Canonical Schema Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "g2_skip_justification": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "G2 Skip Justification"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "materiality_tier": {
+            "$ref": "#/components/schemas/MaterialityTier"
+          },
+          "parent_dataset_version_id": {
+            "title": "Parent Dataset Version Id",
+            "type": "string"
+          },
+          "policy_version_id": {
+            "title": "Policy Version Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "proposal_version": {
+            "minimum": 1.0,
+            "title": "Proposal Version",
+            "type": "integer"
+          },
+          "recipe": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Recipe",
+            "type": "array"
+          },
+          "requires_g2": {
+            "title": "Requires G2",
+            "type": "boolean"
+          },
+          "row_version": {
+            "minimum": 1.0,
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ProposalStatus"
+          },
+          "supersedes_proposal_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Proposal Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "dataset_id",
+          "parent_dataset_version_id",
+          "proposal_version",
+          "recipe",
+          "materiality_tier",
+          "requires_g2",
+          "canonical_schema_version",
+          "canonical_hash",
+          "policy_version_id",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "TransformationProposalRead",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -2078,6 +3588,139 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WorkflowCreateRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "stage": {
+            "$ref": "#/components/schemas/WorkflowStage",
+            "default": "preparation_g2"
+          }
+        },
+        "title": "WorkflowCreateRequest",
+        "type": "object"
+      },
+      "WorkflowListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "maximum": 100.0,
+            "minimum": 1.0,
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "has_more"
+        ],
+        "title": "WorkflowListResponse",
+        "type": "object"
+      },
+      "WorkflowRead": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "row_version": {
+            "minimum": 1.0,
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "stage": {
+            "$ref": "#/components/schemas/WorkflowStage"
+          },
+          "status": {
+            "$ref": "#/components/schemas/WorkflowStatus"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "status",
+          "stage",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WorkflowRead",
+        "type": "object"
+      },
+      "WorkflowStage": {
+        "enum": [
+          "ingestion_profiling",
+          "planning_g1",
+          "preparation_g2",
+          "execution_g3",
+          "reporting_g4",
+          "publication_passport"
+        ],
+        "title": "WorkflowStage",
+        "type": "string"
+      },
+      "WorkflowStatus": {
+        "enum": [
+          "draft",
+          "queued",
+          "running",
+          "awaiting_approval",
+          "awaiting_clarification",
+          "revision_required",
+          "rejected",
+          "validation_failed",
+          "paused",
+          "failed",
+          "cancelling",
+          "cancelled",
+          "completed",
+          "published"
+        ],
+        "title": "WorkflowStatus",
+        "type": "string"
       },
       "WorksheetInfo": {
         "additionalProperties": false,
@@ -2375,6 +4018,229 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/approval-requests": {
+      "get": {
+        "description": "List workspace-owned approval requests strictly isolated to the current tenant.",
+        "operationId": "list_approval_requests_endpoint_api_v1_approval_requests_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List approval requests within the authenticated user workspace",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/approval-requests/{request_id}": {
+      "get": {
+        "description": "Retrieve canonical hash, dependency references, and status for an approval request.",
+        "operationId": "get_approval_request_endpoint_api_v1_approval_requests__request_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve an owned approval request by ID",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/approval-requests/{request_id}/decisions": {
+      "get": {
+        "description": "Return append-only decision history for an owned approval request.",
+        "operationId": "list_approval_decisions_endpoint_api_v1_approval_requests__request_id__decisions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalDecisionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List immutable approval decisions recorded for an approval request",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      },
+      "post": {
+        "description": "Record an atomic, append-only human decision bound to canonical hash and row_version.",
+        "operationId": "submit_approval_decision_endpoint_api_v1_approval_requests__request_id__decisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalDecisionSubmitRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalDecisionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Record an immutable Gate G2 human decision with hash and row-version verification",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/approval-requests/{request_id}/invalidations": {
+      "get": {
+        "description": "Return append-only invalidation records explaining why prior approvals became stale.",
+        "operationId": "list_approval_invalidations_endpoint_api_v1_approval_requests__request_id__invalidations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "request_id",
+            "required": true,
+            "schema": {
+              "title": "Request Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalInvalidationListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List approval invalidation events for an approval request",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
     "/api/v1/dataset-versions/{version_id}": {
       "get": {
         "description": "Retrieve a single immutable dataset version within active workspace ownership.",
@@ -3286,6 +5152,559 @@
         "tags": [
           "v1",
           "datasets"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/workflows": {
+      "get": {
+        "description": "List persisted workflows for an owned project with deterministic cursor pagination.",
+        "operationId": "list_project_workflows_endpoint_api_v1_projects__project_id__workflows_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 256,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List workflows owned within a project",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      },
+      "post": {
+        "description": "Persist a draft workflow record with workspace/project ownership and idempotency.",
+        "operationId": "create_workflow_endpoint_api_v1_projects__project_id__workflows_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a minimal draft workflow for governed preprocessing (Option A sequencing)",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/transformations/{proposal_id}": {
+      "get": {
+        "description": "Retrieve canonical hash, materiality tier, and status for a transformation proposal.",
+        "operationId": "get_transformation_endpoint_api_v1_transformations__proposal_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformationProposalRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve a transformation proposal by ID",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/transformations/{proposal_id}/executions": {
+      "post": {
+        "description": "Verify hash binding and G2 policy, enqueue durable job, and return 202 Accepted.",
+        "operationId": "enqueue_transformation_execution_endpoint_api_v1_transformations__proposal_id__executions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransformationExecutionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformationExecutionAcceptedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Enqueue durable preprocessing execution after verifying G2 or allowlisted R0/R1 skip",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/transformations/{proposal_id}/preview": {
+      "get": {
+        "description": "Return non-cached preview distinguishing exact dataset impacts from representative rows.",
+        "operationId": "get_transformation_preview_endpoint_api_v1_transformations__proposal_id__preview_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformationPreviewRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve non-mutating before/after schema, sample rows, and exact impact preview",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/transformations/{proposal_id}/result": {
+      "get": {
+        "description": "Inspect durable transformation execution state, SHA-256 output, and active lineage ID.",
+        "operationId": "get_transformation_result_endpoint_api_v1_transformations__proposal_id__result_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformationExecutionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve execution status and resulting immutable dataset version lineage",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/transformations/{proposal_id}/review-requests": {
+      "post": {
+        "description": "Create a G2 approval request bound to the proposal canonical hash and policy version.",
+        "operationId": "create_g2_review_request_endpoint_api_v1_transformations__proposal_id__review_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "proposal_id",
+            "required": true,
+            "schema": {
+              "title": "Proposal Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequestCreatePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit a transformation proposal for Gate G2 human review",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}": {
+      "get": {
+        "description": "Retrieve draft or active workflow metadata strictly within tenant scope.",
+        "operationId": "get_workflow_endpoint_api_v1_workflows__workflow_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve an owned workflow by ID",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/transformations": {
+      "get": {
+        "description": "List transformation proposals and canonical integrity hashes for an owned workflow.",
+        "operationId": "list_workflow_transformations_endpoint_api_v1_workflows__workflow_id__transformations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformationProposalListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List transformation proposals recorded for a workflow",
+        "tags": [
+          "v1",
+          "preprocessing"
+        ]
+      },
+      "post": {
+        "description": "Validate and evaluate recipe against immutable Parquet without modifying source data.",
+        "operationId": "create_transformation_proposal_endpoint_api_v1_workflows__workflow_id__transformations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransformationCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransformationProposalRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Propose a deterministic ordered preprocessing recipe with exact impact preview",
+        "tags": [
+          "v1",
+          "preprocessing"
         ]
       }
     },

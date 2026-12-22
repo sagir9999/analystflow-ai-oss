@@ -52,6 +52,18 @@ def test_development_openapi_docs_and_route_scope() -> None:
         "/api/v1/dataset-versions/{version_id}/quality",
         "/api/v1/jobs/{job_id}",
         "/api/v1/jobs/{job_id}/attempts",
+        "/api/v1/projects/{project_id}/workflows",
+        "/api/v1/workflows/{workflow_id}",
+        "/api/v1/workflows/{workflow_id}/transformations",
+        "/api/v1/transformations/{proposal_id}",
+        "/api/v1/transformations/{proposal_id}/preview",
+        "/api/v1/transformations/{proposal_id}/review-requests",
+        "/api/v1/transformations/{proposal_id}/executions",
+        "/api/v1/transformations/{proposal_id}/result",
+        "/api/v1/approval-requests",
+        "/api/v1/approval-requests/{request_id}",
+        "/api/v1/approval-requests/{request_id}/decisions",
+        "/api/v1/approval-requests/{request_id}/invalidations",
     }
 
 

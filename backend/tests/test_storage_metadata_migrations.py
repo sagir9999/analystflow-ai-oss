@@ -79,14 +79,28 @@ def test_storage_metadata_migration_0004_upgrade_constraints_and_downgrade(
                 "creation_intents",
                 "artifact_references",
             }.issubset(tables)
+            later_tables = {
+                "jobs",
+                "job_attempts",
+                "dataset_profiles",
+                "workflows",
+                "approval_policy_versions",
+                "transformation_proposals",
+                "approval_requests",
+                "approval_decisions",
+                "approval_invalidations",
+                "transformation_executions",
+                "idempotency_records",
+                "audit_events",
+            }
             mig_ctx = MigrationContext.configure(
                 conn,
                 opts={
                     "include_object": (
                         lambda obj, name, _type, _reflected, _compare_to: (
-                            name not in {"jobs", "job_attempts", "dataset_profiles"}
+                            name not in later_tables
                             and getattr(getattr(obj, "table", None), "name", None)
-                            not in {"jobs", "job_attempts", "dataset_profiles"}
+                            not in later_tables
                         )
                     )
                 },

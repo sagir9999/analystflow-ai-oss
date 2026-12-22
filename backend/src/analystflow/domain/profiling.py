@@ -23,6 +23,7 @@ class JobType(StrEnum):
     """Allowlisted background job types."""
 
     PROFILE_DATASET_VERSION = "profile_dataset_version"
+    EXECUTE_TRANSFORMATION = "execute_transformation"
 
 
 class QualityStatus(StrEnum):

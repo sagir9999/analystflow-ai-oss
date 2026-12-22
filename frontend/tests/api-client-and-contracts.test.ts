@@ -194,6 +194,10 @@ describe("Typed API Client & Contract Parity (NFR-MNT-004 / NFR-MNT-006)", () =>
     };
 
     expect(Object.keys(openapi.paths).sort()).toEqual([
+      "/api/v1/approval-requests",
+      "/api/v1/approval-requests/{request_id}",
+      "/api/v1/approval-requests/{request_id}/decisions",
+      "/api/v1/approval-requests/{request_id}/invalidations",
       "/api/v1/dataset-versions/{version_id}",
       "/api/v1/dataset-versions/{version_id}/preview",
       "/api/v1/dataset-versions/{version_id}/profile",
@@ -210,6 +214,14 @@ describe("Typed API Client & Contract Parity (NFR-MNT-004 / NFR-MNT-006)", () =>
       "/api/v1/projects",
       "/api/v1/projects/{project_id}",
       "/api/v1/projects/{project_id}/datasets",
+      "/api/v1/projects/{project_id}/workflows",
+      "/api/v1/transformations/{proposal_id}",
+      "/api/v1/transformations/{proposal_id}/executions",
+      "/api/v1/transformations/{proposal_id}/preview",
+      "/api/v1/transformations/{proposal_id}/result",
+      "/api/v1/transformations/{proposal_id}/review-requests",
+      "/api/v1/workflows/{workflow_id}",
+      "/api/v1/workflows/{workflow_id}/transformations",
       "/api/v1/workspaces",
       "/api/v1/workspaces/{workspace_id}",
       "/health/live",

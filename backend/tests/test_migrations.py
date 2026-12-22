@@ -34,7 +34,7 @@ def test_alembic_upgrade_idempotency_downgrade_and_reupgrade_sqlite(tmp_path: Pa
     db_url = f"sqlite:///{db_file.as_posix()}"
 
     expected_head = get_expected_head_revision()
-    assert expected_head == "0005_dataset_profiling_foundation"
+    assert expected_head == "0006_preprocessing_governance_foundation"
 
     # Seed pre-existing identity data at revision 0002 to verify preservation across 0002 -> 0003.
     upgrade_database(db_url, "0002_identity_foundation")
@@ -84,6 +84,15 @@ def test_alembic_upgrade_idempotency_downgrade_and_reupgrade_sqlite(tmp_path: Pa
                 "jobs",
                 "job_attempts",
                 "dataset_profiles",
+                "workflows",
+                "approval_policy_versions",
+                "transformation_proposals",
+                "approval_requests",
+                "approval_decisions",
+                "approval_invalidations",
+                "transformation_executions",
+                "idempotency_records",
+                "audit_events",
             }.issubset(table_names)
             preserved = conn.execute(
                 text(
@@ -108,7 +117,22 @@ def test_alembic_upgrade_idempotency_downgrade_and_reupgrade_sqlite(tmp_path: Pa
     finally:
         engine.dispose()
 
-    # Controlled downgrade 0005 -> 0004 -> 0003 -> 0002 -> 0001 -> base cleanly reverses layers.
+    # Controlled downgrade 0006 -> 0005 -> 0004 -> 0003 -> 0002 -> 0001 -> base.
+    downgrade_database(db_url, "0005_dataset_profiling_foundation")
+    engine = create_database_engine(db_url)
+    try:
+        assert get_applied_revision(engine) == "0005_dataset_profiling_foundation"
+        with engine.connect() as conn:
+            names = set(inspect(conn).get_table_names())
+            assert "workflows" not in names
+            assert "transformation_proposals" not in names
+            assert "approval_requests" not in names
+            assert "audit_events" not in names
+            assert "idempotency_records" not in names
+            assert {"jobs", "job_attempts", "dataset_profiles"}.issubset(names)
+    finally:
+        engine.dispose()
+
     downgrade_database(db_url, "0004_storage_metadata_foundation")
     engine = create_database_engine(db_url)
     try:

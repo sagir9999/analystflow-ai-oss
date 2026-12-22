@@ -143,6 +143,51 @@ class ArtifactIntegrityError(AppError):
         )
 
 
+class ApprovalRequiredError(AppError):
+    """Raised when a material operation lacks an active authorized human gate approval."""
+
+    def __init__(
+        self,
+        detail: str = "Explicit Gate G2 human approval is required before execution.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="APPROVAL_REQUIRED",
+            detail=detail,
+            retryable=False,
+        )
+
+
+class StaleApprovalError(AppError):
+    """Raised when an approval hash, proposal version, or dependency no longer matches."""
+
+    def __init__(
+        self,
+        detail: str = "Approval or proposal hash is stale; request fresh review.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="STALE_APPROVAL",
+            detail=detail,
+            retryable=False,
+        )
+
+
+class IdempotencyConflictError(AppError):
+    """Raised when reusing an Idempotency-Key with a different request payload fingerprint."""
+
+    def __init__(
+        self,
+        detail: str = "Idempotency-Key was already used with a different request payload.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_409_CONFLICT,
+            code="IDEMPOTENCY_CONFLICT",
+            detail=detail,
+            retryable=False,
+        )
+
+
 class ValidationAppError(AppError):
     """Raised when semantic request parameters (such as cursor or empty patch) are invalid."""
 

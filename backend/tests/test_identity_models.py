@@ -41,6 +41,15 @@ def test_identity_models_registered_without_domain_scope_creep() -> None:
         "jobs",
         "job_attempts",
         "dataset_profiles",
+        "workflows",
+        "approval_policy_versions",
+        "transformation_proposals",
+        "approval_requests",
+        "approval_decisions",
+        "approval_invalidations",
+        "transformation_executions",
+        "idempotency_records",
+        "audit_events",
     }
 
 

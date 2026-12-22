@@ -33,7 +33,10 @@ class JobModel(Base):
 
     __tablename__ = "jobs"
     __table_args__ = (
-        CheckConstraint("job_type IN ('profile_dataset_version')", name="valid_job_type"),
+        CheckConstraint(
+            "job_type IN ('profile_dataset_version', 'execute_transformation')",
+            name="valid_job_type",
+        ),
         CheckConstraint(
             "status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')",
             name="valid_status",

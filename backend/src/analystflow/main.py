@@ -12,6 +12,7 @@ from sqlalchemy import Engine
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from analystflow.api.health import health_router
+from analystflow.api.strict_json_middleware import StrictCanonicalJsonMiddleware
 from analystflow.api.v1.router import api_v1_router
 from analystflow.core.config import Settings, get_repo_root, load_settings
 from analystflow.core.errors import register_exception_handlers
@@ -38,6 +39,7 @@ from analystflow.services.identity_service import (
     check_dev_identity_readiness,
     check_dev_workspace_readiness,
 )
+from analystflow.services.preprocessing_service import GovernedPreprocessingService
 from analystflow.services.profiling_service import DatasetProfilingService
 from analystflow.services.storage_lifecycle_service import StorageLifecycleService
 from analystflow.storage import LocalFilesystemStorageAdapter, StorageError
@@ -92,6 +94,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         storage_service: StorageLifecycleService | None = None
         dataset_service: DatasetIngestionService | None = None
         profiling_service: DatasetProfilingService | None = None
+        preprocessing_service: GovernedPreprocessingService | None = None
         if db_status.status == "ready":
             try:
                 adapter = LocalFilesystemStorageAdapter.from_settings(
@@ -112,6 +115,12 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                     session_factory=session_factory,
                     adapter=adapter,
                 )
+                preprocessing_service = GovernedPreprocessingService(
+                    settings=settings,
+                    session_factory=session_factory,
+                    adapter=adapter,
+                    storage_lifecycle=storage_service,
+                )
             except (StorageError, OSError) as exc:
                 _logger.warning(
                     "storage_adapter_startup_skipped",
@@ -123,6 +132,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.storage_lifecycle_service = storage_service
         app.state.dataset_ingestion_service = dataset_service
         app.state.profiling_service = profiling_service
+        app.state.preprocessing_service = preprocessing_service
         app.state.expected_db_revision = expected_revision
         app.state.startup_error = None
         app.state.lifespan_ready = True
@@ -149,6 +159,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.storage_lifecycle_service = None
         app.state.dataset_ingestion_service = None
         app.state.profiling_service = None
+        app.state.preprocessing_service = None
         app.state.lifespan_ready = False
         _logger.info("app_shutdown", app_env=settings.app_env, app_version=settings.app_version)
 
@@ -194,6 +205,7 @@ def create_app(
     app.state.storage_lifecycle_service = None
     app.state.dataset_ingestion_service = None
     app.state.profiling_service = None
+    app.state.preprocessing_service = None
     app.state.expected_db_revision = None
 
     allowed_hosts = ["127.0.0.1", "localhost", "::1", "[::1]"]
@@ -212,6 +224,7 @@ def create_app(
     register_exception_handlers(app)
     # Starlette executes outermost (last-added) middleware first:
     # TrustedHost -> RequestContext -> CORS -> LocalMutation -> StreamingUploadLimit -> Routes.
+    app.add_middleware(StrictCanonicalJsonMiddleware)
     app.add_middleware(
         StreamingUploadSizeLimitMiddleware,
         max_upload_body_bytes=max_upload_body_bytes,

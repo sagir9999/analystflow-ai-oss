@@ -11,6 +11,7 @@ from analystflow.domain.identity import AuthenticatedUser, IdentityRequestContex
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
 from analystflow.services.identity_provider import UNTRUSTED_IDENTITY_HEADERS, IdentityProvider
 from analystflow.services.identity_service import resolve_authenticated_user
+from analystflow.services.preprocessing_service import GovernedPreprocessingService
 from analystflow.services.profiling_service import DatasetProfilingService
 
 _logger = get_logger("analystflow.api.auth")
@@ -74,4 +75,14 @@ def get_profiling_service(request: Request) -> DatasetProfilingService:
     service: DatasetProfilingService | None = getattr(request.app.state, "profiling_service", None)
     if service is None:
         raise ServiceUnavailableError("Dataset profiling service is not initialized.")
+    return service
+
+
+def get_preprocessing_service(request: Request) -> GovernedPreprocessingService:
+    """Resolve the initialized governed preprocessing service from FastAPI app state."""
+    service: GovernedPreprocessingService | None = getattr(
+        request.app.state, "preprocessing_service", None
+    )
+    if service is None:
+        raise ServiceUnavailableError("Governed preprocessing service is not initialized.")
     return service

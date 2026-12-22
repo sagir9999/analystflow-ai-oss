@@ -14,6 +14,7 @@ from analystflow.infrastructure.database.engine import (
 )
 from analystflow.infrastructure.database.runtime import initialize_local_database_runtime
 from analystflow.repositories import identity_models as _identity_models  # noqa: F401
+from analystflow.repositories import preprocessing_models as _preprocessing_models  # noqa: F401
 from analystflow.repositories import profiling_models as _profiling_models  # noqa: F401
 from analystflow.repositories import storage_models as _storage_models  # noqa: F401
 from analystflow.repositories import (  # noqa: F401
