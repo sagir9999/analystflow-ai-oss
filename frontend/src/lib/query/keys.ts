@@ -83,6 +83,56 @@ export const queryKeys = {
       ["workflows", "detail", { userId, workspaceId, workflowId }] as const,
     transformations: (userId: string | null, workspaceId: string | null, workflowId: string) =>
       ["workflows", "transformations", { userId, workspaceId, workflowId }] as const,
+    executions: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "executions", { userId, workspaceId, workflowId }] as const,
+    results: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "results", { userId, workspaceId, workflowId }] as const,
+    validationReports: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "validation-reports", { userId, workspaceId, workflowId }] as const,
+  },
+  analyticalTools: {
+    all: ["analytical-tools"] as const,
+    list: (userId: string | null, workspaceId: string | null) =>
+      ["analytical-tools", "list", { userId, workspaceId }] as const,
+    detail: (userId: string | null, workspaceId: string | null, toolId: string) =>
+      ["analytical-tools", "detail", { userId, workspaceId, toolId }] as const,
+    schema: (userId: string | null, workspaceId: string | null, toolId: string) =>
+      ["analytical-tools", "schema", { userId, workspaceId, toolId }] as const,
+  },
+  analyticalPlans: {
+    all: ["analytical-plans"] as const,
+    list: (userId: string | null, workspaceId: string | null, projectId: string) =>
+      ["analytical-plans", "list", { userId, workspaceId, projectId }] as const,
+    detail: (userId: string | null, workspaceId: string | null, planId: string) =>
+      ["analytical-plans", "detail", { userId, workspaceId, planId }] as const,
+    versions: (userId: string | null, workspaceId: string | null, planId: string) =>
+      ["analytical-plans", "versions", { userId, workspaceId, planId }] as const,
+  },
+  planVersions: {
+    all: ["plan-versions"] as const,
+    detail: (userId: string | null, workspaceId: string | null, planVersionId: string) =>
+      ["plan-versions", "detail", { userId, workspaceId, planVersionId }] as const,
+    steps: (userId: string | null, workspaceId: string | null, planVersionId: string) =>
+      ["plan-versions", "steps", { userId, workspaceId, planVersionId }] as const,
+  },
+  toolExecutions: {
+    all: ["tool-executions"] as const,
+    detail: (userId: string | null, workspaceId: string | null, executionId: string) =>
+      ["tool-executions", "detail", { userId, workspaceId, executionId }] as const,
+  },
+  analyticalResults: {
+    all: ["analytical-results"] as const,
+    detail: (userId: string | null, workspaceId: string | null, resultId: string) =>
+      ["analytical-results", "detail", { userId, workspaceId, resultId }] as const,
+    methodology: (userId: string | null, workspaceId: string | null, resultId: string) =>
+      ["analytical-results", "methodology", { userId, workspaceId, resultId }] as const,
+  },
+  validationReports: {
+    all: ["validation-reports"] as const,
+    detail: (userId: string | null, workspaceId: string | null, reportId: string) =>
+      ["validation-reports", "detail", { userId, workspaceId, reportId }] as const,
+    checks: (userId: string | null, workspaceId: string | null, reportId: string) =>
+      ["validation-reports", "checks", { userId, workspaceId, reportId }] as const,
   },
   transformations: {
     all: ["transformations"] as const,

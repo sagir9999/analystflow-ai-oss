@@ -102,6 +102,12 @@ function SessionWorkspaceSynchronizer({ children }: { readonly children: ReactNo
         void queryClient.cancelQueries({ queryKey: queryKeys.workflows.all });
         void queryClient.cancelQueries({ queryKey: queryKeys.transformations.all });
         void queryClient.cancelQueries({ queryKey: queryKeys.approvalRequests.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.analyticalTools.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.analyticalPlans.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.planVersions.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.toolExecutions.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.analyticalResults.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.validationReports.all });
         queryClient.removeQueries({ queryKey: queryKeys.projects.all });
         queryClient.removeQueries({ queryKey: queryKeys.datasets.all });
         queryClient.removeQueries({ queryKey: queryKeys.datasetVersions.all });
@@ -109,6 +115,12 @@ function SessionWorkspaceSynchronizer({ children }: { readonly children: ReactNo
         queryClient.removeQueries({ queryKey: queryKeys.workflows.all });
         queryClient.removeQueries({ queryKey: queryKeys.transformations.all });
         queryClient.removeQueries({ queryKey: queryKeys.approvalRequests.all });
+        queryClient.removeQueries({ queryKey: queryKeys.analyticalTools.all });
+        queryClient.removeQueries({ queryKey: queryKeys.analyticalPlans.all });
+        queryClient.removeQueries({ queryKey: queryKeys.planVersions.all });
+        queryClient.removeQueries({ queryKey: queryKeys.toolExecutions.all });
+        queryClient.removeQueries({ queryKey: queryKeys.analyticalResults.all });
+        queryClient.removeQueries({ queryKey: queryKeys.validationReports.all });
         if (userId === null) {
           void queryClient.cancelQueries({ queryKey: queryKeys.workspaces.all });
           queryClient.removeQueries({ queryKey: queryKeys.workspaces.all });

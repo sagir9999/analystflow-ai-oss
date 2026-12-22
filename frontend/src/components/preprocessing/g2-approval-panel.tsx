@@ -65,6 +65,7 @@ export function G2ApprovalPanel({
 }: G2ApprovalPanelProps) {
   const queryClient = useQueryClient();
   const [decision, setDecision] = useState<ApprovalDecisionOutcome>("approve");
+  const [g1Confirmed, setG1Confirmed] = useState(false);
   const [comments, setComments] = useState("");
   const [errorInfo, setErrorInfo] = useState<{ code: string; detail: string } | null>(null);
   // Preserve stable idempotency key per logical submission attempt (never rotated on transport retry).
@@ -120,6 +121,21 @@ export function G2ApprovalPanel({
         }),
         queryClient.invalidateQueries({
           queryKey: queryKeys.transformations.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.analyticalPlans.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.planVersions.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.toolExecutions.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.analyticalResults.all,
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.validationReports.all,
         }),
       ]);
       onDecisionSubmitted?.();
@@ -224,6 +240,24 @@ export function G2ApprovalPanel({
               </div>
             ) : null}
 
+            {approvalRequest.gate === "G1" && decision === "approve" ? (
+              <div className="space-y-2 rounded-md border border-[var(--color-status-warning-border)] bg-[var(--color-bg-inset)] p-2.5 text-xs text-[var(--color-status-warning-text)]">
+                <p>
+                  <strong>Important:</strong> Approving Gate G1 authorizes and atomically queues
+                  durable analytical execution. No silent retries, cancellation, or automatic
+                  crash-restart recovery are enabled.
+                </p>
+                <label className="inline-flex items-center gap-2 text-[var(--color-text-primary)]">
+                  <input
+                    type="checkbox"
+                    checked={g1Confirmed}
+                    onChange={(e) => setG1Confirmed(e.target.checked)}
+                  />
+                  <span>I confirm this exact plan version and hash may be queued for execution.</span>
+                </label>
+              </div>
+            ) : null}
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-[11px] text-[var(--color-text-muted)]">
                 Decisions are append-only, server-verified, and never auto-approved.
@@ -232,9 +266,14 @@ export function G2ApprovalPanel({
                 type="submit"
                 size="sm"
                 variant={decision === "reject" || decision === "cancel" ? "danger" : "primary"}
-                disabled={submitMutation.isPending}
+                disabled={
+                  submitMutation.isPending ||
+                  (approvalRequest.gate === "G1" && decision === "approve" && !g1Confirmed)
+                }
               >
-                {submitMutation.isPending ? "Submitting Decision…" : "Record G2 Decision"}
+                {submitMutation.isPending
+                  ? "Submitting Decision…"
+                  : `Record ${approvalRequest.gate} Decision`}
               </Button>
             </div>
           </form>

@@ -79,14 +79,16 @@ export function LiveReviewCenter() {
         <div key={req.id} className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--color-text-muted)]">
             <span>
-              Project <code className="font-mono">{req.project_id.slice(0, 8)}</code> · Proposal{" "}
-              <code className="font-mono">{req.target_id.slice(0, 8)}</code>
+              Gate {req.gate} · Project <code className="font-mono">{req.project_id.slice(0, 8)}</code>{" "}
+              · Target <code className="font-mono">{req.target_id.slice(0, 8)}</code>
             </span>
             <Link
-              href={`/projects/${encodeURIComponent(req.project_id)}/workflow`}
+              href={`/projects/${encodeURIComponent(req.project_id)}/${req.gate === "G1" ? "analysis" : "workflow"}`}
               className="underline hover:text-[var(--color-text-primary)]"
             >
-              Open in Preprocessing Workspace
+              {req.gate === "G1"
+                ? "Open in Analytical Workspace"
+                : "Open in Preprocessing Workspace"}
             </Link>
           </div>
           <G2ApprovalPanel userId={userId} workspaceId={workspaceId} approvalRequest={req} />

@@ -721,6 +721,143 @@ async function readBinaryStreamWithByteLimit(
  * Controlled multipart dataset upload proxy enforcing CSRF, loopback origin allowlist,
  * Authorization header rejection, media-type validation, and bounded 25 MiB + 1 MiB framing cap.
  */
+export const TOOL_ID_RE = /^[a-z][a-z0-9_]*:[a-z][a-z0-9_]*$/;
+
+export function isValidToolIdParam(value: string): boolean {
+  return TOOL_ID_RE.test(value);
+}
+
+/**
+ * Forward a bounded structured JSON attachment download without caching or unsafe headers.
+ */
+export async function forwardJsonDownloadToBackend({
+  upstreamPath,
+  request,
+  filename,
+  maxResponseBytes = 4 * 1024 * 1024,
+  timeoutMs = 15_000,
+}: {
+  readonly upstreamPath: string;
+  readonly request: NextRequest;
+  readonly filename: string;
+  readonly maxResponseBytes?: number;
+  readonly timeoutMs?: number;
+}): Promise<NextResponse> {
+  const requestId = resolveSafeRequestId(request.headers.get("x-request-id"));
+  if (
+    upstreamPath.includes("..") ||
+    upstreamPath.includes("%2e") ||
+    upstreamPath.includes("%2E") ||
+    !upstreamPath.startsWith("/api/v1/")
+  ) {
+    return problemJsonResponse(400, {
+      code: "INVALID_ROUTE_PATH",
+      detail: "Invalid backend path.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+  if (request.headers.get("authorization") !== null) {
+    return problemJsonResponse(401, {
+      code: "UNAUTHORIZED",
+      detail: "Bearer or custom Authorization credentials are unsupported in local development mode.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+  let backendOrigin: string;
+  try {
+    backendOrigin = resolveValidatedBackendOrigin();
+  } catch {
+    return problemJsonResponse(500, {
+      code: "BFF_CONFIGURATION_ERROR",
+      detail: "Backend target configuration failed security validation.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+  const targetUrl = new URL(upstreamPath, backendOrigin);
+  if (targetUrl.origin !== backendOrigin) {
+    return problemJsonResponse(400, {
+      code: "INVALID_ROUTE_PATH",
+      detail: "Resolved upstream origin mismatch.",
+      request_id: requestId,
+      retryable: false,
+    });
+  }
+  try {
+    const upstreamResponse = await fetch(targetUrl.toString(), {
+      method: "GET",
+      headers: { Accept: "application/json", "X-Request-ID": requestId },
+      redirect: "manual",
+      cache: "no-store",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+    if (upstreamResponse.status >= 300 && upstreamResponse.status < 400) {
+      return problemJsonResponse(502, {
+        code: "UPSTREAM_REDIRECT_BLOCKED",
+        detail: "Unexpected backend redirect response was blocked.",
+        request_id: requestId,
+        retryable: false,
+      });
+    }
+    const upstreamRequestId = resolveSafeRequestId(
+      upstreamResponse.headers.get("x-request-id") ?? requestId,
+    );
+    if (!upstreamResponse.body) {
+      return problemJsonResponse(502, {
+        code: "UPSTREAM_INVALID_RESPONSE",
+        detail: "Backend returned an empty response.",
+        request_id: upstreamRequestId,
+        retryable: false,
+      });
+    }
+    const limited = await readStreamWithByteLimit(upstreamResponse.body, maxResponseBytes);
+    if (limited.exceeded) {
+      return problemJsonResponse(502, {
+        code: "UPSTREAM_RESPONSE_TOO_LARGE",
+        detail: "Backend download exceeded maximum allowed size.",
+        request_id: upstreamRequestId,
+        retryable: false,
+      });
+    }
+    if (!upstreamResponse.ok) {
+      return new NextResponse(limited.text, {
+        status: upstreamResponse.status,
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store, max-age=0",
+          Pragma: "no-cache",
+          "X-Content-Type-Options": "nosniff",
+          "X-Request-ID": upstreamRequestId,
+        },
+      });
+    }
+    const safeFilename = filename.replace(/[^A-Za-z0-9._-]/g, "_");
+    return new NextResponse(limited.text, {
+      status: 200,
+      headers: {
+        "Content-Type": "application/json",
+        "Content-Disposition": `attachment; filename="${safeFilename}"`,
+        "Cache-Control": "no-store, max-age=0",
+        Pragma: "no-cache",
+        "X-Content-Type-Options": "nosniff",
+        "X-Request-ID": upstreamRequestId,
+      },
+    });
+  } catch (error) {
+    const isTimeout = error instanceof DOMException && error.name === "TimeoutError";
+    return problemJsonResponse(isTimeout ? 504 : 503, {
+      code: isTimeout ? "BACKEND_TIMEOUT" : "BACKEND_UNAVAILABLE",
+      detail: isTimeout
+        ? "Backend download request timed out."
+        : "Backend API is unreachable on configured local loopback.",
+      request_id: requestId,
+      retryable: !isTimeout,
+    });
+  }
+}
+
 export async function forwardMultipartUploadToBackend({
   upstreamPath,
   request,

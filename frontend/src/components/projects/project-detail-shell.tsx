@@ -3,6 +3,8 @@
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
+import { AnalyticalWorkspace } from "@/components/analytical/analytical-workspace";
+import { ValidationWorkspace } from "@/components/analytical/validation-workspace";
 import { DatasetWorkspace } from "@/components/datasets/dataset-workspace";
 import { PreprocessingWorkspace } from "@/components/preprocessing/preprocessing-workspace";
 import { ProjectEditForm } from "@/components/projects/project-edit-form";
@@ -166,6 +168,18 @@ export function ProjectDetailShell({
             />
           ) : activeSection === "workflow" ? (
             <PreprocessingWorkspace
+              projectId={project.id}
+              userId={userId}
+              workspaceId={workspaceId}
+            />
+          ) : activeSection === "analysis" ? (
+            <AnalyticalWorkspace
+              projectId={project.id}
+              userId={userId}
+              workspaceId={workspaceId}
+            />
+          ) : activeSection === "validation" ? (
+            <ValidationWorkspace
               projectId={project.id}
               userId={userId}
               workspaceId={workspaceId}
