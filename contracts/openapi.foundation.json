@@ -1610,6 +1610,59 @@
         "title": "DatasetApiRead",
         "type": "object"
       },
+      "DatasetDeleteResponse": {
+        "additionalProperties": false,
+        "description": "Controlled dataset deletion outcome with logical quota and shared-artifact accounting.\n\nNote: `released_quota_bytes` reflects **logical DB quota** released when unshared artifacts\ntransition to `deleted`. Physical disk reclamation is complete only when\n`cleanup_status == \"complete\"`.",
+        "properties": {
+          "already_deleted": {
+            "default": false,
+            "title": "Already Deleted",
+            "type": "boolean"
+          },
+          "cleanup_status": {
+            "title": "Cleanup Status",
+            "type": "string"
+          },
+          "dataset_id": {
+            "title": "Dataset Id",
+            "type": "string"
+          },
+          "deleted_artifacts_count": {
+            "minimum": 0.0,
+            "title": "Deleted Artifacts Count",
+            "type": "integer"
+          },
+          "pending_cleanup_count": {
+            "minimum": 0.0,
+            "title": "Pending Cleanup Count",
+            "type": "integer"
+          },
+          "preserved_shared_artifacts_count": {
+            "minimum": 0.0,
+            "title": "Preserved Shared Artifacts Count",
+            "type": "integer"
+          },
+          "released_quota_bytes": {
+            "minimum": 0.0,
+            "title": "Released Quota Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/DatasetStatus"
+          }
+        },
+        "required": [
+          "dataset_id",
+          "status",
+          "deleted_artifacts_count",
+          "preserved_shared_artifacts_count",
+          "released_quota_bytes",
+          "pending_cleanup_count",
+          "cleanup_status"
+        ],
+        "title": "DatasetDeleteResponse",
+        "type": "object"
+      },
       "DatasetListResponse": {
         "additionalProperties": false,
         "description": "Paginated project dataset list matching API_SPECIFICATION.md.",
@@ -1918,6 +1971,116 @@
         "title": "DatasetQualityReportRead",
         "type": "object"
       },
+      "DatasetRestorationRequest": {
+        "additionalProperties": false,
+        "description": "Request to restore an immutable prior V1+ dataset version (FR-DAT-012, FR-PRE-014).",
+        "properties": {
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "target_version_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Target Version Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "target_version_id",
+          "expected_row_version"
+        ],
+        "title": "DatasetRestorationRequest",
+        "type": "object"
+      },
+      "DatasetRestorationResponse": {
+        "additionalProperties": false,
+        "description": "Durable restoration outcome recording new active version and downstream invalidations.",
+        "properties": {
+          "artifact_sha256": {
+            "title": "Artifact Sha256",
+            "type": "string"
+          },
+          "dataset": {
+            "$ref": "#/components/schemas/DatasetApiRead"
+          },
+          "invalidated_approval_requests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Invalidated Approval Requests",
+            "type": "array"
+          },
+          "invalidated_plan_versions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Invalidated Plan Versions",
+            "type": "array"
+          },
+          "invalidated_transformation_proposals": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Invalidated Transformation Proposals",
+            "type": "array"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "restored_version": {
+            "$ref": "#/components/schemas/DatasetVersionApiRead"
+          },
+          "retained_historical_results_count": {
+            "minimum": 0.0,
+            "title": "Retained Historical Results Count",
+            "type": "integer"
+          },
+          "source_version_id": {
+            "title": "Source Version Id",
+            "type": "string"
+          },
+          "source_version_number": {
+            "minimum": 1.0,
+            "title": "Source Version Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dataset",
+          "restored_version",
+          "source_version_id",
+          "source_version_number",
+          "artifact_sha256",
+          "invalidated_transformation_proposals",
+          "invalidated_plan_versions",
+          "invalidated_approval_requests",
+          "retained_historical_results_count"
+        ],
+        "title": "DatasetRestorationResponse",
+        "type": "object"
+      },
       "DatasetSourceFormat": {
         "description": "Supported Core MVP tabular upload source formats (`FR-DAT-004`).",
         "enum": [
@@ -1937,6 +2100,29 @@
         ],
         "title": "DatasetStatus",
         "type": "string"
+      },
+      "DatasetUpdateRequest": {
+        "additionalProperties": false,
+        "description": "Allowlisted mutable display metadata for an owned dataset (FR-PRJ-003, FR-DAT-009).",
+        "properties": {
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "original_filename": {
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Original Filename",
+            "type": "string"
+          }
+        },
+        "required": [
+          "original_filename",
+          "expected_row_version"
+        ],
+        "title": "DatasetUpdateRequest",
+        "type": "object"
       },
       "DatasetVersionApiRead": {
         "additionalProperties": false,
@@ -6254,6 +6440,81 @@
       }
     },
     "/api/v1/datasets/{dataset_id}": {
+      "delete": {
+        "description": "Soft-delete unreferenced dataset and unlink unshared artifacts safely (FR-PRJ-009).",
+        "operationId": "delete_dataset_endpoint_api_v1_datasets__dataset_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "expected_row_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Expected Row Version"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetDeleteResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Controlled reference-checked deletion of an owned dataset",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      },
       "get": {
         "description": "Retrieve dataset metadata within workspace ownership bounds (404 across tenants).",
         "operationId": "get_dataset_endpoint_api_v1_datasets__dataset_id__get",
@@ -6291,6 +6552,128 @@
           }
         },
         "summary": "Retrieve metadata for an owned dataset",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      },
+      "patch": {
+        "description": "Update display filename metadata under optimistic concurrency (FR-PRJ-003, FR-DAT-009).",
+        "operationId": "update_dataset_endpoint_api_v1_datasets__dataset_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetUpdateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetApiRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update allowlisted dataset display metadata without mutating bytes or lineage",
+        "tags": [
+          "v1",
+          "datasets"
+        ]
+      }
+    },
+    "/api/v1/datasets/{dataset_id}/restorations": {
+      "post": {
+        "description": "Create new immutable restoration version without overwriting V0 or history (FR-DAT-012).",
+        "operationId": "restore_dataset_endpoint_api_v1_datasets__dataset_id__restorations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "dataset_id",
+            "required": true,
+            "schema": {
+              "title": "Dataset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DatasetRestorationRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DatasetRestorationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Restore a prior immutable V1+ dataset version and invalidate downstream state",
         "tags": [
           "v1",
           "datasets"

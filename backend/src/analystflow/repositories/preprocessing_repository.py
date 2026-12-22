@@ -112,6 +112,22 @@ class PreprocessingRepository:
         )
         return list(self._session.scalars(stmt).all())
 
+    def list_proposals_for_dataset(
+        self, *, dataset_id: str, workspace_id: str
+    ) -> list[TransformationProposalModel]:
+        stmt = (
+            select(TransformationProposalModel)
+            .where(
+                TransformationProposalModel.dataset_id == dataset_id,
+                TransformationProposalModel.workspace_id == workspace_id,
+            )
+            .order_by(
+                TransformationProposalModel.created_at.desc(),
+                TransformationProposalModel.proposal_version.desc(),
+            )
+        )
+        return list(self._session.scalars(stmt).all())
+
     # --- Approval Requests / Decisions / Invalidations ---
     def add_approval_request(self, model: ApprovalRequestModel) -> None:
         self._session.add(model)

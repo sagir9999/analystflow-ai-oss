@@ -32,6 +32,7 @@ from analystflow.infrastructure.database import (
 )
 from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
+from analystflow.services.dataset_lifecycle_service import DatasetLifecycleService
 from analystflow.services.identity_provider import (
     DevelopmentLoopbackIdentityProvider,
     IdentityProvider,
@@ -94,6 +95,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         session_factory = create_session_factory(engine)
         storage_service: StorageLifecycleService | None = None
         dataset_service: DatasetIngestionService | None = None
+        dataset_lifecycle_service: DatasetLifecycleService | None = None
         profiling_service: DatasetProfilingService | None = None
         preprocessing_service: GovernedPreprocessingService | None = None
         analytical_execution_service: AnalyticalExecutionService | None = None
@@ -111,6 +113,10 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
                     session_factory=session_factory,
                     adapter=adapter,
                     storage_lifecycle=storage_service,
+                )
+                dataset_lifecycle_service = DatasetLifecycleService(
+                    session_factory=session_factory,
+                    adapter=adapter,
                 )
                 profiling_service = DatasetProfilingService(
                     settings=settings,
@@ -138,6 +144,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.session_factory = session_factory
         app.state.storage_lifecycle_service = storage_service
         app.state.dataset_ingestion_service = dataset_service
+        app.state.dataset_lifecycle_service = dataset_lifecycle_service
         app.state.profiling_service = profiling_service
         app.state.preprocessing_service = preprocessing_service
         app.state.analytical_execution_service = analytical_execution_service
@@ -166,6 +173,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.session_factory = None
         app.state.storage_lifecycle_service = None
         app.state.dataset_ingestion_service = None
+        app.state.dataset_lifecycle_service = None
         app.state.profiling_service = None
         app.state.preprocessing_service = None
         app.state.analytical_execution_service = None

@@ -214,6 +214,7 @@ describe("Typed API Client & Contract Parity (NFR-MNT-004 / NFR-MNT-006)", () =>
       "/api/v1/dataset-versions/{version_id}/quality",
       "/api/v1/dataset-versions/{version_id}/schema",
       "/api/v1/datasets/{dataset_id}",
+      "/api/v1/datasets/{dataset_id}/restorations",
       "/api/v1/datasets/{dataset_id}/versions",
       "/api/v1/datasets/{dataset_id}/worksheet-selections",
       "/api/v1/datasets/{dataset_id}/worksheets",

@@ -743,6 +743,13 @@ class AnalyticalExecutionService:
             )
             if dv is None or dv.project_id != project.id:
                 raise ResourceNotFoundError("Dataset version was not found.")
+            parent_ds = storage_repo.get_dataset_by_id_and_scope(
+                dataset_id=dv.dataset_id, workspace_id=workspace.id
+            )
+            if parent_ds is None or parent_ds.status != "active":
+                raise WorkflowStateConflictError(
+                    "Dataset is not active and cannot accept new analytical plans."
+                )
             artifact = storage_repo.get_artifact_by_id_and_scope(
                 artifact_id=dv.artifact_id, workspace_id=workspace.id
             )
@@ -1016,6 +1023,13 @@ class AnalyticalExecutionService:
             )
             if dv is None or dv.project_id != plan.project_id:
                 raise ResourceNotFoundError("Dataset version was not found.")
+            parent_ds = storage_repo.get_dataset_by_id_and_scope(
+                dataset_id=dv.dataset_id, workspace_id=workspace.id
+            )
+            if parent_ds is None or parent_ds.status != "active":
+                raise WorkflowStateConflictError(
+                    "Dataset is not active and cannot accept analytical plan revisions."
+                )
             artifact = storage_repo.get_artifact_by_id_and_scope(
                 artifact_id=dv.artifact_id, workspace_id=workspace.id
             )
@@ -1463,6 +1477,27 @@ class AnalyticalExecutionService:
             dv = storage_repo.get_dataset_version_by_id_and_scope(
                 version_id=pv.dataset_version_id, workspace_id=workspace_id
             )
+            ds_claim = (
+                storage_repo.get_dataset_by_id_and_scope(
+                    dataset_id=dv.dataset_id, workspace_id=workspace_id
+                )
+                if dv is not None
+                else None
+            )
+            if ds_claim is None or ds_claim.status != "active":
+                self._fail_attempt_in_tx(
+                    job_repo=job_repo,
+                    prep_repo=prep_repo,
+                    repo=repo,
+                    job_id=job.id,
+                    workspace_id=workspace_id,
+                    attempt_id=attempt_id,
+                    fencing_token=claimed_token,
+                    error_code="WORKFLOW_STATE_CONFLICT",
+                    error_detail="Dataset is no longer active at analytical execution claim.",
+                    now=now,
+                )
+                return
             artifact = (
                 storage_repo.get_artifact_by_id_and_scope(
                     artifact_id=dv.artifact_id, workspace_id=workspace_id
@@ -1638,9 +1673,14 @@ class AnalyticalExecutionService:
                     if req_pub is not None
                     else None
                 )
+                ds_pub = storage_repo.get_dataset_by_id_and_scope(
+                    dataset_id=dataset_id, workspace_id=workspace_id
+                )
                 if (
                     pv_pub is None
                     or plan_pub is None
+                    or ds_pub is None
+                    or ds_pub.status != "active"
                     or req_pub is None
                     or dec_pub is None
                     or plan_pub.active_plan_version_id != pv_pub.id

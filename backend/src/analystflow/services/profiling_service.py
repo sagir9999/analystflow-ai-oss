@@ -19,6 +19,7 @@ from analystflow.core.errors import (
     AuthorizationDeniedError,
     ResourceNotFoundError,
     ValidationAppError,
+    WorkflowStateConflictError,
 )
 from analystflow.core.logging import get_logger
 from analystflow.domain.dataset_ingestion import ColumnSchemaRead
@@ -259,6 +260,13 @@ class DatasetProfilingService:
             )
             if version is None:
                 raise ResourceNotFoundError("Dataset version was not found.")
+            parent_ds = storage_repo.get_dataset_by_id_and_scope(
+                dataset_id=version.dataset_id, workspace_id=workspace.id
+            )
+            if parent_ds is None or parent_ds.status != "active":
+                raise WorkflowStateConflictError(
+                    "Dataset is not active and cannot accept new profiling jobs."
+                )
 
             now = _utc_now()
             job = JobModel(
@@ -672,6 +680,11 @@ class DatasetProfilingService:
             )
             if version is None:
                 raise ResourceNotFoundError("Dataset version was not found.")
+            parent_ds = storage_repo.get_dataset_by_id_and_scope(
+                dataset_id=version.dataset_id, workspace_id=workspace.id
+            )
+            if parent_ds is None or parent_ds.status != "active":
+                raise WorkflowStateConflictError("Dataset is not active and cannot be previewed.")
 
             artifact = storage_repo.get_artifact_by_id_and_scope(
                 artifact_id=version.artifact_id,

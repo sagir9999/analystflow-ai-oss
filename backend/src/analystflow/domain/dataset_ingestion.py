@@ -128,3 +128,59 @@ class WorksheetSelectionResultRead(BaseModel):
     selection: WorksheetSelectionRead
     dataset: DatasetApiRead
     version: DatasetVersionApiRead
+
+
+class DatasetUpdateRequest(BaseModel):
+    """Allowlisted mutable display metadata for an owned dataset (FR-PRJ-003, FR-DAT-009)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    original_filename: str = Field(min_length=1, max_length=255)
+    expected_row_version: int = Field(ge=1)
+
+
+class DatasetRestorationRequest(BaseModel):
+    """Request to restore an immutable prior V1+ dataset version (FR-DAT-012, FR-PRE-014)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    target_version_id: str = Field(min_length=1, max_length=36)
+    expected_row_version: int = Field(ge=1)
+    rationale: str | None = Field(default=None, max_length=1000)
+
+
+class DatasetRestorationResponse(BaseModel):
+    """Durable restoration outcome recording new active version and downstream invalidations."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    dataset: DatasetApiRead
+    restored_version: DatasetVersionApiRead
+    source_version_id: str
+    source_version_number: int = Field(ge=1)
+    artifact_sha256: str
+    invalidated_transformation_proposals: list[str]
+    invalidated_plan_versions: list[str]
+    invalidated_approval_requests: list[str]
+    retained_historical_results_count: int = Field(ge=0)
+    rationale: str | None = None
+
+
+class DatasetDeleteResponse(BaseModel):
+    """Controlled dataset deletion outcome with logical quota and shared-artifact accounting.
+
+    Note: `released_quota_bytes` reflects **logical DB quota** released when unshared artifacts
+    transition to `deleted`. Physical disk reclamation is complete only when
+    `cleanup_status == "complete"`.
+    """
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    dataset_id: str
+    status: DatasetStatus
+    already_deleted: bool = False
+    deleted_artifacts_count: int = Field(ge=0)
+    preserved_shared_artifacts_count: int = Field(ge=0)
+    released_quota_bytes: int = Field(ge=0)
+    pending_cleanup_count: int = Field(ge=0)
+    cleanup_status: str

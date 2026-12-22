@@ -640,6 +640,13 @@ class GovernedPreprocessingService:
             )
             if version is None or version.project_id != wf.project_id:
                 raise ResourceNotFoundError("Dataset version was not found in this project.")
+            parent_ds = storage_repo.get_dataset_by_id_and_scope(
+                dataset_id=version.dataset_id, workspace_id=workspace.id
+            )
+            if parent_ds is None or parent_ds.status != "active":
+                raise WorkflowStateConflictError(
+                    "Dataset is not active and cannot accept new transformation proposals."
+                )
             artifact = storage_repo.get_artifact_by_id_and_scope(
                 artifact_id=version.artifact_id,
                 workspace_id=workspace.id,
@@ -1778,7 +1785,39 @@ class GovernedPreprocessingService:
                 exec_row.completed_at = _utc_now()
                 return
 
-            # Revalidate Gate G2 approval at worker claim time.
+            # Revalidate dataset active status and Gate G2 approval at worker claim time.
+            parent_ds_claim = storage_repo.get_dataset_by_id_and_scope(
+                dataset_id=src_version.dataset_id, workspace_id=workspace_id
+            )
+            if parent_ds_claim is None or parent_ds_claim.status != "active":
+                prof_repo.mark_job_failed(
+                    job_id=job_id,
+                    workspace_id=workspace_id,
+                    expected_fencing_token=fencing_token,
+                    error_code="WORKFLOW_STATE_CONFLICT",
+                    error_detail="Dataset is no longer active at execution claim.",
+                    now=_utc_now(),
+                )
+                exec_row.status = "failed"
+                exec_row.error_code = "WORKFLOW_STATE_CONFLICT"
+                exec_row.completed_at = _utc_now()
+                return
+            if proposal.status in (
+                ProposalStatus.SUPERSEDED.value,
+                ProposalStatus.REJECTED.value,
+            ):
+                prof_repo.mark_job_failed(
+                    job_id=job_id,
+                    workspace_id=workspace_id,
+                    expected_fencing_token=fencing_token,
+                    error_code="STALE_APPROVAL",
+                    error_detail="Transformation proposal is no longer active at execution claim.",
+                    now=_utc_now(),
+                )
+                exec_row.status = "failed"
+                exec_row.error_code = "STALE_APPROVAL"
+                exec_row.completed_at = _utc_now()
+                return
             if proposal.requires_g2:
                 approved_req = prep_repo.get_latest_approved_request_for_proposal(
                     proposal_id=proposal.id, workspace_id=workspace_id
@@ -1864,6 +1903,37 @@ class GovernedPreprocessingService:
             self._storage.verify_intent_staging(
                 actor_user, intent_id=v_intent.id, staging_ref=intent_staged
             )
+            # Revalidate dataset active status and G2 approval immediately before committing
+            # the new immutable dataset version so restored/deleted datasets cannot be mutated.
+            with session_scope(self._session_factory) as check_session:
+                chk_storage = StorageMetadataRepository(check_session)
+                chk_prep = PreprocessingRepository(check_session)
+                chk_ds = chk_storage.get_dataset_by_id_and_scope(
+                    dataset_id=dataset_id, workspace_id=workspace_id
+                )
+                chk_prop = chk_prep.get_proposal_by_id_and_scope(
+                    proposal_id=proposal_id, workspace_id=workspace_id
+                )
+                if chk_ds is None or chk_ds.status != "active":
+                    raise WorkflowStateConflictError(
+                        "Dataset is no longer active prior to version publication."
+                    )
+                if chk_prop is None or chk_prop.status in (
+                    ProposalStatus.SUPERSEDED.value,
+                    ProposalStatus.REJECTED.value,
+                ):
+                    raise ApprovalRequiredError(
+                        "Transformation proposal was invalidated prior to version publication."
+                    )
+                if chk_prop.requires_g2:
+                    chk_req = chk_prep.get_latest_approved_request_for_proposal(
+                        proposal_id=chk_prop.id, workspace_id=workspace_id
+                    )
+                    if chk_req is None or chk_req.canonical_hash != chk_prop.canonical_hash:
+                        raise ApprovalRequiredError(
+                            "Gate G2 approval was invalidated prior to version publication."
+                        )
+
             self._storage.finalize_intent_physical(
                 actor_user, intent_id=v_intent.id, staging_ref=intent_staged
             )
@@ -1939,6 +2009,54 @@ class GovernedPreprocessingService:
         done_at = _utc_now()
         with immediate_write_session_scope(self._session_factory) as session:
             prof_repo = ProfilingRepository(session)
+            prep_repo = PreprocessingRepository(session)
+            storage_repo = StorageMetadataRepository(session)
+            pub_ds = storage_repo.get_dataset_by_id_and_scope(
+                dataset_id=dataset_id, workspace_id=workspace_id
+            )
+            pub_prop = prep_repo.get_proposal_by_id_and_scope(
+                proposal_id=proposal_id, workspace_id=workspace_id
+            )
+            g2_ok = True
+            if pub_prop is not None and pub_prop.requires_g2:
+                pub_req = prep_repo.get_latest_approved_request_for_proposal(
+                    proposal_id=pub_prop.id, workspace_id=workspace_id
+                )
+                g2_ok = pub_req is not None and pub_req.canonical_hash == pub_prop.canonical_hash
+            if (
+                pub_ds is None
+                or pub_ds.status != "active"
+                or pub_prop is None
+                or pub_prop.status
+                in (ProposalStatus.SUPERSEDED.value, ProposalStatus.REJECTED.value)
+                or not g2_ok
+            ):
+                prof_repo.mark_job_failed(
+                    job_id=job_id,
+                    workspace_id=workspace_id,
+                    expected_fencing_token=fencing_token,
+                    error_code="STALE_APPROVAL",
+                    error_detail=(
+                        "Dataset or Gate G2 approval was invalidated before job publication."
+                    ),
+                    now=done_at,
+                )
+                att_stale = prof_repo.get_attempt_by_id(
+                    attempt_id=attempt_id, workspace_id=workspace_id
+                )
+                if att_stale is not None:
+                    att_stale.status = "failed"
+                    att_stale.error_code = "STALE_APPROVAL"
+                    att_stale.completed_at = done_at
+                exec_stale = prep_repo.get_execution_by_job_and_scope(
+                    job_id=job_id, workspace_id=workspace_id
+                )
+                if exec_stale is not None:
+                    exec_stale.status = "failed"
+                    exec_stale.error_code = "STALE_APPROVAL"
+                    exec_stale.completed_at = done_at
+                return
+
             committed = prof_repo.mark_job_succeeded(
                 job_id=job_id,
                 workspace_id=workspace_id,
@@ -1953,7 +2071,6 @@ class GovernedPreprocessingService:
                 att.completed_at = done_at
             if not committed:
                 return
-            prep_repo = PreprocessingRepository(session)
             exec_obj = prep_repo.get_execution_by_job_and_scope(
                 job_id=job_id, workspace_id=workspace_id
             )

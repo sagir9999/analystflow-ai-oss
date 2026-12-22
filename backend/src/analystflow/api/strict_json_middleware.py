@@ -29,15 +29,22 @@ _STRICT_JSON_POST_PATTERNS = (
     re.compile(r"^/api/v1/projects/[^/]+/analytical-plans$"),
     re.compile(r"^/api/v1/analytical-plans/[^/]+/revisions$"),
     re.compile(r"^/api/v1/plan-versions/[^/]+/review-requests$"),
+    re.compile(r"^/api/v1/datasets/[^/]+/restorations$"),
 )
+_STRICT_JSON_PATCH_PATTERNS = (re.compile(r"^/api/v1/datasets/[^/]+$"),)
 _MAX_STRICT_JSON_BYTES = 1024 * 1024
 
 
 def _is_strict_json_target(scope: Scope) -> bool:
-    if scope.get("type") != "http" or scope.get("method") != "POST":
+    if scope.get("type") != "http":
         return False
+    method = scope.get("method")
     path = str(scope.get("path", ""))
-    return any(pattern.match(path) for pattern in _STRICT_JSON_POST_PATTERNS)
+    if method == "POST":
+        return any(pattern.match(path) for pattern in _STRICT_JSON_POST_PATTERNS)
+    if method == "PATCH":
+        return any(pattern.match(path) for pattern in _STRICT_JSON_PATCH_PATTERNS)
+    return False
 
 
 def _validation_error_response(detail: str, request_id: str) -> JSONResponse:

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.orm import Session
 
 from analystflow.repositories.storage_models import (
@@ -189,6 +189,7 @@ class StorageMetadataRepository:
         stmt = select(DatasetModel).where(
             DatasetModel.workspace_id == workspace_id,
             DatasetModel.project_id == project_id,
+            DatasetModel.status != "deleted",
         )
         if after_created_at is not None and after_id is not None:
             stmt = stmt.where(
@@ -263,3 +264,50 @@ class StorageMetadataRepository:
             or 0
         )
         return orig_count + ver_count
+
+    def count_live_dataset_references_to_artifact(
+        self, *, artifact_id: str, exclude_dataset_id: str | None = None
+    ) -> int:
+        """Count references to an artifact from non-deleted datasets and their versions."""
+        orig_stmt = select(func.count(DatasetModel.id)).where(
+            DatasetModel.original_artifact_id == artifact_id,
+            DatasetModel.status != "deleted",
+        )
+        ver_stmt = (
+            select(func.count(DatasetVersionModel.id))
+            .join(DatasetModel, DatasetModel.id == DatasetVersionModel.dataset_id)
+            .where(
+                DatasetVersionModel.artifact_id == artifact_id,
+                DatasetModel.status != "deleted",
+            )
+        )
+        if exclude_dataset_id is not None:
+            orig_stmt = orig_stmt.where(DatasetModel.id != exclude_dataset_id)
+            ver_stmt = ver_stmt.where(DatasetVersionModel.dataset_id != exclude_dataset_id)
+        return int(self._session.scalar(orig_stmt) or 0) + int(self._session.scalar(ver_stmt) or 0)
+
+    def count_external_artifact_references(
+        self, *, artifact_id: str, allowed_owner_ids: set[str]
+    ) -> int:
+        """Count artifact_references rows owned by entities outside the given dataset tree."""
+        stmt = select(func.count(ArtifactReferenceModel.id)).where(
+            ArtifactReferenceModel.artifact_id == artifact_id,
+            ArtifactReferenceModel.owner_entity_id.not_in(allowed_owner_ids),
+        )
+        return int(self._session.scalar(stmt) or 0)
+
+    def delete_artifact_references_for_owners(
+        self, *, workspace_id: str, owner_entity_ids: set[str]
+    ) -> int:
+        """Delete workspace-scoped artifact_references rows owned solely by a deleted dataset."""
+        if not owner_entity_ids:
+            return 0
+        stmt = delete(ArtifactReferenceModel).where(
+            ArtifactReferenceModel.workspace_id == workspace_id,
+            ArtifactReferenceModel.owner_entity_id.in_(owner_entity_ids),
+            ArtifactReferenceModel.owner_type.in_(
+                ("dataset_original", "dataset_version", "restoration")
+            ),
+        )
+        result = self._session.execute(stmt)
+        return int(getattr(result, "rowcount", 0) or 0)

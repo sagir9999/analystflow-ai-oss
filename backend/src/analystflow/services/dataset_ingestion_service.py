@@ -18,6 +18,7 @@ from analystflow.core.errors import (
     PayloadTooLargeError,
     ResourceNotFoundError,
     ValidationAppError,
+    WorkflowStateConflictError,
 )
 from analystflow.core.logging import get_logger
 from analystflow.domain.dataset_ingestion import (
@@ -413,6 +414,8 @@ class DatasetIngestionService:
             dataset = repo.get_dataset_by_id_and_scope(dataset_id=ds_id, workspace_id=workspace.id)
             if dataset is None:
                 raise ResourceNotFoundError("Dataset was not found.")
+            if dataset.status == "deleted":
+                raise WorkflowStateConflictError("Deleted datasets cannot access worksheets.")
             if dataset.source_format != DatasetSourceFormat.XLSX.value:
                 raise ValidationAppError("Worksheet inspection applies only to XLSX datasets.")
             artifact = repo.get_artifact_by_id_and_scope(
@@ -457,6 +460,8 @@ class DatasetIngestionService:
             dataset = repo.get_dataset_by_id_and_scope(dataset_id=ds_id, workspace_id=workspace.id)
             if dataset is None:
                 raise ResourceNotFoundError("Dataset was not found.")
+            if dataset.status == "deleted":
+                raise WorkflowStateConflictError("Deleted datasets cannot access worksheets.")
             if dataset.source_format != DatasetSourceFormat.XLSX.value:
                 raise ValidationAppError("Worksheet selection applies only to XLSX datasets.")
             artifact = repo.get_artifact_by_id_and_scope(

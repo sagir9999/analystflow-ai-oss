@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, File, Query, UploadFile, status
+from fastapi import APIRouter, Depends, File, Header, Query, Response, UploadFile, status
 
-from analystflow.api.dependencies import get_current_user, get_dataset_ingestion_service
+from analystflow.api.dependencies import (
+    get_current_user,
+    get_dataset_ingestion_service,
+    get_dataset_lifecycle_service,
+)
 from analystflow.domain.dataset_ingestion import (
     DatasetApiRead,
+    DatasetDeleteResponse,
     DatasetListResponse,
+    DatasetRestorationRequest,
+    DatasetRestorationResponse,
+    DatasetUpdateRequest,
     DatasetVersionApiRead,
     DatasetVersionListResponse,
     WorksheetListResponse,
@@ -16,6 +24,7 @@ from analystflow.domain.dataset_ingestion import (
 )
 from analystflow.domain.identity import AuthenticatedUser
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
+from analystflow.services.dataset_lifecycle_service import DatasetLifecycleService
 
 datasets_router = APIRouter(tags=["datasets"])
 
@@ -79,6 +88,67 @@ def get_dataset_endpoint(
 ) -> DatasetApiRead:
     """Retrieve dataset metadata within workspace ownership bounds (404 across tenants)."""
     return service.get_dataset_detail(current_user, dataset_id=dataset_id)
+
+
+@datasets_router.patch(
+    "/datasets/{dataset_id}",
+    response_model=DatasetApiRead,
+    summary="Update allowlisted dataset display metadata without mutating bytes or lineage",
+)
+def update_dataset_endpoint(
+    dataset_id: str,
+    payload: DatasetUpdateRequest,
+    current_user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
+    service: DatasetLifecycleService = Depends(get_dataset_lifecycle_service),  # noqa: B008
+) -> DatasetApiRead:
+    """Update display filename metadata under optimistic concurrency (FR-PRJ-003, FR-DAT-009)."""
+    return service.update_dataset_metadata(current_user, dataset_id=dataset_id, payload=payload)
+
+
+@datasets_router.delete(
+    "/datasets/{dataset_id}",
+    response_model=DatasetDeleteResponse,
+    summary="Controlled reference-checked deletion of an owned dataset",
+)
+def delete_dataset_endpoint(
+    dataset_id: str,
+    expected_row_version: int | None = Query(default=None, ge=1),
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    current_user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
+    service: DatasetLifecycleService = Depends(get_dataset_lifecycle_service),  # noqa: B008
+) -> DatasetDeleteResponse:
+    """Soft-delete unreferenced dataset and unlink unshared artifacts safely (FR-PRJ-009)."""
+    return service.delete_dataset(
+        current_user,
+        dataset_id=dataset_id,
+        expected_row_version=expected_row_version,
+        idempotency_key=idempotency_key,
+    )
+
+
+@datasets_router.post(
+    "/datasets/{dataset_id}/restorations",
+    response_model=DatasetRestorationResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Restore a prior immutable V1+ dataset version and invalidate downstream state",
+)
+def restore_dataset_endpoint(
+    dataset_id: str,
+    payload: DatasetRestorationRequest,
+    response: Response,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+    current_user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
+    service: DatasetLifecycleService = Depends(get_dataset_lifecycle_service),  # noqa: B008
+) -> DatasetRestorationResponse:
+    """Create new immutable restoration version without overwriting V0 or history (FR-DAT-012)."""
+    code, body = service.restore_dataset_version(
+        current_user,
+        dataset_id=dataset_id,
+        payload=payload,
+        idempotency_key=idempotency_key,
+    )
+    response.status_code = code
+    return body
 
 
 @datasets_router.get(

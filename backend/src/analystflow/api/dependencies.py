@@ -10,6 +10,7 @@ from analystflow.core.logging import get_logger
 from analystflow.domain.identity import AuthenticatedUser, IdentityRequestContext
 from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
+from analystflow.services.dataset_lifecycle_service import DatasetLifecycleService
 from analystflow.services.identity_provider import UNTRUSTED_IDENTITY_HEADERS, IdentityProvider
 from analystflow.services.identity_service import resolve_authenticated_user
 from analystflow.services.preprocessing_service import GovernedPreprocessingService
@@ -68,6 +69,16 @@ def get_dataset_ingestion_service(request: Request) -> DatasetIngestionService:
     )
     if service is None:
         raise ServiceUnavailableError("Dataset storage and ingestion service is not initialized.")
+    return service
+
+
+def get_dataset_lifecycle_service(request: Request) -> DatasetLifecycleService:
+    """Resolve the initialized dataset lifecycle service from FastAPI app state."""
+    service: DatasetLifecycleService | None = getattr(
+        request.app.state, "dataset_lifecycle_service", None
+    )
+    if service is None:
+        raise ServiceUnavailableError("Dataset lifecycle service is not initialized.")
     return service
 
 

@@ -41,6 +41,7 @@ def test_development_openapi_docs_and_route_scope() -> None:
         "/api/v1/projects/{project_id}",
         "/api/v1/projects/{project_id}/datasets",
         "/api/v1/datasets/{dataset_id}",
+        "/api/v1/datasets/{dataset_id}/restorations",
         "/api/v1/datasets/{dataset_id}/worksheets",
         "/api/v1/datasets/{dataset_id}/worksheet-selections",
         "/api/v1/datasets/{dataset_id}/versions",

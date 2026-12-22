@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from analystflow.repositories.analytical_models import (
@@ -85,6 +85,43 @@ class AnalyticalRepository:
             .order_by(PlanVersionModel.version_number.desc())
         )
         return list(self._session.scalars(stmt).all())
+
+    def list_plan_versions_for_dataset_versions(
+        self, *, dataset_version_ids: set[str], workspace_id: str
+    ) -> list[PlanVersionModel]:
+        if not dataset_version_ids:
+            return []
+        stmt = (
+            select(PlanVersionModel)
+            .where(
+                PlanVersionModel.workspace_id == workspace_id,
+                PlanVersionModel.dataset_version_id.in_(dataset_version_ids),
+            )
+            .order_by(PlanVersionModel.created_at.asc(), PlanVersionModel.id.asc())
+        )
+        return list(self._session.scalars(stmt).all())
+
+    def count_tool_executions_for_dataset_versions(
+        self, *, dataset_version_ids: set[str], workspace_id: str
+    ) -> int:
+        if not dataset_version_ids:
+            return 0
+        stmt = select(func.count(ToolExecutionModel.id)).where(
+            ToolExecutionModel.workspace_id == workspace_id,
+            ToolExecutionModel.dataset_version_id.in_(dataset_version_ids),
+        )
+        return int(self._session.scalar(stmt) or 0)
+
+    def count_results_for_dataset_versions(
+        self, *, dataset_version_ids: set[str], workspace_id: str
+    ) -> int:
+        if not dataset_version_ids:
+            return 0
+        stmt = select(func.count(AnalyticalResultModel.id)).where(
+            AnalyticalResultModel.workspace_id == workspace_id,
+            AnalyticalResultModel.dataset_version_id.in_(dataset_version_ids),
+        )
+        return int(self._session.scalar(stmt) or 0)
 
     def list_plan_steps(self, *, plan_version_id: str, workspace_id: str) -> list[PlanStepModel]:
         stmt = (
