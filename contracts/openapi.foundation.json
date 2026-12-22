@@ -1,6 +1,705 @@
 {
   "components": {
     "schemas": {
+      "AnalyticalPlanCreateRequest": {
+        "additionalProperties": false,
+        "description": "Create a manual governed analytical plan bound to workflow and immutable dataset version.",
+        "properties": {
+          "assumptions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "dataset_version_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "expected_outputs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Expected Outputs",
+            "type": "array"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStepInput"
+            },
+            "maxItems": 25,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "workflow_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "dataset_version_id",
+          "title",
+          "steps"
+        ],
+        "title": "AnalyticalPlanCreateRequest",
+        "type": "object"
+      },
+      "AnalyticalPlanDetailRead": {
+        "additionalProperties": false,
+        "description": "Plan header plus active revision and steps.",
+        "properties": {
+          "active_version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanVersionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan": {
+            "$ref": "#/components/schemas/AnalyticalPlanRead"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStepRead"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "plan",
+          "active_version",
+          "steps"
+        ],
+        "title": "AnalyticalPlanDetailRead",
+        "type": "object"
+      },
+      "AnalyticalPlanListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticalPlanRead"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "limit",
+          "has_more"
+        ],
+        "title": "AnalyticalPlanListResponse",
+        "type": "object"
+      },
+      "AnalyticalPlanRead": {
+        "additionalProperties": false,
+        "description": "Serialized analytical plan header.",
+        "properties": {
+          "active_plan_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Plan Version Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "title": "Created By User Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/AnalyticalPlanStatus"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "created_by_user_id",
+          "title",
+          "objective",
+          "active_plan_version_id",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "AnalyticalPlanRead",
+        "type": "object"
+      },
+      "AnalyticalPlanRevisionRequest": {
+        "additionalProperties": false,
+        "description": "Create a new immutable numbered revision for an existing analytical plan (CAS-guarded).",
+        "properties": {
+          "assumptions": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "dataset_version_id": {
+            "maxLength": 36,
+            "minLength": 1,
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "expected_outputs": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Expected Outputs",
+            "type": "array"
+          },
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStepInput"
+            },
+            "maxItems": 25,
+            "minItems": 1,
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expected_row_version",
+          "dataset_version_id",
+          "steps"
+        ],
+        "title": "AnalyticalPlanRevisionRequest",
+        "type": "object"
+      },
+      "AnalyticalPlanStatus": {
+        "description": "Analytical plan header lifecycle status.",
+        "enum": [
+          "draft",
+          "pending_review",
+          "approved",
+          "rejected",
+          "revision_required",
+          "executing",
+          "completed",
+          "failed",
+          "cancelled"
+        ],
+        "title": "AnalyticalPlanStatus",
+        "type": "string"
+      },
+      "AnalyticalResultListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticalResultRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "AnalyticalResultListResponse",
+        "type": "object"
+      },
+      "AnalyticalResultMethodologyRead": {
+        "additionalProperties": false,
+        "description": "Methodology, provenance, assumptions, warnings, and limitations for a result.",
+        "properties": {
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "dataset_sha256": {
+            "title": "Dataset Sha256",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "governance_status": {
+            "enum": [
+              "pending_gate",
+              "blocked"
+            ],
+            "title": "Governance Status",
+            "type": "string"
+          },
+          "interpretation_disclaimer": {
+            "title": "Interpretation Disclaimer",
+            "type": "string"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "method_name": {
+            "title": "Method Name",
+            "type": "string"
+          },
+          "plan_version_id": {
+            "title": "Plan Version Id",
+            "type": "string"
+          },
+          "reproducibility": {
+            "additionalProperties": true,
+            "title": "Reproducibility",
+            "type": "object"
+          },
+          "result_id": {
+            "title": "Result Id",
+            "type": "string"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "undefined_explanations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Undefined Explanations",
+            "type": "array"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Warnings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "result_id",
+          "tool_id",
+          "tool_version",
+          "method_name",
+          "governance_status",
+          "dataset_version_id",
+          "dataset_sha256",
+          "plan_version_id",
+          "assumptions",
+          "warnings",
+          "undefined_explanations",
+          "reproducibility",
+          "interpretation_disclaimer",
+          "limitations"
+        ],
+        "title": "AnalyticalResultMethodologyRead",
+        "type": "object"
+      },
+      "AnalyticalResultRead": {
+        "additionalProperties": false,
+        "description": "Immutable analytical result record strictly bounded to `pending_gate` or `blocked`.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_sha256": {
+            "title": "Dataset Sha256",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "governance_status": {
+            "enum": [
+              "pending_gate",
+              "blocked"
+            ],
+            "title": "Governance Status",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "interpretation_disclaimer": {
+            "title": "Interpretation Disclaimer",
+            "type": "string"
+          },
+          "method_name": {
+            "title": "Method Name",
+            "type": "string"
+          },
+          "plan_version_id": {
+            "title": "Plan Version Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "reproducibility": {
+            "additionalProperties": true,
+            "title": "Reproducibility",
+            "type": "object"
+          },
+          "result_sha256": {
+            "title": "Result Sha256",
+            "type": "string"
+          },
+          "tool_execution_id": {
+            "title": "Tool Execution Id",
+            "type": "string"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "undefined_explanations": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Undefined Explanations",
+            "type": "array"
+          },
+          "units": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Units",
+            "type": "object"
+          },
+          "valid_sample_count": {
+            "title": "Valid Sample Count",
+            "type": "integer"
+          },
+          "values": {
+            "additionalProperties": true,
+            "title": "Values",
+            "type": "object"
+          },
+          "warnings": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Warnings",
+            "type": "array"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "tool_execution_id",
+          "plan_version_id",
+          "dataset_version_id",
+          "dataset_sha256",
+          "tool_id",
+          "tool_version",
+          "method_name",
+          "valid_sample_count",
+          "values",
+          "units",
+          "undefined_explanations",
+          "warnings",
+          "reproducibility",
+          "governance_status",
+          "result_sha256",
+          "interpretation_disclaimer",
+          "created_at"
+        ],
+        "title": "AnalyticalResultRead",
+        "type": "object"
+      },
+      "AnalyticalToolListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_enabled_count": {
+            "default": 0,
+            "title": "Ai Enabled Count",
+            "type": "integer"
+          },
+          "conditional_v1_disabled_count": {
+            "title": "Conditional V1 Disabled Count",
+            "type": "integer"
+          },
+          "core_mvp_manual_count": {
+            "title": "Core Mvp Manual Count",
+            "type": "integer"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AnalyticalToolRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items",
+          "core_mvp_manual_count",
+          "conditional_v1_disabled_count"
+        ],
+        "title": "AnalyticalToolListResponse",
+        "type": "object"
+      },
+      "AnalyticalToolRead": {
+        "additionalProperties": false,
+        "description": "Tool metadata exposed for manual governed plans (AI registry stays frozen at 0).",
+        "properties": {
+          "available_for_manual_plans": {
+            "title": "Available For Manual Plans",
+            "type": "boolean"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "enabled_for_ai_agents": {
+            "default": false,
+            "title": "Enabled For Ai Agents",
+            "type": "boolean"
+          },
+          "materiality_tier": {
+            "title": "Materiality Tier",
+            "type": "string"
+          },
+          "namespace": {
+            "title": "Namespace",
+            "type": "string"
+          },
+          "release_scope": {
+            "title": "Release Scope",
+            "type": "string"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_id",
+          "namespace",
+          "version",
+          "release_scope",
+          "materiality_tier",
+          "available_for_manual_plans",
+          "description"
+        ],
+        "title": "AnalyticalToolRead",
+        "type": "object"
+      },
+      "AnalyticalToolSchemaRead": {
+        "additionalProperties": false,
+        "description": "JSON Schema for typed manual plan tool parameters.",
+        "properties": {
+          "available_for_manual_plans": {
+            "title": "Available For Manual Plans",
+            "type": "boolean"
+          },
+          "enabled_for_ai_agents": {
+            "default": false,
+            "title": "Enabled For Ai Agents",
+            "type": "boolean"
+          },
+          "parameters_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parameters Schema"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "tool_id",
+          "version",
+          "available_for_manual_plans",
+          "parameters_schema"
+        ],
+        "title": "AnalyticalToolSchemaRead",
+        "type": "object"
+      },
       "ApprovalDecisionListResponse": {
         "additionalProperties": false,
         "properties": {
@@ -1948,7 +2647,8 @@
         "description": "Allowlisted background job types.",
         "enum": [
           "profile_dataset_version",
-          "execute_transformation"
+          "execute_transformation",
+          "execute_analytical_plan"
         ],
         "title": "JobType",
         "type": "string"
@@ -2200,6 +2900,311 @@
         ],
         "title": "OutlierZscoreStep",
         "type": "object"
+      },
+      "PlanStepInput": {
+        "additionalProperties": false,
+        "description": "Validated manual analytical plan step referencing a registered Core MVP tool.",
+        "properties": {
+          "depends_on_step_keys": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 25,
+            "title": "Depends On Step Keys",
+            "type": "array"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "step_key": {
+            "maxLength": 64,
+            "minLength": 1,
+            "pattern": "^[a-zA-Z0-9_-]+$",
+            "title": "Step Key",
+            "type": "string"
+          },
+          "tool_id": {
+            "maxLength": 128,
+            "minLength": 3,
+            "title": "Tool Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step_key",
+          "tool_id"
+        ],
+        "title": "PlanStepInput",
+        "type": "object"
+      },
+      "PlanStepListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStepRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PlanStepListResponse",
+        "type": "object"
+      },
+      "PlanStepRead": {
+        "additionalProperties": false,
+        "description": "Serialized immutable plan step record.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "depends_on_step_keys": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Depends On Step Keys",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "plan_version_id": {
+            "title": "Plan Version Id",
+            "type": "string"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "step_key": {
+            "title": "Step Key",
+            "type": "string"
+          },
+          "step_order": {
+            "title": "Step Order",
+            "type": "integer"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "plan_version_id",
+          "step_key",
+          "step_order",
+          "tool_id",
+          "tool_version",
+          "parameters",
+          "depends_on_step_keys",
+          "rationale",
+          "created_at"
+        ],
+        "title": "PlanStepRead",
+        "type": "object"
+      },
+      "PlanVersionListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PlanVersionRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "PlanVersionListResponse",
+        "type": "object"
+      },
+      "PlanVersionRead": {
+        "additionalProperties": false,
+        "description": "Serialized immutable analytical plan revision bound to canonical hash and dataset.",
+        "properties": {
+          "analytical_plan_id": {
+            "title": "Analytical Plan Id",
+            "type": "string"
+          },
+          "assumptions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Assumptions",
+            "type": "array"
+          },
+          "canonical_hash": {
+            "title": "Canonical Hash",
+            "type": "string"
+          },
+          "canonical_schema_version": {
+            "title": "Canonical Schema Version",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "title": "Created By User Id",
+            "type": "string"
+          },
+          "dataset_sha256": {
+            "title": "Dataset Sha256",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "expected_outputs": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Expected Outputs",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "policy_version_id": {
+            "title": "Policy Version Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "rationale": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rationale"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "$ref": "#/components/schemas/PlanVersionStatus"
+          },
+          "supersedes_plan_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supersedes Plan Version Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "analytical_plan_id",
+          "dataset_version_id",
+          "dataset_sha256",
+          "policy_version_id",
+          "created_by_user_id",
+          "version_number",
+          "supersedes_plan_version_id",
+          "assumptions",
+          "expected_outputs",
+          "rationale",
+          "canonical_schema_version",
+          "canonical_hash",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "PlanVersionRead",
+        "type": "object"
+      },
+      "PlanVersionStatus": {
+        "description": "Immutable analytical plan revision lifecycle status.",
+        "enum": [
+          "draft",
+          "pending_review",
+          "approved",
+          "rejected",
+          "revision_required",
+          "superseded",
+          "invalidated",
+          "executing",
+          "completed",
+          "failed"
+        ],
+        "title": "PlanVersionStatus",
+        "type": "string"
       },
       "PreviewColumnRead": {
         "additionalProperties": false,
@@ -2808,6 +3813,183 @@
         ],
         "title": "SchemaColumnDetailRead",
         "type": "object"
+      },
+      "ToolExecutionListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ToolExecutionRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ToolExecutionListResponse",
+        "type": "object"
+      },
+      "ToolExecutionRead": {
+        "additionalProperties": false,
+        "description": "Serialized per-step durable analytical execution record.",
+        "properties": {
+          "approval_request_id": {
+            "title": "Approval Request Id",
+            "type": "string"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "title": "Created By User Id",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Detail"
+          },
+          "fencing_token": {
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "title": "Parameters",
+            "type": "object"
+          },
+          "plan_step_id": {
+            "title": "Plan Step Id",
+            "type": "string"
+          },
+          "plan_version_id": {
+            "title": "Plan Version Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ToolExecutionStatus"
+          },
+          "tool_id": {
+            "title": "Tool Id",
+            "type": "string"
+          },
+          "tool_version": {
+            "title": "Tool Version",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "job_id",
+          "plan_version_id",
+          "plan_step_id",
+          "dataset_version_id",
+          "approval_request_id",
+          "created_by_user_id",
+          "tool_id",
+          "tool_version",
+          "parameters",
+          "status",
+          "fencing_token",
+          "error_code",
+          "error_detail",
+          "created_at",
+          "started_at",
+          "completed_at"
+        ],
+        "title": "ToolExecutionRead",
+        "type": "object"
+      },
+      "ToolExecutionStatus": {
+        "description": "Durable per-step analytical tool execution lifecycle status.",
+        "enum": [
+          "queued",
+          "running",
+          "succeeded",
+          "failed",
+          "cancelled"
+        ],
+        "title": "ToolExecutionStatus",
+        "type": "string"
       },
       "TransformationCreateRequest": {
         "additionalProperties": false,
@@ -3549,6 +4731,73 @@
         "title": "TransformationProposalRead",
         "type": "object"
       },
+      "ValidationCheckListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationCheckRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ValidationCheckListResponse",
+        "type": "object"
+      },
+      "ValidationCheckRead": {
+        "additionalProperties": false,
+        "properties": {
+          "check_code": {
+            "title": "Check Code",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "passed": {
+            "title": "Passed",
+            "type": "boolean"
+          },
+          "severity": {
+            "title": "Severity",
+            "type": "string"
+          },
+          "validation_report_id": {
+            "title": "Validation Report Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "validation_report_id",
+          "check_code",
+          "level",
+          "severity",
+          "passed",
+          "message",
+          "created_at"
+        ],
+        "title": "ValidationCheckRead",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "ctx": {
@@ -3587,6 +4836,86 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "ValidationReportListResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationReportRead"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ValidationReportListResponse",
+        "type": "object"
+      },
+      "ValidationReportRead": {
+        "additionalProperties": false,
+        "properties": {
+          "analytical_result_id": {
+            "title": "Analytical Result Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "has_critical_failure": {
+            "title": "Has Critical Failure",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "summary": {
+            "additionalProperties": true,
+            "title": "Summary",
+            "type": "object"
+          },
+          "tool_execution_id": {
+            "title": "Tool Execution Id",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "tool_execution_id",
+          "analytical_result_id",
+          "has_critical_failure",
+          "summary",
+          "created_at"
+        ],
+        "title": "ValidationReportRead",
         "type": "object"
       },
       "WorkflowCreateRequest": {
@@ -4018,6 +5347,396 @@
   },
   "openapi": "3.1.0",
   "paths": {
+    "/api/v1/analytical-plans/{plan_id}": {
+      "get": {
+        "operationId": "get_analytical_plan_endpoint_api_v1_analytical_plans__plan_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalPlanDetailRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve an analytical plan, its active revision, and ordered steps",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/analytical-plans/{plan_id}/revisions": {
+      "post": {
+        "operationId": "create_plan_revision_endpoint_api_v1_analytical_plans__plan_id__revisions_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticalPlanRevisionRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanVersionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a new immutable plan revision and invalidate prior Gate G1 approvals",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/analytical-plans/{plan_id}/versions": {
+      "get": {
+        "operationId": "list_plan_versions_endpoint_api_v1_analytical_plans__plan_id__versions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanVersionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List immutable numbered revisions of an analytical plan",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/analytical-results/{result_id}": {
+      "get": {
+        "operationId": "get_analytical_result_endpoint_api_v1_analytical_results__result_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalResultRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve an immutable analytical result record (never approved prior to G3)",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/analytical-results/{result_id}/download": {
+      "get": {
+        "operationId": "download_analytical_result_endpoint_api_v1_analytical_results__result_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download structured JSON export with governance status, warnings, and provenance",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/analytical-results/{result_id}/methodology": {
+      "get": {
+        "operationId": "get_analytical_result_methodology_endpoint_api_v1_analytical_results__result_id__methodology_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "result_id",
+            "required": true,
+            "schema": {
+              "title": "Result Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalResultMethodologyRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve methodology, assumptions, provenance, warnings, and limitations for a result",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/analytical-tools": {
+      "get": {
+        "operationId": "list_analytical_tools_endpoint_api_v1_analytical_tools_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalToolListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List planned analytical tools (24 Core MVP manual; 32 Conditional V1 disabled; 0 AI)",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/analytical-tools/{tool_id}": {
+      "get": {
+        "operationId": "get_analytical_tool_endpoint_api_v1_analytical_tools__tool_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool_id",
+            "required": true,
+            "schema": {
+              "title": "Tool Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalToolRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve analytical tool metadata by ID",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/analytical-tools/{tool_id}/schema": {
+      "get": {
+        "operationId": "get_analytical_tool_schema_endpoint_api_v1_analytical_tools__tool_id__schema_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "tool_id",
+            "required": true,
+            "schema": {
+              "title": "Tool Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalToolSchemaRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve JSON schema for an analytical tool's typed parameters",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
     "/api/v1/approval-requests": {
       "get": {
         "description": "List workspace-owned approval requests strictly isolated to the current tenant.",
@@ -4129,7 +5848,7 @@
         ]
       },
       "post": {
-        "description": "Record an atomic, append-only human decision bound to canonical hash and row_version.",
+        "description": "Record an atomic, append-only human decision; G1 approve queues analytical execution.",
         "operationId": "submit_approval_decision_endpoint_api_v1_approval_requests__request_id__decisions_post",
         "parameters": [
           {
@@ -4190,7 +5909,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Record an immutable Gate G2 human decision with hash and row-version verification",
+        "summary": "Record an immutable Gate G1/G2 human decision with hash and row-version verification",
         "tags": [
           "v1",
           "preprocessing"
@@ -4831,6 +6550,161 @@
         ]
       }
     },
+    "/api/v1/plan-versions/{plan_version_id}": {
+      "get": {
+        "operationId": "get_plan_version_endpoint_api_v1_plan_versions__plan_version_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_version_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanVersionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve an immutable analytical plan version by ID",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/plan-versions/{plan_version_id}/review-requests": {
+      "post": {
+        "operationId": "create_g1_review_request_endpoint_api_v1_plan_versions__plan_version_id__review_requests_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_version_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Version Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewRequestCreatePayload"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApprovalRequestRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit an immutable plan version for mandatory Gate G1 human approval",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/plan-versions/{plan_version_id}/steps": {
+      "get": {
+        "operationId": "list_plan_version_steps_endpoint_api_v1_plan_versions__plan_version_id__steps_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "plan_version_id",
+            "required": true,
+            "schema": {
+              "title": "Plan Version Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanStepListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List validated ordered DAG steps for a plan version",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
     "/api/v1/projects": {
       "get": {
         "description": "List projects owned by the authenticated user using cursor pagination.",
@@ -5028,6 +6902,112 @@
         "tags": [
           "v1",
           "projects"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/analytical-plans": {
+      "get": {
+        "operationId": "list_project_analytical_plans_endpoint_api_v1_projects__project_id__analytical_plans_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalPlanListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List analytical plans owned within a project",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      },
+      "post": {
+        "operationId": "create_analytical_plan_endpoint_api_v1_projects__project_id__analytical_plans_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnalyticalPlanCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalPlanDetailRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a manual analytical plan v1 bound to workflow and immutable dataset version",
+        "tags": [
+          "v1",
+          "analytical"
         ]
       }
     },
@@ -5293,6 +7273,49 @@
         "tags": [
           "v1",
           "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/tool-executions/{execution_id}": {
+      "get": {
+        "operationId": "get_tool_execution_endpoint_api_v1_tool_executions__execution_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "execution_id",
+            "required": true,
+            "schema": {
+              "title": "Execution Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolExecutionRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve a durable analytical tool execution by ID",
+        "tags": [
+          "v1",
+          "analytical"
         ]
       }
     },
@@ -5568,6 +7591,92 @@
         ]
       }
     },
+    "/api/v1/validation-reports/{report_id}": {
+      "get": {
+        "operationId": "get_validation_report_endpoint_api_v1_validation_reports__report_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationReportRead"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve a validation report by ID",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/validation-reports/{report_id}/checks": {
+      "get": {
+        "operationId": "list_validation_checks_endpoint_api_v1_validation_reports__report_id__checks_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationCheckListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List structured validation checks recorded for a validation report",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
     "/api/v1/workflows/{workflow_id}": {
       "get": {
         "description": "Retrieve draft or active workflow metadata strictly within tenant scope.",
@@ -5609,6 +7718,92 @@
         "tags": [
           "v1",
           "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/executions": {
+      "get": {
+        "operationId": "list_workflow_executions_endpoint_api_v1_workflows__workflow_id__executions_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolExecutionListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List durable analytical tool executions for a workflow",
+        "tags": [
+          "v1",
+          "analytical"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/results": {
+      "get": {
+        "operationId": "list_workflow_results_endpoint_api_v1_workflows__workflow_id__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyticalResultListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List immutable analytical results (pending_gate or blocked) for a workflow",
+        "tags": [
+          "v1",
+          "analytical"
         ]
       }
     },
@@ -5705,6 +7900,49 @@
         "tags": [
           "v1",
           "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/validation-reports": {
+      "get": {
+        "operationId": "list_workflow_validation_reports_endpoint_api_v1_workflows__workflow_id__validation_reports_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationReportListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List validation reports for analytical executions in a workflow",
+        "tags": [
+          "v1",
+          "analytical"
         ]
       }
     },

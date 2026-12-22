@@ -50,6 +50,13 @@ def test_identity_models_registered_without_domain_scope_creep() -> None:
         "transformation_executions",
         "idempotency_records",
         "audit_events",
+        "analytical_plans",
+        "plan_versions",
+        "plan_steps",
+        "tool_executions",
+        "analytical_results",
+        "validation_reports",
+        "validation_checks",
     }
 
 

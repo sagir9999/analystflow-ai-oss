@@ -68,6 +68,8 @@ from analystflow.domain.preprocessing import (
 )
 from analystflow.domain.profiling import JobRead, JobStatus, JobType
 from analystflow.infrastructure.database.session import immediate_write_session_scope, session_scope
+from analystflow.repositories.analytical_models import ToolExecutionModel
+from analystflow.repositories.analytical_repository import AnalyticalRepository
 from analystflow.repositories.preprocessing_models import (
     ApprovalDecisionModel,
     ApprovalInvalidationModel,
@@ -1161,104 +1163,354 @@ class GovernedPreprocessingService:
                     "Submitted decision hash or proposal_version does not match pending request."
                 )
 
-            proposal = repo.get_proposal_by_id_and_scope(
-                proposal_id=req.target_id, workspace_id=workspace.id
-            )
-            if proposal is None or proposal.canonical_hash != req.canonical_hash:
-                raise StaleApprovalError("Bound transformation proposal is missing or modified.")
-
             now = _utc_now()
             outcome = payload.decision
-            decision_row = ApprovalDecisionModel(
-                id=str(uuid.uuid4()),
-                approval_request_id=req.id,
-                workspace_id=workspace.id,
-                project_id=req.project_id,
-                actor_user_id=current_user.user_id,
-                decision=outcome.value,
-                comments=payload.comments,
-                canonical_hash=req.canonical_hash,
-                policy_version_id=req.policy_version_id,
-                created_at=now,
-            )
-            repo.add_approval_decision(decision_row)
-
-            wf = (
-                repo.get_workflow_by_id_and_scope(
-                    workflow_id=req.workflow_id, workspace_id=workspace.id
+            gate_target = (req.gate, req.target_type)
+            if gate_target == ("G2", "transformation_proposal"):
+                return self._apply_g2_proposal_decision(
+                    repo=repo,
+                    workspace=workspace,
+                    current_user=current_user,
+                    req=req,
+                    rid=rid,
+                    payload=payload,
+                    idem_key=idem_key,
+                    fingerprint=fingerprint,
+                    outcome=outcome,
+                    now=now,
                 )
-                if req.workflow_id is not None
-                else None
+            if gate_target == ("G1", "plan_version"):
+                return self._apply_g1_plan_decision(
+                    session=session,
+                    repo=repo,
+                    workspace=workspace,
+                    current_user=current_user,
+                    req=req,
+                    rid=rid,
+                    payload=payload,
+                    idem_key=idem_key,
+                    fingerprint=fingerprint,
+                    outcome=outcome,
+                    now=now,
+                )
+            raise WorkflowStateConflictError(
+                f"Unsupported approval gate/target combination: ({req.gate}, {req.target_type})."
             )
 
-            if outcome == ApprovalDecisionOutcome.APPROVE:
-                req.status = ApprovalRequestStatus.APPROVED.value
-                proposal.status = ProposalStatus.APPROVED.value
-                if wf is not None:
-                    wf.status = WorkflowStatus.QUEUED.value
-            elif outcome == ApprovalDecisionOutcome.REJECT:
-                req.status = ApprovalRequestStatus.REJECTED.value
-                proposal.status = ProposalStatus.REJECTED.value
-                if wf is not None:
-                    wf.status = WorkflowStatus.REJECTED.value
-            elif outcome in (
-                ApprovalDecisionOutcome.REVISION_REQUIRED,
-                ApprovalDecisionOutcome.MODIFY_PROPOSAL,
-            ):
-                req.status = (
-                    ApprovalRequestStatus.REVISION_REQUIRED.value
-                    if outcome == ApprovalDecisionOutcome.REVISION_REQUIRED
-                    else ApprovalRequestStatus.SUPERSEDED.value
-                )
-                proposal.status = ProposalStatus.REVISION_REQUIRED.value
-                if wf is not None:
-                    wf.status = WorkflowStatus.REVISION_REQUIRED.value
-            elif outcome == ApprovalDecisionOutcome.CANCEL:
-                req.status = ApprovalRequestStatus.CANCELLED.value
-                if wf is not None:
-                    wf.status = WorkflowStatus.CANCELLED.value
-            # REQUEST_EXPLANATION and DEFER leave request pending and workflow awaiting_approval.
+    def _apply_g2_proposal_decision(
+        self,
+        *,
+        repo: PreprocessingRepository,
+        workspace: WorkspaceModel,
+        current_user: AuthenticatedUser,
+        req: ApprovalRequestModel,
+        rid: str,
+        payload: ApprovalDecisionSubmitRequest,
+        idem_key: str,
+        fingerprint: str,
+        outcome: ApprovalDecisionOutcome,
+        now: datetime,
+    ) -> tuple[int, ApprovalDecisionRead]:
+        proposal = repo.get_proposal_by_id_and_scope(
+            proposal_id=req.target_id, workspace_id=workspace.id
+        )
+        if proposal is None or proposal.canonical_hash != req.canonical_hash:
+            raise StaleApprovalError("Bound transformation proposal is missing or modified.")
 
-            req.row_version += 1
-            req.updated_at = now
-            proposal.row_version += 1
-            proposal.updated_at = now
+        decision_row = ApprovalDecisionModel(
+            id=str(uuid.uuid4()),
+            approval_request_id=req.id,
+            workspace_id=workspace.id,
+            project_id=req.project_id,
+            actor_user_id=current_user.user_id,
+            decision=outcome.value,
+            comments=payload.comments,
+            canonical_hash=req.canonical_hash,
+            policy_version_id=req.policy_version_id,
+            created_at=now,
+        )
+        repo.add_approval_decision(decision_row)
+
+        wf = (
+            repo.get_workflow_by_id_and_scope(
+                workflow_id=req.workflow_id, workspace_id=workspace.id
+            )
+            if req.workflow_id is not None
+            else None
+        )
+
+        if outcome == ApprovalDecisionOutcome.APPROVE:
+            req.status = ApprovalRequestStatus.APPROVED.value
+            proposal.status = ProposalStatus.APPROVED.value
             if wf is not None:
-                wf.row_version += 1
-                wf.updated_at = now
+                wf.status = WorkflowStatus.QUEUED.value
+        elif outcome == ApprovalDecisionOutcome.REJECT:
+            req.status = ApprovalRequestStatus.REJECTED.value
+            proposal.status = ProposalStatus.REJECTED.value
+            if wf is not None:
+                wf.status = WorkflowStatus.REJECTED.value
+        elif outcome in (
+            ApprovalDecisionOutcome.REVISION_REQUIRED,
+            ApprovalDecisionOutcome.MODIFY_PROPOSAL,
+        ):
+            req.status = (
+                ApprovalRequestStatus.REVISION_REQUIRED.value
+                if outcome == ApprovalDecisionOutcome.REVISION_REQUIRED
+                else ApprovalRequestStatus.SUPERSEDED.value
+            )
+            proposal.status = ProposalStatus.REVISION_REQUIRED.value
+            if wf is not None:
+                wf.status = WorkflowStatus.REVISION_REQUIRED.value
+        elif outcome == ApprovalDecisionOutcome.CANCEL:
+            req.status = ApprovalRequestStatus.CANCELLED.value
+            if wf is not None:
+                wf.status = WorkflowStatus.CANCELLED.value
+        # REQUEST_EXPLANATION and DEFER leave request pending and workflow awaiting_approval.
 
-            self._record_audit(
-                repo,
+        req.row_version += 1
+        req.updated_at = now
+        proposal.row_version += 1
+        proposal.updated_at = now
+        if wf is not None:
+            wf.row_version += 1
+            wf.updated_at = now
+
+        self._record_audit(
+            repo,
+            workspace_id=workspace.id,
+            project_id=req.project_id,
+            workflow_id=req.workflow_id,
+            actor_user_id=current_user.user_id,
+            event_type=f"g2_decision_{outcome.value}",
+            entity_type="approval_decision",
+            entity_id=decision_row.id,
+            summary=f"Recorded immutable G2 reviewer decision '{outcome.value}'.",
+            details={
+                "approval_request_id": req.id,
+                "proposal_id": proposal.id,
+                "canonical_hash": req.canonical_hash,
+                "decision": outcome.value,
+            },
+            now=now,
+        )
+        read = _to_decision_read(decision_row)
+        self._store_idempotency(
+            repo,
+            workspace_id=workspace.id,
+            actor_user_id=current_user.user_id,
+            operation="submit_approval_decision",
+            target_id=rid,
+            idempotency_key=idem_key,
+            fingerprint=fingerprint,
+            status_code=201,
+            body=read.model_dump(mode="json"),
+            now=now,
+        )
+        return 201, read
+
+    def _apply_g1_plan_decision(
+        self,
+        *,
+        session: Session,
+        repo: PreprocessingRepository,
+        workspace: WorkspaceModel,
+        current_user: AuthenticatedUser,
+        req: ApprovalRequestModel,
+        rid: str,
+        payload: ApprovalDecisionSubmitRequest,
+        idem_key: str,
+        fingerprint: str,
+        outcome: ApprovalDecisionOutcome,
+        now: datetime,
+    ) -> tuple[int, ApprovalDecisionRead]:
+        an_repo = AnalyticalRepository(session)
+        pv = an_repo.get_plan_version_by_id_and_scope(
+            plan_version_id=req.target_id, workspace_id=workspace.id
+        )
+        if pv is None or pv.canonical_hash != req.canonical_hash:
+            raise StaleApprovalError("Bound analytical plan version is missing or modified.")
+        plan = an_repo.get_plan_by_id_and_scope(
+            plan_id=pv.analytical_plan_id, workspace_id=workspace.id
+        )
+        if plan is None or plan.active_plan_version_id != pv.id:
+            raise StaleApprovalError("Bound analytical plan version is no longer active.")
+
+        decision_row = ApprovalDecisionModel(
+            id=str(uuid.uuid4()),
+            approval_request_id=req.id,
+            workspace_id=workspace.id,
+            project_id=req.project_id,
+            actor_user_id=current_user.user_id,
+            decision=outcome.value,
+            comments=payload.comments,
+            canonical_hash=req.canonical_hash,
+            policy_version_id=req.policy_version_id,
+            created_at=now,
+        )
+        repo.add_approval_decision(decision_row)
+
+        wf = (
+            repo.get_workflow_by_id_and_scope(
+                workflow_id=req.workflow_id, workspace_id=workspace.id
+            )
+            if req.workflow_id is not None
+            else None
+        )
+        enqueued_job_id: str | None = None
+
+        if outcome == ApprovalDecisionOutcome.APPROVE:
+            req.status = ApprovalRequestStatus.APPROVED.value
+            pv.status = "approved"
+            plan.status = "approved"
+            if wf is not None:
+                wf.status = WorkflowStatus.QUEUED.value
+
+            # Option A: atomically enqueue execute_analytical_plan (no silent retries) + step rows.
+            existing_execs = an_repo.list_plan_version_tool_executions(
+                plan_version_id=pv.id, workspace_id=workspace.id
+            )
+            if existing_execs:
+                raise WorkflowStateConflictError(
+                    "Analytical execution has already been queued for this plan version."
+                )
+            job = JobModel(
+                id=str(uuid.uuid4()),
                 workspace_id=workspace.id,
                 project_id=req.project_id,
                 workflow_id=req.workflow_id,
-                actor_user_id=current_user.user_id,
-                event_type=f"g2_decision_{outcome.value}",
-                entity_type="approval_decision",
-                entity_id=decision_row.id,
-                summary=f"Recorded immutable G2 reviewer decision '{outcome.value}'.",
-                details={
-                    "approval_request_id": req.id,
-                    "proposal_id": proposal.id,
-                    "canonical_hash": req.canonical_hash,
-                    "decision": outcome.value,
-                },
-                now=now,
+                dataset_version_id=pv.dataset_version_id,
+                created_by_user_id=current_user.user_id,
+                job_type=JobType.EXECUTE_ANALYTICAL_PLAN.value,
+                status=JobStatus.QUEUED.value,
+                fencing_token=1,
+                attempt_count=0,
+                max_attempts=1,
+                row_version=1,
+                created_at=now,
+                updated_at=now,
             )
-            read = _to_decision_read(decision_row)
-            self._store_idempotency(
-                repo,
-                workspace_id=workspace.id,
-                actor_user_id=current_user.user_id,
-                operation="submit_approval_decision",
-                target_id=rid,
-                idempotency_key=idem_key,
-                fingerprint=fingerprint,
-                status_code=201,
-                body=read.model_dump(mode="json"),
-                now=now,
+            ProfilingRepository(session).add_job(job)
+            enqueued_job_id = job.id
+            for step in an_repo.list_plan_steps(plan_version_id=pv.id, workspace_id=workspace.id):
+                an_repo.add_tool_execution(
+                    ToolExecutionModel(
+                        id=str(uuid.uuid4()),
+                        workspace_id=workspace.id,
+                        project_id=req.project_id,
+                        workflow_id=req.workflow_id,
+                        job_id=job.id,
+                        plan_version_id=pv.id,
+                        plan_step_id=step.id,
+                        dataset_version_id=pv.dataset_version_id,
+                        approval_request_id=req.id,
+                        created_by_user_id=current_user.user_id,
+                        tool_id=step.tool_id,
+                        tool_version=step.tool_version,
+                        parameters_json=step.parameters_json,
+                        status="queued",
+                        fencing_token=1,
+                        created_at=now,
+                    )
+                )
+        elif outcome == ApprovalDecisionOutcome.REJECT:
+            req.status = ApprovalRequestStatus.REJECTED.value
+            pv.status = "rejected"
+            plan.status = "rejected"
+            if wf is not None:
+                wf.status = WorkflowStatus.REJECTED.value
+        elif outcome in (
+            ApprovalDecisionOutcome.REVISION_REQUIRED,
+            ApprovalDecisionOutcome.MODIFY_PROPOSAL,
+        ):
+            req.status = (
+                ApprovalRequestStatus.REVISION_REQUIRED.value
+                if outcome == ApprovalDecisionOutcome.REVISION_REQUIRED
+                else ApprovalRequestStatus.SUPERSEDED.value
             )
-            return 201, read
+            pv.status = "revision_required"
+            plan.status = "revision_required"
+            if wf is not None:
+                wf.status = WorkflowStatus.REVISION_REQUIRED.value
+        elif outcome == ApprovalDecisionOutcome.CANCEL:
+            req.status = ApprovalRequestStatus.CANCELLED.value
+            plan.status = "cancelled"
+            if wf is not None:
+                wf.status = WorkflowStatus.CANCELLED.value
+
+        req.row_version += 1
+        req.updated_at = now
+        pv.row_version += 1
+        pv.updated_at = now
+        plan.row_version += 1
+        plan.updated_at = now
+        if wf is not None:
+            wf.row_version += 1
+            wf.updated_at = now
+
+        self._record_audit(
+            repo,
+            workspace_id=workspace.id,
+            project_id=req.project_id,
+            workflow_id=req.workflow_id,
+            actor_user_id=current_user.user_id,
+            event_type=f"g1_decision_{outcome.value}",
+            entity_type="approval_decision",
+            entity_id=decision_row.id,
+            summary=f"Recorded immutable G1 reviewer decision '{outcome.value}'.",
+            details={
+                "approval_request_id": req.id,
+                "plan_version_id": pv.id,
+                "canonical_hash": req.canonical_hash,
+                "decision": outcome.value,
+                "enqueued_job_id": enqueued_job_id,
+            },
+            now=now,
+        )
+        read = _to_decision_read(decision_row)
+        self._store_idempotency(
+            repo,
+            workspace_id=workspace.id,
+            actor_user_id=current_user.user_id,
+            operation="submit_approval_decision",
+            target_id=rid,
+            idempotency_key=idem_key,
+            fingerprint=fingerprint,
+            status_code=201,
+            body=read.model_dump(mode="json"),
+            now=now,
+        )
+        return 201, read
+
+    def get_queued_analytical_job_for_approval(
+        self, current_user: AuthenticatedUser, *, request_id: str
+    ) -> tuple[str, str] | None:
+        """Return `(job_id, workspace_id)` if a G1 approval has a queued execution job."""
+        rid = _validate_uuid(request_id, "request_id")
+        with session_scope(self._session_factory) as session:
+            workspace = _resolve_active_owned_workspace(
+                session, current_user, Permission.PROJECT_READ
+            )
+            req = PreprocessingRepository(session).get_approval_request_by_id_and_scope(
+                request_id=rid, workspace_id=workspace.id
+            )
+            if (
+                req is None
+                or req.gate != "G1"
+                or req.target_type != "plan_version"
+                or req.status != ApprovalRequestStatus.APPROVED.value
+            ):
+                return None
+            execs = AnalyticalRepository(session).list_plan_version_tool_executions(
+                plan_version_id=req.target_id, workspace_id=workspace.id
+            )
+            if not execs:
+                return None
+            job = ProfilingRepository(session).get_job_by_id_and_workspace(
+                job_id=execs[0].job_id, workspace_id=workspace.id
+            )
+            if job is None or job.status != JobStatus.QUEUED.value:
+                return None
+            return job.id, workspace.id
 
     # ------------------------------------------------------------------
     # Durable execution & immutable V2+ dataset version materialization

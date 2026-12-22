@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from analystflow.core.errors import ServiceUnavailableError
 from analystflow.core.logging import get_logger
 from analystflow.domain.identity import AuthenticatedUser, IdentityRequestContext
+from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
 from analystflow.services.identity_provider import UNTRUSTED_IDENTITY_HEADERS, IdentityProvider
 from analystflow.services.identity_service import resolve_authenticated_user
@@ -85,4 +86,14 @@ def get_preprocessing_service(request: Request) -> GovernedPreprocessingService:
     )
     if service is None:
         raise ServiceUnavailableError("Governed preprocessing service is not initialized.")
+    return service
+
+
+def get_analytical_execution_service(request: Request) -> AnalyticalExecutionService:
+    """Resolve the initialized analytical execution service from FastAPI app state."""
+    service: AnalyticalExecutionService | None = getattr(
+        request.app.state, "analytical_execution_service", None
+    )
+    if service is None:
+        raise ServiceUnavailableError("Analytical execution service is not initialized.")
     return service

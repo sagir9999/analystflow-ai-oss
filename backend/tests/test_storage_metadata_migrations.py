@@ -92,6 +92,13 @@ def test_storage_metadata_migration_0004_upgrade_constraints_and_downgrade(
                 "transformation_executions",
                 "idempotency_records",
                 "audit_events",
+                "analytical_plans",
+                "plan_versions",
+                "plan_steps",
+                "tool_executions",
+                "analytical_results",
+                "validation_reports",
+                "validation_checks",
             }
             mig_ctx = MigrationContext.configure(
                 conn,

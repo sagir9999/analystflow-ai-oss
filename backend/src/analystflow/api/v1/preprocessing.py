@@ -5,10 +5,15 @@ from __future__ import annotations
 from fastapi import APIRouter, BackgroundTasks, Depends, Header, Query, Response, status
 from fastapi.responses import JSONResponse
 
-from analystflow.api.dependencies import get_current_user, get_preprocessing_service
+from analystflow.api.dependencies import (
+    get_analytical_execution_service,
+    get_current_user,
+    get_preprocessing_service,
+)
 from analystflow.domain.identity import AuthenticatedUser
 from analystflow.domain.preprocessing import (
     ApprovalDecisionListResponse,
+    ApprovalDecisionOutcome,
     ApprovalDecisionRead,
     ApprovalDecisionSubmitRequest,
     ApprovalInvalidationListResponse,
@@ -27,6 +32,7 @@ from analystflow.domain.preprocessing import (
     WorkflowRead,
 )
 from analystflow.domain.profiling import JobStatus
+from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 from analystflow.services.preprocessing_service import GovernedPreprocessingService
 
 preprocessing_router = APIRouter(tags=["preprocessing"])
@@ -268,22 +274,36 @@ def list_approval_decisions_endpoint(
     "/approval-requests/{request_id}/decisions",
     response_model=ApprovalDecisionRead,
     status_code=status.HTTP_201_CREATED,
-    summary="Record an immutable Gate G2 human decision with hash and row-version verification",
+    summary="Record an immutable Gate G1/G2 human decision with hash and row-version verification",
 )
 def submit_approval_decision_endpoint(
     request_id: str,
     payload: ApprovalDecisionSubmitRequest,
+    background_tasks: BackgroundTasks,
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     current_user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
     service: GovernedPreprocessingService = Depends(get_preprocessing_service),  # noqa: B008
+    analytical_service: AnalyticalExecutionService = Depends(  # noqa: B008
+        get_analytical_execution_service
+    ),
 ) -> JSONResponse:
-    """Record an atomic, append-only human decision bound to canonical hash and row_version."""
+    """Record an atomic, append-only human decision; G1 approve queues analytical execution."""
     code, result = service.submit_approval_decision(
         current_user,
         request_id=request_id,
         payload=payload,
         idempotency_key=idempotency_key,
     )
+    if payload.decision == ApprovalDecisionOutcome.APPROVE:
+        queued = service.get_queued_analytical_job_for_approval(current_user, request_id=request_id)
+        if queued is not None:
+            queued_job_id, queued_workspace_id = queued
+            background_tasks.add_task(
+                analytical_service.execute_analytical_plan_job,
+                job_id=queued_job_id,
+                workspace_id=queued_workspace_id,
+                actor_user=current_user,
+            )
     return JSONResponse(status_code=code, content=result.model_dump(mode="json"))
 
 

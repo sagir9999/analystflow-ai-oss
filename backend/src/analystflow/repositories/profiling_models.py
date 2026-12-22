@@ -34,7 +34,8 @@ class JobModel(Base):
     __tablename__ = "jobs"
     __table_args__ = (
         CheckConstraint(
-            "job_type IN ('profile_dataset_version', 'execute_transformation')",
+            "job_type IN ('profile_dataset_version', 'execute_transformation', "
+            "'execute_analytical_plan')",
             name="valid_job_type",
         ),
         CheckConstraint(

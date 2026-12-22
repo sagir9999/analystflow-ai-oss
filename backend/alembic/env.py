@@ -13,6 +13,7 @@ from analystflow.infrastructure.database.engine import (
     parse_and_validate_database_url,
 )
 from analystflow.infrastructure.database.runtime import initialize_local_database_runtime
+from analystflow.repositories import analytical_models as _analytical_models  # noqa: F401
 from analystflow.repositories import identity_models as _identity_models  # noqa: F401
 from analystflow.repositories import preprocessing_models as _preprocessing_models  # noqa: F401
 from analystflow.repositories import profiling_models as _profiling_models  # noqa: F401

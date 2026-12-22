@@ -24,6 +24,7 @@ class JobType(StrEnum):
 
     PROFILE_DATASET_VERSION = "profile_dataset_version"
     EXECUTE_TRANSFORMATION = "execute_transformation"
+    EXECUTE_ANALYTICAL_PLAN = "execute_analytical_plan"
 
 
 class QualityStatus(StrEnum):
