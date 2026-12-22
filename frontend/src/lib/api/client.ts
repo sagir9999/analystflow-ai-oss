@@ -50,6 +50,35 @@ import {
   type WorksheetSelectionRequest,
   type WorksheetSelectionResult,
 } from "@/types/dataset";
+import {
+  parseApprovalDecisionListResponse,
+  parseApprovalDecisionRecord,
+  parseApprovalInvalidationListResponse,
+  parseApprovalRequestListResponse,
+  parseApprovalRequestRecord,
+  parseTransformationExecutionAccepted,
+  parseTransformationExecutionRecord,
+  parseTransformationPreview,
+  parseTransformationProposal,
+  parseTransformationProposalListResponse,
+  parseWorkflowListResponse,
+  parseWorkflowRecord,
+  type ApprovalDecisionListResponse,
+  type ApprovalDecisionOutcome,
+  type ApprovalDecisionRecord,
+  type ApprovalInvalidationListResponse,
+  type ApprovalRequestListResponse,
+  type ApprovalRequestRecord,
+  type TransformationExecutionAccepted,
+  type TransformationExecutionRecord,
+  type TransformationPreview,
+  type TransformationProposal,
+  type TransformationProposalListResponse,
+  type TransformationStep,
+  type WorkflowListResponse,
+  type WorkflowRecord,
+  type WorkflowStage,
+} from "@/types/preprocessing";
 
 export type ApiErrorKind = "http" | "network" | "timeout" | "aborted" | "invalid_response";
 
@@ -86,6 +115,7 @@ export interface RequestOptions {
   readonly signal?: AbortSignal;
   readonly timeoutMs?: number;
   readonly allowedErrorStatuses?: readonly number[];
+  readonly idempotencyKey?: string;
 }
 
 const DEFAULT_TIMEOUT_MS = 8000;
@@ -136,6 +166,9 @@ export async function requestJson<T>(
   const headers: Record<string, string> = {
     Accept: "application/json",
   };
+  if (options.idempotencyKey !== undefined) {
+    headers["Idempotency-Key"] = options.idempotencyKey;
+  }
   let serializedBody: string | undefined;
   if (options.body !== undefined) {
     headers["Content-Type"] = "application/json";
@@ -669,6 +702,226 @@ export const analystFlowApi = {
     const res = await requestJson(
       `/api/bff/v1/jobs/${encodeURIComponent(jobId)}/attempts`,
       parseJobAttemptsResponse,
+      { signal },
+    );
+    return res.data;
+  },
+
+  // --- Phase 4.9 Workflows, Preprocessing, Gate G2 Approvals & Execution ---
+  async listProjectWorkflows(
+    projectId: string,
+    options?: { readonly cursor?: string | null; readonly limit?: number; readonly signal?: AbortSignal },
+  ): Promise<WorkflowListResponse> {
+    const params = new URLSearchParams();
+    if (options?.limit) params.set("limit", String(options.limit));
+    if (options?.cursor) params.set("cursor", options.cursor);
+    const qs = params.toString();
+    const base = `/api/bff/v1/projects/${encodeURIComponent(projectId)}/workflows`;
+    const res = await requestJson(qs ? `${base}?${qs}` : base, parseWorkflowListResponse, {
+      signal: options?.signal,
+    });
+    return res.data;
+  },
+
+  async createWorkflow(
+    projectId: string,
+    payload: { readonly stage?: WorkflowStage },
+    idempotencyKey: string,
+  ): Promise<WorkflowRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/projects/${encodeURIComponent(projectId)}/workflows`,
+      parseWorkflowRecord,
+      {
+        method: "POST",
+        body: payload,
+        idempotencyKey,
+        timeoutMs: 15_000,
+      },
+    );
+    return res.data;
+  },
+
+  async getWorkflow(workflowId: string, signal?: AbortSignal): Promise<WorkflowRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/workflows/${encodeURIComponent(workflowId)}`,
+      parseWorkflowRecord,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async listWorkflowTransformations(
+    workflowId: string,
+    signal?: AbortSignal,
+  ): Promise<TransformationProposalListResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/workflows/${encodeURIComponent(workflowId)}/transformations`,
+      parseTransformationProposalListResponse,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async createTransformationProposal(
+    workflowId: string,
+    payload: {
+      readonly dataset_version_id: string;
+      readonly steps: readonly TransformationStep[];
+      readonly supersedes_proposal_id?: string | null;
+      readonly rationale?: string | null;
+    },
+  ): Promise<TransformationProposal> {
+    const res = await requestJson(
+      `/api/bff/v1/workflows/${encodeURIComponent(workflowId)}/transformations`,
+      parseTransformationProposal,
+      {
+        method: "POST",
+        body: payload,
+        timeoutMs: 60_000,
+      },
+    );
+    return res.data;
+  },
+
+  async getTransformationProposal(
+    proposalId: string,
+    signal?: AbortSignal,
+  ): Promise<TransformationProposal> {
+    const res = await requestJson(
+      `/api/bff/v1/transformations/${encodeURIComponent(proposalId)}`,
+      parseTransformationProposal,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async getTransformationPreview(
+    proposalId: string,
+    signal?: AbortSignal,
+  ): Promise<TransformationPreview> {
+    const res = await requestJson(
+      `/api/bff/v1/transformations/${encodeURIComponent(proposalId)}/preview`,
+      parseTransformationPreview,
+      { signal, timeoutMs: 15_000 },
+    );
+    return res.data;
+  },
+
+  async createG2ReviewRequest(
+    proposalId: string,
+    payload: { readonly rationale?: string | null },
+    idempotencyKey: string,
+  ): Promise<ApprovalRequestRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/transformations/${encodeURIComponent(proposalId)}/review-requests`,
+      parseApprovalRequestRecord,
+      {
+        method: "POST",
+        body: payload,
+        idempotencyKey,
+        timeoutMs: 15_000,
+      },
+    );
+    return res.data;
+  },
+
+  async enqueueTransformationExecution(
+    proposalId: string,
+    payload: {
+      readonly expected_canonical_hash: string;
+      readonly expected_proposal_version: number;
+    },
+    idempotencyKey: string,
+  ): Promise<TransformationExecutionAccepted> {
+    const res = await requestJson(
+      `/api/bff/v1/transformations/${encodeURIComponent(proposalId)}/executions`,
+      parseTransformationExecutionAccepted,
+      {
+        method: "POST",
+        body: payload,
+        idempotencyKey,
+        timeoutMs: 60_000,
+      },
+    );
+    return res.data;
+  },
+
+  async getTransformationResult(
+    proposalId: string,
+    signal?: AbortSignal,
+  ): Promise<TransformationExecutionRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/transformations/${encodeURIComponent(proposalId)}/result`,
+      parseTransformationExecutionRecord,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async listApprovalRequests(signal?: AbortSignal): Promise<ApprovalRequestListResponse> {
+    const res = await requestJson(
+      "/api/bff/v1/approval-requests",
+      parseApprovalRequestListResponse,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async getApprovalRequest(
+    requestId: string,
+    signal?: AbortSignal,
+  ): Promise<ApprovalRequestRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/approval-requests/${encodeURIComponent(requestId)}`,
+      parseApprovalRequestRecord,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async listApprovalDecisions(
+    requestId: string,
+    signal?: AbortSignal,
+  ): Promise<ApprovalDecisionListResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/approval-requests/${encodeURIComponent(requestId)}/decisions`,
+      parseApprovalDecisionListResponse,
+      { signal },
+    );
+    return res.data;
+  },
+
+  async submitApprovalDecision(
+    requestId: string,
+    payload: {
+      readonly decision: ApprovalDecisionOutcome;
+      readonly proposal_version: number;
+      readonly canonical_hash: string;
+      readonly expected_row_version: number;
+      readonly comments?: string | null;
+    },
+    idempotencyKey: string,
+  ): Promise<ApprovalDecisionRecord> {
+    const res = await requestJson(
+      `/api/bff/v1/approval-requests/${encodeURIComponent(requestId)}/decisions`,
+      parseApprovalDecisionRecord,
+      {
+        method: "POST",
+        body: payload,
+        idempotencyKey,
+        timeoutMs: 15_000,
+      },
+    );
+    return res.data;
+  },
+
+  async listApprovalInvalidations(
+    requestId: string,
+    signal?: AbortSignal,
+  ): Promise<ApprovalInvalidationListResponse> {
+    const res = await requestJson(
+      `/api/bff/v1/approval-requests/${encodeURIComponent(requestId)}/invalidations`,
+      parseApprovalInvalidationListResponse,
       { signal },
     );
     return res.data;

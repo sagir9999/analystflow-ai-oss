@@ -14,6 +14,7 @@ import type { ProblemDetails } from "@/types/api";
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const VALID_REQUEST_ID_RE = /^[A-Za-z0-9._-]{1,64}$/;
+const VALID_IDEMPOTENCY_KEY_RE = /^[\x21-\x7E]{1,128}$/;
 const VALID_CURSOR_RE = /^[A-Za-z0-9_=+\-/]{1,512}$/;
 const LOOPBACK_HOSTNAMES = new Set(["127.0.0.1", "localhost", "::1", "[::1]"]);
 const DEFAULT_BACKEND_ORIGIN = "http://127.0.0.1:8000";
@@ -290,6 +291,7 @@ export interface ForwardOptions {
   readonly bodyText?: string;
   readonly timeoutMs?: number;
   readonly maxResponseBytes?: number;
+  readonly forwardIdempotencyKey?: boolean;
 }
 
 export async function forwardJsonToBackend({
@@ -299,6 +301,7 @@ export async function forwardJsonToBackend({
   bodyText,
   timeoutMs = UPSTREAM_TIMEOUT_MS,
   maxResponseBytes = MAX_UPSTREAM_RESPONSE_BYTES,
+  forwardIdempotencyKey = false,
 }: ForwardOptions): Promise<NextResponse> {
   const requestId = resolveSafeRequestId(request.headers.get("x-request-id"));
 
@@ -373,6 +376,19 @@ export async function forwardJsonToBackend({
     outboundHeaders["Content-Type"] = "application/json";
     if (forwardedOrigin) {
       outboundHeaders.Origin = forwardedOrigin;
+    }
+    if (forwardIdempotencyKey) {
+      const rawKey = request.headers.get("idempotency-key");
+      const trimmedKey = rawKey?.trim() ?? "";
+      if (!trimmedKey || !VALID_IDEMPOTENCY_KEY_RE.test(trimmedKey)) {
+        return problemJsonResponse(422, {
+          code: "VALIDATION_ERROR",
+          detail: "Header 'Idempotency-Key' is required (1-128 printable ASCII characters).",
+          request_id: requestId,
+          retryable: false,
+        });
+      }
+      outboundHeaders["Idempotency-Key"] = trimmedKey;
     }
   }
 
@@ -523,6 +539,93 @@ export async function readBoundedJsonBody(
   }
 
   return { ok: true, bodyText: JSON.stringify(parsedBody) };
+}
+
+/**
+ * Read bounded raw UTF-8 JSON bytes WITHOUT parsing and reserializing.
+ *
+ * Preserves duplicate object keys, non-finite constants, and raw Unicode sequences
+ * so the backend's RFC 8785 StrictCanonicalJsonMiddleware rejects bypass attempts.
+ */
+export async function readRawBoundedJsonBody(
+  request: NextRequest,
+  requestId: string,
+): Promise<{ ok: true; bodyText: string } | { ok: false; response: NextResponse<ProblemDetails> }> {
+  const rawLength = request.headers.get("content-length");
+  if (rawLength !== null) {
+    const parsed = Number.parseInt(rawLength, 10);
+    if (Number.isFinite(parsed) && parsed > MAX_JSON_BODY_BYTES) {
+      return {
+        ok: false,
+        response: problemJsonResponse(413, {
+          code: "PAYLOAD_TOO_LARGE",
+          detail: "JSON payload exceeds maximum allowed size.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+  }
+
+  let bodyBytes: Uint8Array<ArrayBuffer>;
+  if (request.body) {
+    const streamed = await readBinaryStreamWithByteLimit(request.body, MAX_JSON_BODY_BYTES);
+    if (streamed.exceeded) {
+      return {
+        ok: false,
+        response: problemJsonResponse(413, {
+          code: "PAYLOAD_TOO_LARGE",
+          detail: "JSON payload exceeds maximum allowed size.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+    bodyBytes = streamed.body;
+  } else {
+    const raw = await request.arrayBuffer();
+    if (raw.byteLength > MAX_JSON_BODY_BYTES) {
+      return {
+        ok: false,
+        response: problemJsonResponse(413, {
+          code: "PAYLOAD_TOO_LARGE",
+          detail: "JSON payload exceeds maximum allowed size.",
+          request_id: requestId,
+          retryable: false,
+        }),
+      };
+    }
+    bodyBytes = new Uint8Array(raw);
+  }
+
+  let text: string;
+  try {
+    text = new TextDecoder("utf-8", { fatal: true }).decode(bodyBytes);
+  } catch {
+    return {
+      ok: false,
+      response: problemJsonResponse(422, {
+        code: "VALIDATION_ERROR",
+        detail: "Request body is not valid strict UTF-8 JSON.",
+        request_id: requestId,
+        retryable: false,
+      }),
+    };
+  }
+
+  if (!text.trim()) {
+    return {
+      ok: false,
+      response: problemJsonResponse(400, {
+        code: "INVALID_JSON",
+        detail: "Request body must not be empty.",
+        request_id: requestId,
+        retryable: false,
+      }),
+    };
+  }
+
+  return { ok: true, bodyText: text };
 }
 
 function validateBffOriginAndCsrf(

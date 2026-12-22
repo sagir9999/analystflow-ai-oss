@@ -58,7 +58,7 @@ export type LogicalColumnType =
   | "empty";
 export type QualityStatus = "good" | "warnings" | "issues_detected";
 export type JobStatus = "queued" | "running" | "succeeded" | "failed" | "cancelled";
-export type JobType = "profile_dataset_version";
+export type JobType = "profile_dataset_version" | "execute_transformation";
 export type QualitySeverity = "info" | "warning" | "high";
 export type PiiDetectionBasis = "none" | "column_name" | "value_pattern" | "both";
 
@@ -700,7 +700,7 @@ export function parseDatasetQualityReport(raw: unknown): DatasetQualityReport {
 export function parseJobRecord(raw: unknown): JobRecord {
   if (!isPlainObject(raw)) throw new Error("Invalid job response object.");
   const jobType = reqStr(raw, "job_type");
-  if (jobType !== "profile_dataset_version") {
+  if (jobType !== "profile_dataset_version" && jobType !== "execute_transformation") {
     throw new Error(`Unsupported job_type '${jobType}'.`);
   }
   return {
@@ -709,7 +709,7 @@ export function parseJobRecord(raw: unknown): JobRecord {
     project_id: reqStr(raw, "project_id"),
     workflow_id: optStr(raw, "workflow_id"),
     dataset_version_id: optStr(raw, "dataset_version_id"),
-    job_type: "profile_dataset_version",
+    job_type: jobType,
     status: reqEnum<JobStatus>(raw, "status", JOB_STATUSES),
     fencing_token: reqNum(raw, "fencing_token"),
     attempt_count: reqNum(raw, "attempt_count"),

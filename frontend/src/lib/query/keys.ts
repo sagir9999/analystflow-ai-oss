@@ -70,4 +70,38 @@ export const queryKeys = {
     attempts: (userId: string | null, workspaceId: string | null, jobId: string) =>
       ["jobs", "attempts", { userId, workspaceId, jobId }] as const,
   },
+  workflows: {
+    all: ["workflows"] as const,
+    list: (
+      userId: string | null,
+      workspaceId: string | null,
+      projectId: string,
+      cursor: string | null,
+      limit: number,
+    ) => ["workflows", "list", { userId, workspaceId, projectId, cursor, limit }] as const,
+    detail: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "detail", { userId, workspaceId, workflowId }] as const,
+    transformations: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "transformations", { userId, workspaceId, workflowId }] as const,
+  },
+  transformations: {
+    all: ["transformations"] as const,
+    detail: (userId: string | null, workspaceId: string | null, proposalId: string) =>
+      ["transformations", "detail", { userId, workspaceId, proposalId }] as const,
+    preview: (userId: string | null, workspaceId: string | null, proposalId: string) =>
+      ["transformations", "preview", { userId, workspaceId, proposalId }] as const,
+    result: (userId: string | null, workspaceId: string | null, proposalId: string) =>
+      ["transformations", "result", { userId, workspaceId, proposalId }] as const,
+  },
+  approvalRequests: {
+    all: ["approval-requests"] as const,
+    list: (userId: string | null, workspaceId: string | null) =>
+      ["approval-requests", "list", { userId, workspaceId }] as const,
+    detail: (userId: string | null, workspaceId: string | null, requestId: string) =>
+      ["approval-requests", "detail", { userId, workspaceId, requestId }] as const,
+    decisions: (userId: string | null, workspaceId: string | null, requestId: string) =>
+      ["approval-requests", "decisions", { userId, workspaceId, requestId }] as const,
+    invalidations: (userId: string | null, workspaceId: string | null, requestId: string) =>
+      ["approval-requests", "invalidations", { userId, workspaceId, requestId }] as const,
+  },
 } as const;

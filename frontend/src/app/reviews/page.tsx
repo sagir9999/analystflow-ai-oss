@@ -1,7 +1,7 @@
 import { ShieldCheck } from "lucide-react";
+import { LiveReviewCenter } from "@/components/preprocessing/live-review-center";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { PageHeader } from "@/components/ui/page-header";
-import { UnavailableState } from "@/components/ui/state-views";
 import { StatusLabel } from "@/components/ui/status-label";
 
 const GOVERNANCE_GATES = [
@@ -34,42 +34,52 @@ export default function ReviewCenterPage() {
         breadcrumbs={[{ label: "Overview", href: "/overview" }, { label: "Review Center" }]}
         title="Review Center"
         description="Human-in-the-loop approval workspace enforcing backend-authoritative Gate G1–G4 checks."
-        status={<StatusLabel tone="warning" label="Not connected yet" />}
+        status={<StatusLabel tone="info" label="Gate G2 Connected" />}
       />
 
-      <UnavailableState
-        badgeLabel="Governance Backend Pending"
-        title="Approval queue and decision endpoints are not implemented yet"
-        description="No pending approval counts, historical decisions, or interactive approve/reject controls are shown prior to Phase 5 governance APIs and idempotency/session-revocation enforcement."
-      />
+      <section aria-labelledby="g2-queue-heading" className="space-y-3">
+        <h2
+          id="g2-queue-heading"
+          className="text-lg font-semibold text-[var(--color-text-primary)]"
+        >
+          Gate G2 Approval Queue
+        </h2>
+        <LiveReviewCenter />
+      </section>
 
       <section aria-labelledby="gates-overview-heading" className="space-y-4">
         <h2
           id="gates-overview-heading"
           className="text-lg font-semibold text-[var(--color-text-primary)]"
         >
-          Planned Mandatory Governance Gates
+          Mandatory Governance Gates Status
         </h2>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {GOVERNANCE_GATES.map((item) => (
-            <Card key={item.gate}>
-              <CardHeader className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
-                  <ShieldCheck
-                    aria-hidden="true"
-                    className="h-4 w-4 text-[var(--color-accent-primary)]"
+          {GOVERNANCE_GATES.map((item) => {
+            const isG2 = item.gate === "Gate G2";
+            return (
+              <Card key={item.gate}>
+                <CardHeader className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <ShieldCheck
+                      aria-hidden="true"
+                      className="h-4 w-4 text-[var(--color-accent-primary)]"
+                    />
+                    <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
+                      {item.gate}: {item.title}
+                    </h3>
+                  </div>
+                  <StatusLabel
+                    tone={isG2 ? "success" : "neutral"}
+                    label={isG2 ? "Active (Phase 4.9)" : "Backend Pending"}
                   />
-                  <h3 className="text-sm font-semibold text-[var(--color-text-primary)]">
-                    {item.gate}: {item.title}
-                  </h3>
-                </div>
-                <StatusLabel tone="neutral" label="Backend Pending" />
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm text-[var(--color-text-secondary)]">{item.scope}</p>
-              </CardContent>
-            </Card>
-          ))}
+                </CardHeader>
+                <CardContent>
+                  <p className="text-sm text-[var(--color-text-secondary)]">{item.scope}</p>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       </section>
     </div>

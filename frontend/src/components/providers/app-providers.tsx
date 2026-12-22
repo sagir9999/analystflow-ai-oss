@@ -99,10 +99,16 @@ function SessionWorkspaceSynchronizer({ children }: { readonly children: ReactNo
         void queryClient.cancelQueries({ queryKey: queryKeys.datasets.all });
         void queryClient.cancelQueries({ queryKey: queryKeys.datasetVersions.all });
         void queryClient.cancelQueries({ queryKey: queryKeys.jobs.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.workflows.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.transformations.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.approvalRequests.all });
         queryClient.removeQueries({ queryKey: queryKeys.projects.all });
         queryClient.removeQueries({ queryKey: queryKeys.datasets.all });
         queryClient.removeQueries({ queryKey: queryKeys.datasetVersions.all });
         queryClient.removeQueries({ queryKey: queryKeys.jobs.all });
+        queryClient.removeQueries({ queryKey: queryKeys.workflows.all });
+        queryClient.removeQueries({ queryKey: queryKeys.transformations.all });
+        queryClient.removeQueries({ queryKey: queryKeys.approvalRequests.all });
         if (userId === null) {
           void queryClient.cancelQueries({ queryKey: queryKeys.workspaces.all });
           queryClient.removeQueries({ queryKey: queryKeys.workspaces.all });
@@ -124,6 +130,9 @@ function SessionWorkspaceSynchronizer({ children }: { readonly children: ReactNo
       queryClient.invalidateQueries({ queryKey: queryKeys.identity.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.workspaces.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.projects.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.workflows.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.transformations.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.approvalRequests.all }),
     ]);
   }, [queryClient]);
 

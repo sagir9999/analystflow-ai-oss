@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { DatasetWorkspace } from "@/components/datasets/dataset-workspace";
+import { PreprocessingWorkspace } from "@/components/preprocessing/preprocessing-workspace";
 import { ProjectEditForm } from "@/components/projects/project-edit-form";
 import { useSessionWorkspace } from "@/components/providers/app-providers";
 import { buttonClasses } from "@/components/ui/button";
@@ -159,6 +160,12 @@ export function ProjectDetailShell({
         <div className="space-y-6">
           {activeSection === "dataset" ? (
             <DatasetWorkspace
+              projectId={project.id}
+              userId={userId}
+              workspaceId={workspaceId}
+            />
+          ) : activeSection === "workflow" ? (
+            <PreprocessingWorkspace
               projectId={project.id}
               userId={userId}
               workspaceId={workspaceId}
