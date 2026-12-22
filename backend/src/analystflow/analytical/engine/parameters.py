@@ -1,0 +1,152 @@
+"""Strictly typed Pydantic input schemas for all 24 Core MVP analytical tools."""
+
+from __future__ import annotations
+
+import math
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+_COL_MIN = 1
+_COL_MAX = 128
+
+
+class ColumnParam(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+
+
+class DescriptiveSummaryParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+
+
+class DescriptiveVarianceParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    ddof: Literal[0, 1] = 1
+
+
+class DescriptiveQuantilesParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    quantiles: tuple[float, ...] = Field(default=(0.0, 0.25, 0.5, 0.75, 1.0), min_length=1)
+    interpolation: Literal["linear", "lower", "higher", "midpoint", "nearest"] = "linear"
+
+    @model_validator(mode="after")
+    def _validate_quantiles(self) -> DescriptiveQuantilesParams:
+        if len(self.quantiles) > 25:
+            raise ValueError("At most 25 quantiles may be requested.")
+        for q in self.quantiles:
+            if not math.isfinite(q) or q < 0.0 or q > 1.0:
+                raise ValueError("Each quantile must be a finite number within [0.0, 1.0].")
+        return self
+
+
+class DescriptiveFrequencyParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    top_n: int = Field(default=20, ge=1, le=100)
+    include_null: bool = True
+
+
+class GroupedSummaryParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    group_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    max_groups: int = Field(default=50, ge=1, le=200)
+
+
+class EdaUnivariateParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    bins: int = Field(default=10, ge=2, le=50)
+    top_n: int = Field(default=20, ge=1, le=100)
+
+
+class PairedColumnsParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    x_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    y_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+
+
+class CrossTabulationParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    row_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    column_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    max_categories: int = Field(default=25, ge=2, le=50)
+
+
+class CorrelationMatrixParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    columns: tuple[str, ...] = Field(min_length=2, max_length=30)
+    method: Literal["pearson", "spearman"] = "pearson"
+
+    @model_validator(mode="after")
+    def _validate_unique_columns(self) -> CorrelationMatrixParams:
+        if len(set(self.columns)) != len(self.columns):
+            raise ValueError("Correlation matrix columns must be unique.")
+        return self
+
+
+class DistributionComparisonParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    group_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    max_groups: int = Field(default=25, ge=2, le=100)
+
+
+class BusinessGroupedKpisParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    group_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    max_groups: int = Field(default=50, ge=1, le=200)
+
+
+class BusinessGrowthRateParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    period_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    max_periods: int = Field(default=100, ge=2, le=500)
+
+
+class BusinessTrendParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    period_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    base_period: str | None = Field(default=None, max_length=128)
+    max_periods: int = Field(default=100, ge=2, le=500)
+
+
+class BusinessProfitabilityParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    revenue_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    cost_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+
+
+TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
+    "descriptive:summary": DescriptiveSummaryParams,
+    "descriptive:mean": ColumnParam,
+    "descriptive:median": ColumnParam,
+    "descriptive:mode": ColumnParam,
+    "descriptive:variance": DescriptiveVarianceParams,
+    "descriptive:stddev": DescriptiveVarianceParams,
+    "descriptive:range": ColumnParam,
+    "descriptive:quantiles": DescriptiveQuantilesParams,
+    "descriptive:frequency": DescriptiveFrequencyParams,
+    "descriptive:skewness": ColumnParam,
+    "descriptive:kurtosis": ColumnParam,
+    "descriptive:grouped_summary": GroupedSummaryParams,
+    "eda:univariate": EdaUnivariateParams,
+    "eda:bivariate": PairedColumnsParams,
+    "eda:cross_tabulation": CrossTabulationParams,
+    "eda:grouped_comparison": GroupedSummaryParams,
+    "eda:correlation_matrix": CorrelationMatrixParams,
+    "eda:distribution_comparison": DistributionComparisonParams,
+    "correlation:pearson": PairedColumnsParams,
+    "correlation:spearman": PairedColumnsParams,
+    "business:grouped_kpis": BusinessGroupedKpisParams,
+    "business:growth_rate": BusinessGrowthRateParams,
+    "business:trend_analysis": BusinessTrendParams,
+    "business:profitability": BusinessProfitabilityParams,
+}
