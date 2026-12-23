@@ -46,11 +46,19 @@ test.describe("AnalystFlow AI Phase 4.9 Preprocessing & Gate G2 E2E", () => {
 
     // Submit G2 review request, approve, and execute
     await page.getByRole("button", { name: /Submit for Gate G2 Review/i }).click();
-    await expect(page.getByRole("heading", { name: /Gate G2 Approval Request/i })).toBeVisible({
-      timeout: 15_000,
-    });
-    await page.getByRole("button", { name: "Record G2 Decision" }).click();
-    await expect(page.getByText("approved", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    const g2Card = page.locator(`[data-project-id="${projectId}"][data-gate="G2"][data-status="pending"]`);
+    await expect(g2Card).toBeVisible({ timeout: 15_000 });
+    const g2ApprovePromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        /\/api\/bff\/v1\/approval-requests\/[^/]+\/decisions$/.test(new URL(res.url()).pathname),
+    );
+    await g2Card.getByRole("button", { name: "Record G2 Decision" }).click();
+    const g2ApproveResp = await g2ApprovePromise;
+    expect(g2ApproveResp.status()).toBe(201);
+    await expect(
+      page.locator(`[data-project-id="${projectId}"][data-gate="G2"][data-status="approved"]`),
+    ).toBeVisible({ timeout: 15_000 });
 
     await page.getByRole("button", { name: "Execute Transformation" }).click();
     await expect(page.getByText("succeeded", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
@@ -127,12 +135,22 @@ test.describe("AnalystFlow AI Phase 4.9 Preprocessing & Gate G2 E2E", () => {
     await page.getByRole("button", { name: /Preview Recipe \(No Mutation\)/i }).click();
     await expect(page.getByText("R3 · G2 Required")).toBeVisible({ timeout: 15_000 });
     await page.getByRole("button", { name: /Submit for Gate G2 Review/i }).click();
-    await expect(page.getByRole("heading", { name: /Gate G2 Approval Request/i })).toBeVisible({
-      timeout: 15_000,
-    });
-    await page.getByLabel("Decision Outcome").selectOption("reject");
-    await page.getByRole("button", { name: "Record G2 Decision" }).click();
-    await expect(page.getByText("rejected", { exact: true }).first()).toBeVisible({ timeout: 15_000 });
+    const g2RejectCard = page.locator(
+      `[data-project-id="${projectId}"][data-gate="G2"][data-status="pending"]`,
+    );
+    await expect(g2RejectCard).toBeVisible({ timeout: 15_000 });
+    await g2RejectCard.getByLabel("Decision Outcome").selectOption("reject");
+    const g2RejectPromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        /\/api\/bff\/v1\/approval-requests\/[^/]+\/decisions$/.test(new URL(res.url()).pathname),
+    );
+    await g2RejectCard.getByRole("button", { name: "Record G2 Decision" }).click();
+    const g2RejectResp = await g2RejectPromise;
+    expect(g2RejectResp.status()).toBe(201);
+    await expect(
+      page.locator(`[data-project-id="${projectId}"][data-gate="G2"][data-status="rejected"]`),
+    ).toBeVisible({ timeout: 15_000 });
     await page.getByRole("button", { name: "Execute Transformation" }).click();
     await expect(page.getByText("WORKFLOW_STATE_CONFLICT")).toBeVisible({ timeout: 10_000 });
   });

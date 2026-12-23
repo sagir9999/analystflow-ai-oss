@@ -4,7 +4,7 @@
 > **Date:** `2026-12-23`
 > **Base Commit:** `22857652f796e2a157edd9b867bf8bc358bc0066` (`main`, clean, local/remote parity)
 > **Hosted CI #11 (Owner-Reported):** Date `2026-12-23`, Commit `2285765`, Branch `main`, Status `Success`, Jobs `4/4 passed`, Duration `4m 16s` (raw Linux stdout logs not directly inspected locally)
-> **Status:** Phase 4.15 commit `c78587c` hit a frontend sync race in hosted `CI #12` (`E2E-ANA-03`, `19/20` E2E). Remediated locally (`2026-12-23`), verified across `18/18` Vitest (`82/82`) and `3/3` consecutive full E2E runs (`60/60`), and finalized for commit/push (awaiting re-run hosted CI).
+> **Status:** `CI #12` (`c78587c`) remediated in `e1207db`. Hosted `CI #13` (`e1207db`) hit an E2E selector/synchronization defect on `/reviews` (`E2E-ANA-03`, `19/20` E2E). Remediated locally (`2026-12-23`), verified across `19/19` Vitest (`83/83`) and `3/3` consecutive full E2E runs (`60/60`). Awaiting Product Owner review checkpoint (not yet staged/committed/pushed).
 
 ## 1. Authorized Scope & Architecture Decision
 
@@ -107,7 +107,35 @@ All resource-intensive suites were executed sequentially:
   - **Run 2:** `20/20` passed (`1.3m`)
   - **Run 3:** `20/20` passed (`58.4s`)
 
-## 8. Known Limitations & Later-Phase Assignments
+## 8. Hosted CI #13 Targeted Remediation (`2026-12-23`)
+
+### Confirmed Hosted CI #13 Evidence (Commit `e1207db`)
+- **Date:** `2026-12-23` · **Commit:** `e1207db` · **Duration:** `5m 14s` · **Jobs:** `3/4` passed
+- **Passing:** Backend `211 passed` (`90%` rounded coverage), regression `117 passed`, Vitest `82/82`
+- **Failed:** `frontend/tests/e2e/analytical-workflow.e2e.spec.ts` — **`E2E-ANA-03` line `209`** (earlier immutable revision V2 failure resolved; V1 `superseded (non-executable)`, V2 `pending_review` `row_version 4`, workflow `awaiting_approval`, `0` tool executions, `0` analytical results)
+
+### Confirmed Root Cause (E2E Selector & Synchronization Defect — No Backend Bug)
+- In `E2E-ANA-03`, lines `201–205` used globally scoped `.first()` selectors on `/reviews` (`getByRole("checkbox").first()`, `getByRole("button", { name: /record g1 decision/i }).first()`, and `getByText("approved").first()`).
+- Because `E2E-ANA-01` already created an `approved` G1 request in the shared disposable E2E database, `getByText("approved").first()` matched immediately **before** V2's decision `POST` completed, causing Playwright to navigate back to `/projects/{id}/analysis` prematurely and abort/race the approval submission.
+- Audit across all G1/G2 E2E specs found the same pattern in `E2E-ANA-01`, `E2E-ANA-02`, `E2E-PRE-01/02`, and `E2E-LIF-02`.
+
+### Exact Remediation (Zero Backend / Migration / Governance Changes)
+- **`frontend/src/components/preprocessing/g2-approval-panel.tsx`:** Added stable, accessible card identity attributes (`aria-label`, `data-approval-request-id`, `data-project-id`, `data-target-id`, `data-gate`, `data-status`) on `<Card>`.
+- **`frontend/tests/e2e/analytical-workflow.e2e.spec.ts` (`E2E-ANA-01/02/03`):** Captures exact `approval_request_id` and `target_id` (`plan_version_id`) from `POST /review-requests`, scopes all interactions strictly to that card, registers `waitForResponse` before clicking approval/rejection, asserts `201` + matching `approval_request_id`/`decision`, and verifies authoritative persisted approval (`GET /approval-requests/{id}`) plus execution enqueue (`v1Count: 0, v2Count: 1`) **before** navigating back to Analysis.
+- **`frontend/tests/e2e/preprocessing-workflow.e2e.spec.ts` & `frontend/tests/e2e/dataset-lifecycle.e2e.spec.ts`:** Scoped `E2E-PRE-01/02` and `E2E-LIF-02` approval assertions to the project's exact `G2` card (`data-project-id`, `data-gate`, `data-status`) and awaited decision POST completion.
+- **`frontend/tests/review-center-scoping.test.tsx` (new, `1` deterministic test):** Renders an unrelated already-approved G1 request, a superseded V1 request, and the intended pending V2 request (with a delayed decision POST); verifies only V2 accepts approval, V2 stays `pending` while in flight despite the unrelated `approved` card, V1 stays `superseded`, and the POST targets only V2's ID/hash/row_version.
+
+### Local Remediation Validation
+- Frontend: `typecheck`, `lint`, `npm audit` (`0` vulnerabilities), `next build`, Vitest (**`19/19` files, `83/83` tests**).
+- Targeted Playwright: `E2E-ANA-03` (**`1/1`, `5.7s`**), `analytical-workflow.e2e.spec.ts` (**`3/3`, `12.1s`**).
+- Full Playwright E2E (`1` worker, disposable DB at `0008`, `3` consecutive runs):
+  - **Run 1:** `20/20` passed (`53.4s`)
+  - **Run 2:** `20/20` passed (`50.1s`)
+  - **Run 3:** `20/20` passed (`47.0s`)
+- Backend: No backend code changed since `e1207db` (verified passing in CI #13 and local `211 passed, 1 skipped, 89.83% cov, 117 regression passed, 0 SQLite ResourceWarnings`); static checks, OpenAPI parity, and secret scan re-verified locally.
+- Note: No separate Linux environment is installed locally (Docker/WSL not introduced per resource constraints).
+
+## 9. Known Limitations & Later-Phase Assignments
 
 Unchanged approved later-phase scope remains honestly deferred (not misclassified as complete):
 - **Retention/purge policy for projects with historical operational records (`NFR-PRV-003`):** Projects that contain historical `jobs`, `dataset_profiles`, `workflows`, `transformation_*`, `approval_*`, `analytical_plans`, `tool_executions`, `analytical_results`, or `validation_reports` intentionally fail closed (`409 PROJECT_REFERENCED`); no force-delete or cascading purge is implemented. Scheduled retention/deletion schedules remain required prior to hosted pilot/launch.

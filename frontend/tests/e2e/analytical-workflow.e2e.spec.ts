@@ -39,21 +39,62 @@ test.describe("AnalystFlow AI Phase 4.12 Analytical Workspace & Gate G1 E2E", ()
       timeout: 10_000,
     });
 
-    // 4. Submit Gate G1 review request
+    // 4. Submit Gate G1 review request (capture exact request & target identity)
+    const g1CreatePromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        /\/api\/bff\/v1\/plan-versions\/[^/]+\/review-requests$/.test(new URL(res.url()).pathname),
+    );
     await page.getByRole("button", { name: /submit for gate g1 review/i }).click();
+    const g1CreateResp = await g1CreatePromise;
+    expect(g1CreateResp.status()).toBe(201);
+    const g1Req = (await g1CreateResp.json()) as {
+      id: string;
+      project_id: string;
+      target_id: string;
+      workflow_id: string;
+    };
+    expect(g1Req.project_id).toBe(projectId);
     await expect(page.getByText(/Submitted Gate G1 review request/i)).toBeVisible({
       timeout: 10_000,
     });
 
-    // 5. Open Review Center, verify G1 explicit confirmation gate, approve
+    // 5. Open Review Center, scope strictly to this G1 request card, verify confirmation, approve
     await page.goto("/reviews");
-    await expect(page.getByText(/Gate G1 Approval Request/i)).toBeVisible({ timeout: 10_000 });
-    const recordBtn = page.getByRole("button", { name: /record g1 decision/i });
+    const reqCard = page.locator(
+      `[data-approval-request-id="${g1Req.id}"][data-project-id="${projectId}"][data-target-id="${g1Req.target_id}"][data-gate="G1"]`,
+    );
+    await expect(reqCard).toBeVisible({ timeout: 10_000 });
+    const recordBtn = reqCard.getByRole("button", { name: /record g1 decision/i });
     await expect(recordBtn).toBeDisabled();
-    await page.getByRole("checkbox").click();
+    await reqCard.getByRole("checkbox").click();
     await expect(recordBtn).toBeEnabled();
+    const decisionPromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        new URL(res.url()).pathname === `/api/bff/v1/approval-requests/${g1Req.id}/decisions`,
+    );
     await recordBtn.click();
-    await expect(page.getByText("approved").first()).toBeVisible({ timeout: 10_000 });
+    const decisionResp = await decisionPromise;
+    expect(decisionResp.status()).toBe(201);
+    const decisionBody = (await decisionResp.json()) as {
+      approval_request_id: string;
+      decision: string;
+    };
+    expect(decisionBody.approval_request_id).toBe(g1Req.id);
+    expect(decisionBody.decision).toBe("approve");
+    await expect(reqCard).toHaveAttribute("data-status", "approved", { timeout: 10_000 });
+    await expect
+      .poll(
+        async () => {
+          const authReq = (await (
+            await page.request.get(`/api/bff/v1/approval-requests/${g1Req.id}`)
+          ).json()) as { status: string };
+          return authReq.status;
+        },
+        { timeout: 10_000 },
+      )
+      .toBe("approved");
 
     // 6. Return to Analysis tab, verify succeeded execution, numerical results, warning & download
     await page.goto(`/projects/${projectId}/analysis`);
@@ -117,15 +158,44 @@ test.describe("AnalystFlow AI Phase 4.12 Analytical Workspace & Gate G1 E2E", ()
     await expect(page.getByText(/Created analytical plan 'Rejected Plan'/i)).toBeVisible({
       timeout: 10_000,
     });
+    const g1CreatePromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        /\/api\/bff\/v1\/plan-versions\/[^/]+\/review-requests$/.test(new URL(res.url()).pathname),
+    );
     await page.getByRole("button", { name: /submit for gate g1 review/i }).click();
+    const g1CreateResp = await g1CreatePromise;
+    expect(g1CreateResp.status()).toBe(201);
+    const g1Req = (await g1CreateResp.json()) as {
+      id: string;
+      project_id: string;
+      target_id: string;
+    };
     await expect(page.getByText(/Submitted Gate G1 review request/i)).toBeVisible({
       timeout: 10_000,
     });
 
     await page.goto("/reviews");
-    await page.getByLabel(/decision outcome/i).first().selectOption("reject");
-    await page.getByRole("button", { name: /record g1 decision/i }).first().click();
-    await expect(page.getByText("rejected").first()).toBeVisible({ timeout: 10_000 });
+    const reqCard = page.locator(
+      `[data-approval-request-id="${g1Req.id}"][data-project-id="${projectId}"][data-target-id="${g1Req.target_id}"][data-gate="G1"]`,
+    );
+    await expect(reqCard).toBeVisible({ timeout: 10_000 });
+    await reqCard.getByLabel(/decision outcome/i).selectOption("reject");
+    const rejectPromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        new URL(res.url()).pathname === `/api/bff/v1/approval-requests/${g1Req.id}/decisions`,
+    );
+    await reqCard.getByRole("button", { name: /record g1 decision/i }).click();
+    const rejectResp = await rejectPromise;
+    expect(rejectResp.status()).toBe(201);
+    const rejectBody = (await rejectResp.json()) as {
+      approval_request_id: string;
+      decision: string;
+    };
+    expect(rejectBody.approval_request_id).toBe(g1Req.id);
+    expect(rejectBody.decision).toBe("reject");
+    await expect(reqCard).toHaveAttribute("data-status", "rejected", { timeout: 10_000 });
 
     await page.goto(`/projects/${projectId}/analysis`);
     await expect(page.getByText(/No tool executions queued/i)).toBeVisible({ timeout: 10_000 });
@@ -172,8 +242,22 @@ test.describe("AnalystFlow AI Phase 4.12 Analytical Workspace & Gate G1 E2E", ()
       timeout: 10_000,
     });
 
-    // Submit v1 for Gate G1
+    // Submit v1 for Gate G1 (capture exact v1 request & target identity)
+    const v1G1Promise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        /\/api\/bff\/v1\/plan-versions\/[^/]+\/review-requests$/.test(new URL(res.url()).pathname),
+    );
     await page.getByRole("button", { name: /submit for gate g1 review/i }).click();
+    const v1G1Resp = await v1G1Promise;
+    expect(v1G1Resp.status()).toBe(201);
+    const v1G1 = (await v1G1Resp.json()) as {
+      id: string;
+      project_id: string;
+      target_id: string;
+      workflow_id: string;
+    };
+    expect(v1G1.project_id).toBe(projectId);
     await expect(page.getByText(/Submitted Gate G1 review request/i)).toBeVisible({
       timeout: 10_000,
     });
@@ -192,17 +276,84 @@ test.describe("AnalystFlow AI Phase 4.12 Analytical Workspace & Gate G1 E2E", ()
     await expect(page.getByText(/Immutable Plan Revision History \(2\)/i)).toBeVisible();
     await expect(page.getByText(/superseded \(non-executable\)/i)).toBeVisible();
 
-    // Submit v2 for G1 and approve in Review Center
+    // Submit v2 for G1 (capture exact v2 request & target identity)
+    const v2G1Promise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        /\/api\/bff\/v1\/plan-versions\/[^/]+\/review-requests$/.test(new URL(res.url()).pathname),
+    );
     await page.getByRole("button", { name: /submit for gate g1 review/i }).click();
+    const v2G1Resp = await v2G1Promise;
+    expect(v2G1Resp.status()).toBe(201);
+    const v2G1 = (await v2G1Resp.json()) as {
+      id: string;
+      project_id: string;
+      target_id: string;
+      workflow_id: string;
+    };
+    expect(v2G1.project_id).toBe(projectId);
+    expect(v2G1.workflow_id).toBe(v1G1.workflow_id);
+    expect(v2G1.id).not.toBe(v1G1.id);
+    expect(v2G1.target_id).not.toBe(v1G1.target_id);
     await expect(page.getByText(/Submitted Gate G1 review request/i)).toBeVisible({
       timeout: 10_000,
     });
 
+    // Open Review Center, verify v1 is superseded/non-executable, and approve ONLY v2
     await page.goto("/reviews");
-    await expect(page.getByText(/superseded/i).first()).toBeVisible({ timeout: 10_000 });
-    await page.getByRole("checkbox").first().click();
-    await page.getByRole("button", { name: /record g1 decision/i }).first().click();
-    await expect(page.getByText("approved").first()).toBeVisible({ timeout: 10_000 });
+    const v1Card = page.locator(
+      `[data-approval-request-id="${v1G1.id}"][data-project-id="${projectId}"][data-target-id="${v1G1.target_id}"][data-gate="G1"]`,
+    );
+    const v2Card = page.locator(
+      `[data-approval-request-id="${v2G1.id}"][data-project-id="${projectId}"][data-target-id="${v2G1.target_id}"][data-gate="G1"]`,
+    );
+    await expect(v1Card).toHaveAttribute("data-status", "superseded", { timeout: 10_000 });
+    await expect(v1Card.getByRole("button", { name: /record g1 decision/i })).toHaveCount(0);
+    await expect(v2Card).toHaveAttribute("data-status", "pending", { timeout: 10_000 });
+
+    const v2RecordBtn = v2Card.getByRole("button", { name: /record g1 decision/i });
+    await expect(v2RecordBtn).toBeDisabled();
+    await v2Card.getByRole("checkbox").click();
+    await expect(v2RecordBtn).toBeEnabled();
+
+    const v2ApprovePromise = page.waitForResponse(
+      (res) =>
+        res.request().method() === "POST" &&
+        new URL(res.url()).pathname === `/api/bff/v1/approval-requests/${v2G1.id}/decisions`,
+    );
+    await v2RecordBtn.click();
+    const v2ApproveResp = await v2ApprovePromise;
+    expect(v2ApproveResp.status()).toBe(201);
+    const v2ApproveBody = (await v2ApproveResp.json()) as {
+      approval_request_id: string;
+      decision: string;
+    };
+    expect(v2ApproveBody.approval_request_id).toBe(v2G1.id);
+    expect(v2ApproveBody.decision).toBe("approve");
+
+    // Verify authoritative persisted approval and durable execution enqueue for ONLY v2
+    await expect(v2Card).toHaveAttribute("data-status", "approved", { timeout: 10_000 });
+    await expect(v1Card).toHaveAttribute("data-status", "superseded");
+    await expect
+      .poll(
+        async () => {
+          const authReq = (await (
+            await page.request.get(`/api/bff/v1/approval-requests/${v2G1.id}`)
+          ).json()) as { status: string };
+          const execData = (await (
+            await page.request.get(`/api/bff/v1/workflows/${v2G1.workflow_id}/executions`)
+          ).json()) as { items: Array<{ plan_version_id: string; status: string }> };
+          const v1Execs = execData.items.filter((e) => e.plan_version_id === v1G1.target_id);
+          const v2Execs = execData.items.filter((e) => e.plan_version_id === v2G1.target_id);
+          return {
+            status: authReq.status,
+            v1Count: v1Execs.length,
+            v2Count: v2Execs.length,
+          };
+        },
+        { timeout: 10_000 },
+      )
+      .toEqual({ status: "approved", v1Count: 0, v2Count: 1 });
 
     // Return to Analysis tab and inspect Job Attempt History
     await page.goto(`/projects/${projectId}/analysis`);

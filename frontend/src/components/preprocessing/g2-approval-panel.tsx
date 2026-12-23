@@ -155,7 +155,14 @@ export function G2ApprovalPanel({
   const isPending = approvalRequest.status === "pending";
 
   return (
-    <Card>
+    <Card
+      aria-label={`Gate ${approvalRequest.gate} approval request ${approvalRequest.id.slice(0, 8)} for project ${approvalRequest.project_id.slice(0, 8)} target ${approvalRequest.target_id.slice(0, 8)}`}
+      data-approval-request-id={approvalRequest.id}
+      data-project-id={approvalRequest.project_id}
+      data-target-id={approvalRequest.target_id}
+      data-gate={approvalRequest.gate}
+      data-status={approvalRequest.status}
+    >
       <CardHeader className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex items-center gap-2">
           <ShieldCheck

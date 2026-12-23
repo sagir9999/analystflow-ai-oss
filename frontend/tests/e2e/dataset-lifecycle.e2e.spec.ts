@@ -177,9 +177,15 @@ test.describe("AnalystFlow AI Phase 4.14 Dataset Lifecycle E2E", () => {
 
     // Confirm affected approval was invalidated/superseded in Review Center
     await page.goto("/reviews");
-    await expect(page.getByText(/invalidated|superseded/i).first()).toBeVisible({
-      timeout: 10_000,
-    });
+    const projectG2Card = page.locator(`[data-project-id="${projectId}"][data-gate="G2"]`);
+    await expect(projectG2Card.first()).toBeVisible({ timeout: 10_000 });
+    await expect(
+      page
+        .locator(
+          `[data-project-id="${projectId}"][data-gate="G2"][data-status="invalidated"], [data-project-id="${projectId}"][data-gate="G2"][data-status="superseded"]`,
+        )
+        .first(),
+    ).toBeVisible({ timeout: 10_000 });
 
     // Referenced dataset deletion refusal via UI
     await page.goto(`/projects/${projectId}/dataset`);
