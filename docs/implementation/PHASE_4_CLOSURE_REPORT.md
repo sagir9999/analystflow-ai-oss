@@ -1,13 +1,13 @@
 # AnalystFlow AI — Formal Phase 4 Closure Audit Report
 
 > **Audit Date:** `2026-12-23`
-> **Evaluated Repository State:** `analystflow-ai-oss` at `e1207db1c0e6eb9221ea6c733628af898538529e` + local CI #13 remediation changes (awaiting review checkpoint; not yet hosted-closed)
+> **Evaluated Repository State:** `analystflow-ai-oss` at `19c3159872514119bdded8a0ef77ce92944d571e` (Phase 4 closed in hosted CI #14; Phase 5.1 local work in progress)
 > **Baselines Audited:** `REQUIREMENTS_REGISTER.md`, `ACCEPTANCE_CRITERIA.md`, `TRACEABILITY_MATRIX.md`, `MVP_SCOPE.md`, `DEVELOPMENT_GUIDELINES.md`
-> **Hosted CI Evidence (Owner-Reported):** `CI #1`–`#11` passed. `CI #12` (`c78587c`): Failed (`3/4`, `E2E-ANA-03` stale `row_version`, fixed in `e1207db`). **`CI #13` (`2026-12-23`, commit `e1207db`): Failed (`3/4`, `5m 14s`)** — Playwright `19/20` (`E2E-ANA-03` globally scoped `.first()` selector on `/reviews`). Remediated locally; **do not declare Phase 4 hosted closure yet.**
+> **Hosted CI Evidence (Owner-Reported):** `CI #1`–`#11` passed. `CI #12` (`c78587c`): Failed (`3/4`, fixed in `e1207db`). `CI #13` (`e1207db`): Failed (`3/4`, fixed in `19c3159`). **`CI #14` (`2026-12-23`, commit `19c3159`, branch `main`): `Success`, `4/4` jobs passed, duration `4m 26s`** (raw Linux stdout logs not directly inspected locally).
 
 ## 1. Executive Closure Verdict
 
-**Verdict: Phase 4 Core MVP Scope Locally Complete & CI #13 Remediated — Awaiting Review Checkpoint and Re-Run Hosted CI Verification (NOT yet hosted-closed).**
+**Verdict: Phase 4 Core MVP Scope Closed (`CI #14` Verified on `19c3159`).**
 
 Across Phases `4.1` through `4.15`, **every deterministic storage, ingestion, profiling, preview, preprocessing (`G2`), analytical engine (`24` Core MVP tools), governed analytical execution (`G1`), validation reporting, structured JSON download, dataset lifecycle (`PATCH`/`DELETE`/`POST /restorations`), and project-level controlled deletion (`DELETE /api/v1/projects/{id}`, `FR-PRJ-009`) requirement assigned to Phase 4 is implemented and verified** with:
 - **`211 passed, 1 skipped, 2 warnings`** backend tests (**`89.83%`** total coverage; **`117/117`** explicit regression suite; **`0` SQLite `ResourceWarning`s** — unchanged backend since `e1207db`, CI #13 `90%` rounded)
@@ -51,7 +51,7 @@ With Phase 4.15 closing **`FR-PRJ-009` project-level deletion (`DELETE /api/v1/p
 
 | Item | Current State | Approved Phase / Tracking |
 | --- | --- | --- |
-| **Project-level deletion (`DELETE /api/v1/projects/{id}`, `FR-PRJ-009`)** | **Closed locally in Phase 4.15** (migration `0008`, `DELETE /api/v1/projects/{id}`, BFF `DELETE`, `ProjectDeletePanel`, `20/20` E2E) | Complete pending checkpoint commit & `CI #12` |
+| **Project-level deletion (`DELETE /api/v1/projects/{id}`, `FR-PRJ-009`)** | **Closed in Phase 4.15** (migration `0008`, `DELETE /api/v1/projects/{id}`, BFF `DELETE`, `ProjectDeletePanel`, `CI #14` `4/4`) | Closed (`19c3159`) |
 | **Automated cleanup sweeper for deferred post-commit OS unlinks** | `dataset_artifact_unlink_pending_reconciliation` audit event recorded; `reconcile_incomplete_intents` handles incomplete write-ahead `creation_intents` | **Phase 8 (Hardening & Verification)** operational reconciliation |
 | **OS-level worker isolation (`SEC-OS-01`: cgroups / Job Objects)** | Logical containment & no arbitrary code/SQL/shell/network implemented; no OS sandbox yet | **Phase 8 (Hardening & Verification)** (explicitly documented in `DEVELOPMENT_GUIDELINES.md`) |
 | **Job cancellation (`FR-WFL-009`), bounded automatic retries (`FR-WFL-008`), automatic crash-restart rescheduling (`FR-WFL-006`)** | Durable job/attempt/fencing schema exists; manual execution only | **Phase 5 (AI Orchestration & Governance)** durable workflow runtime |
@@ -63,13 +63,12 @@ With Phase 4.15 closing **`FR-PRJ-009` project-level deletion (`DELETE /api/v1/p
 
 ## 4. Phase 4 Closure Status
 
-- **Phase 4.15: Controlled Project Deletion & Final Closure** *(implemented locally `2026-12-23` — awaiting review checkpoint & `CI #12`)*
+- **Phase 4.15: Controlled Project Deletion & Final Closure** *(closed `2026-12-23` — `19c3159`, `CI #14` `4/4` passed, `4m 26s`)*
   - **Backend:** Alembic migration `0008_project_deletion_foundation`, `DELETE /api/v1/projects/{id}` (`FR-PRJ-009`, `NFR-PRV-002`), `21`-table operational/evidence reference guards, durable `project_deleted` audit retention, post-delete mutation blocking, and resolution of the `analytical_execution_service.py` stale `storage_repo` connection-pool leak.
   - **Frontend:** Same-origin BFF `DELETE` route (`Sec-Fetch-Site`/`Origin` CSRF, `expected_row_version`, `optionalIdempotencyKey`), typed contract parser, accessible `ProjectDeletePanel` Danger Zone with explicit confirmation, conflict recovery, cache clearing, and redirect only after backend success.
   - **Verification:** See [Phase 4.15 Evidence](PHASE_4_15_IMPLEMENTATION_EVIDENCE.md).
 
 All other items listed in Section 3 remain preserved in their approved later phase assignments (`Phase 5`, `Phase 6`, `Phase 7`, `Phases 8–9`, and the deferred Phase A UX workstream).
 
-## 5. Checkpoint Action
-1. Review the local **CI #13 remediation** (`g2-approval-panel.tsx`, scoped G1/G2 E2E tests, `review-center-scoping.test.tsx`, docs) and authorize commit/push.
-2. Do **not** declare Phase 4 hosted closure, trigger GitHub Actions, or start Phase 5 until authorized hosted CI passes.
+## 5. Closure Sign-Off
+Phase 4 is formally closed on commit `19c3159872514119bdded8a0ef77ce92944d571e` (`AnalystFlow AI CI #14`, `2026-12-23`, `4/4` jobs passed, `4m 26s`, owner-reported; raw Linux stdout logs not directly inspected locally). Phase 5 development begins in [Phase 5.1 Evidence](PHASE_5_1_IMPLEMENTATION_EVIDENCE.md).

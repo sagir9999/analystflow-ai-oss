@@ -255,6 +255,96 @@ class ServiceUnavailableError(AppError):
         )
 
 
+class AIBudgetExceededError(AppError):
+    """Raised when an AI call would exceed configured request, token, call, or USD budgets."""
+
+    def __init__(
+        self,
+        detail: str = "AI usage budget exceeded; workflow paused safely pending authorization.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+            code="AI_BUDGET_EXCEEDED",
+            detail=detail,
+            retryable=False,
+        )
+
+
+class AIPrivacyPolicyDeniedError(AppError):
+    """Raised when outbound AI context violates deny-by-default privacy or redaction rules."""
+
+    def __init__(
+        self,
+        detail: str = "Outbound AI payload denied by privacy transmission policy.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="AI_PRIVACY_POLICY_DENIED",
+            detail=detail,
+            retryable=False,
+        )
+
+
+class AIProviderNotAuthorizedError(AppError):
+    """Raised when a non-mock or unauthorized AI provider/model invocation is attempted."""
+
+    def __init__(
+        self,
+        detail: str = "Requested AI provider or model is not authorized in this environment.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_403_FORBIDDEN,
+            code="AI_PROVIDER_NOT_AUTHORIZED",
+            detail=detail,
+            retryable=False,
+        )
+
+
+class AIProviderTimeoutError(AppError):
+    """Raised when an AI provider call exceeds its bounded execution timeout."""
+
+    def __init__(
+        self,
+        detail: str = "AI provider request exceeded the configured timeout.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_504_GATEWAY_TIMEOUT,
+            code="AI_PROVIDER_TIMEOUT",
+            detail=detail,
+            retryable=True,
+        )
+
+
+class AIProviderError(AppError):
+    """Raised when an AI provider returns a transport or runtime failure."""
+
+    def __init__(
+        self,
+        detail: str = "AI provider request failed safely.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            code="AI_PROVIDER_ERROR",
+            detail=detail,
+            retryable=False,
+        )
+
+
+class AIOutputValidationError(AppError):
+    """Raised when AI output fails strict JSON, schema, safety, or tool-registry validation."""
+
+    def __init__(
+        self,
+        detail: str = "AI structured output failed strict backend validation.",
+    ) -> None:
+        super().__init__(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            code="AI_OUTPUT_VALIDATION_FAILED",
+            detail=detail,
+            retryable=False,
+        )
+
+
 def _get_request_id(request: Request) -> str | None:
     return getattr(request.state, "request_id", None)
 
