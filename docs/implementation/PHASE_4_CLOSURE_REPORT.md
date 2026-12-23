@@ -1,18 +1,18 @@
 # AnalystFlow AI — Formal Phase 4 Closure Audit Report
 
 > **Audit Date:** `2026-12-23`
-> **Evaluated Repository State:** `analystflow-ai-oss` at base `22857652f796e2a157edd9b867bf8bc358bc0066` + reviewed Phase 4.15 changes (`27` files, finalized for commit & push; awaiting hosted `CI #12`)
+> **Evaluated Repository State:** `analystflow-ai-oss` at `c78587cd1bf3608cd9e1b4bf006e77f49289b433` + local CI #12 remediation changes (awaiting review checkpoint; not yet hosted-closed)
 > **Baselines Audited:** `REQUIREMENTS_REGISTER.md`, `ACCEPTANCE_CRITERIA.md`, `TRACEABILITY_MATRIX.md`, `MVP_SCOPE.md`, `DEVELOPMENT_GUIDELINES.md`
-> **Hosted CI Evidence (Owner-Reported):** `AnalystFlow AI CI #1`–`#11` across `4.6`–`4.14` (`CI #11` on `2285765`: `2026-12-23`, `main`, `Success`, `4/4` jobs, `4m 16s`; raw Linux logs not directly inspected locally)
+> **Hosted CI Evidence (Owner-Reported):** `AnalystFlow AI CI #1`–`#11` passed (`CI #11` on `2285765`: `4/4` jobs, `4m 16s`). **`CI #12` (`2026-12-23`, commit `c78587c`): Failed (`3/4` jobs, `4m 43s`)** — Playwright `19/20` (`E2E-ANA-03` `STALE_VERSION_CONFLICT` race). Remediated locally; **do not declare Phase 4 hosted closure yet.**
 
 ## 1. Executive Closure Verdict
 
-**Verdict: Phase 4 Core MVP Scope Locally Complete — Awaiting Manual Hosted `AnalystFlow AI CI #12` Verification.**
+**Verdict: Phase 4 Core MVP Scope Locally Complete & CI #12 Remediated — Awaiting Review Checkpoint and Re-Run Hosted CI Verification (NOT yet hosted-closed).**
 
 Across Phases `4.1` through `4.15`, **every deterministic storage, ingestion, profiling, preview, preprocessing (`G2`), analytical engine (`24` Core MVP tools), governed analytical execution (`G1`), validation reporting, structured JSON download, dataset lifecycle (`PATCH`/`DELETE`/`POST /restorations`), and project-level controlled deletion (`DELETE /api/v1/projects/{id}`, `FR-PRJ-009`) requirement assigned to Phase 4 is implemented and verified** with:
-- **`211 passed, 1 skipped, 1 warning`** backend tests (**`89.83%`** total coverage; **`117/117`** explicit regression suite; **`0` SQLite `ResourceWarning`s**)
-- **`17/17`** Vitest suites (**`78/78`** tests)
-- **`20/20`** live Playwright E2E workflows (`1` worker, `1.3m`)
+- **`211 passed, 1 skipped, 2 warnings`** backend tests (**`89.83%`** total coverage; **`117/117`** explicit regression suite; **`0` SQLite `ResourceWarning`s**)
+- **`18/18`** Vitest suites (**`82/82`** tests, incl. `4` new deterministic CI #12 race regression tests covering post-G1 refresh delay/failure without resubmission, terminal execution/results sync, `409` no-retry, and scope isolation)
+- **`3/3` consecutive `20/20` live Playwright E2E runs** (`1` worker: `1.2m`, `1.3m`, `58.4s`)
 - **`52` OpenAPI paths**, `pip-audit` & `npm audit` **`0` vulnerabilities**, `SECRET_SCAN_STATUS=clean`, production Next.js build green
 - `0` enabled AI tools, `32` `Conditional V1` tools strictly disabled, `0` arbitrary code/SQL/shell execution
 - Migration `0008_project_deletion_foundation` verified on populated disposable SQLite DBs (PRAGMA restoration & DDL rollback verified); persistent local DB untouched at revision `0003`
@@ -71,5 +71,5 @@ With Phase 4.15 closing **`FR-PRJ-009` project-level deletion (`DELETE /api/v1/p
 All other items listed in Section 3 remain preserved in their approved later phase assignments (`Phase 5`, `Phase 6`, `Phase 7`, `Phases 8–9`, and the deferred Phase A UX workstream).
 
 ## 5. Checkpoint Action
-1. Commit and push **Phase 4.15** (`feat: implement controlled project deletion and finalize Phase 4 closure audit`) using the approved repository-local noreply identity.
-2. Do **not** trigger GitHub Actions or start Phase 5; await manual hosted `AnalystFlow AI CI #12` verification.
+1. Commit and push the **5 reviewed CI #12 remediation files** (`fix: synchronize analytical plan revisions and terminal execution results`) using the approved repository-local noreply identity.
+2. Do **not** declare Phase 4 hosted closure, trigger GitHub Actions, or start Phase 5 until authorized hosted CI passes.

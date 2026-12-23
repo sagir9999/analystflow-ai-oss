@@ -4,7 +4,7 @@
 > **Date:** `2026-12-23`
 > **Base Commit:** `22857652f796e2a157edd9b867bf8bc358bc0066` (`main`, clean, local/remote parity)
 > **Hosted CI #11 (Owner-Reported):** Date `2026-12-23`, Commit `2285765`, Branch `main`, Status `Success`, Jobs `4/4 passed`, Duration `4m 16s` (raw Linux stdout logs not directly inspected locally)
-> **Status:** Locally complete and verified — ready for commit/push, awaiting manual hosted `AnalystFlow AI CI #12` verification
+> **Status:** Phase 4.15 commit `c78587c` hit a frontend sync race in hosted `CI #12` (`E2E-ANA-03`, `19/20` E2E). Remediated locally (`2026-12-23`), verified across `18/18` Vitest (`82/82`) and `3/3` consecutive full E2E runs (`60/60`), and finalized for commit/push (awaiting re-run hosted CI).
 
 ## 1. Authorized Scope & Architecture Decision
 
@@ -73,7 +73,41 @@ All resource-intensive suites were executed sequentially:
 | Frontend production build | `npm run build` | Passed (Next.js `16.5.1` Turbopack) |
 | Live Playwright E2E | `npm run test:e2e` (`1` worker, disposable DB at `0008`) | **`20/20` passed (`1.3m`)** — incl. `E2E-PRJ-DEL-01`, `E2E-PRJ-DEL-02`, and `1440px`/`768px`/`375px` zero-overflow checks |
 
-## 7. Known Limitations & Later-Phase Assignments
+## 7. Hosted CI #12 Failure Remediation (`2026-12-23`)
+
+### Confirmed Hosted CI #12 Evidence (Commit `c78587c`)
+- **Date:** `2026-12-23` · **Overall:** Failure · **Duration:** `4m 43s` · **Jobs:** `3/4` passed
+- **Passing:** Backend `211 passed, 1 skipped, 1 warning` (`90%` rounded coverage), regression `117 passed`, Vitest `78/78`, secrets & OpenAPI parity, both project deletion E2E tests
+- **Failed:** `frontend/tests/e2e/analytical-workflow.e2e.spec.ts` — **`E2E-ANA-03` line `187`** (`STALE_VERSION_CONFLICT: Analytical plan row_version mismatch; reload latest plan state.`) showing `Editing Revisable Plan (based on immutable v1, row_version v1)` on a plan already in `pending_review`.
+
+### Root Cause
+1. **Primary (`E2E-ANA-03` — CI #12 failure):** `create_g1_review_request` transitions `plan.row_version` `1 → 2` (`pending_review`). `submitG1Mutation.onSuccess` in `frontend/src/components/analytical/analytical-workspace.tsx` emitted `"Submitted Gate G1 review request"` synchronously **before** the authoritative plan refresh completed, and `Revise Active Plan` remained enabled to capture stale cached `row_version=1`.
+2. **Secondary (caught during local 3-run verification, `E2E-ANA-01`):** When returning to `/projects/{id}/analysis` right as execution completes, an earlier `resultsQuery` GET returning `[]` never refetched once `executionsQuery` reported `succeeded` (`hasActiveRun` already `false`).
+
+### Exact Remediation (Zero Backend / Migration / Governance Changes)
+- **`frontend/src/components/analytical/analytical-workspace.tsx`:**
+  - Added `syncAuthoritativePlanState()` using explicit `queryClient.fetchQuery(..., { staleTime: 0 })` for plan list, active plan detail, and immutable versions plus active invalidation of approvals/workflows (avoiding the observer-mount `refetchQueries` cancellation race seen during local verification).
+  - Kept `isSyncingPlan` / `isPlanSyncBusy` active until authoritative refresh settles; disabled `Revise Active Plan` and `Submit for Gate G1 Review` (and guarded inside `startRevision()`) whenever a mutation/refresh is pending or failed (`planSyncError`).
+  - Emits `"Submitted Gate G1 review request"` / `"Created immutable revision v{n}"` **only after** authoritative refresh succeeds; failed refresh surfaces a `role="alert"` **Sync Error** banner with explicit `Reload Latest Plan`.
+  - Clearly distinguishes `Immutable v{n}` from `row_version {r}`; never silently rebases open revisions or auto-retries `409 STALE_VERSION_CONFLICT`.
+  - Added `userId:workspaceId:projectId` scope reset & stale-scope mutation guards.
+  - Added a one-shot terminal-execution invalidation effect (`succeeded`/`failed`) so `results`, `workflows`, and `analyticalPlans` refresh cleanly when an earlier `results` GET raced ahead of completion.
+- **`frontend/tests/analytical-plan-sync.test.tsx` (new, `4` deterministic tests):**
+  1. Holds post-G1 `GET /analytical-plans/{id}` behind a deferred promise; asserts `Revise Active Plan` is disabled (`Syncing Plan…`), confirmation is withheld, and once `row_version=2` arrives, `v2` is saved with `expected_row_version=2` and `v1` displays `superseded (non-executable)`.
+  2. Fails post-G1 refresh (`500`); asserts **Sync Error** banner + disabled `Revise Active Plan` until **`Reload Latest Plan`** succeeds, with **`g1PostCalls === 1`** (zero accidental mutation resubmission).
+  3. Reproduces the terminal execution/results race (initial empty `results` GET followed by `succeeded` execution); asserts `results` refetches once (`resultsCallsForWorkflow === 2`, no loop), displays `pending_gate`, and clears cleanly when switching project scope.
+  4. Verifies genuine `409 STALE_VERSION_CONFLICT` is not auto-retried (`revisionCalls === 1`), retains **`Reload Latest Plan`**, and clears open revision/conflict state on identity/workspace/project scope change.
+
+### Local Remediation Validation
+- Backend: `uv lock --check`, `uv pip check`, `ruff check`, `ruff format --check`, `pyright` (`0` errors/warnings), `pip-audit` (`0` vulnerabilities), full `pytest -m "not e2e" --cov=src/analystflow` (**`211 passed, 1 skipped, 2 warnings`**, **`89.83%`** cov, **`0` SQLite `ResourceWarning`s**), explicit regression suite (**`117 passed`**, `0` SQLite `ResourceWarning`s).
+  - **Pydantic Warning Investigation (not suppressed):** Full pytest logged one `UnsupportedFieldAttributeWarning` (`alias='project_id'`, `pydantic/_internal/_generate_schema.py:2422`) during `test_foundation_integration.py::test_cursor_pagination_stability_and_concurrent_update_conflict`. Code search confirmed zero `Field(alias="project_id")` declarations in `backend/src/`. The warning did not reproduce when running `test_foundation_integration.py` alone, `test_api_foundation.py` + `test_foundation_integration.py` together, or `create_app().openapi()` directly. Consistent with intermittent FastAPI/Pydantic internal schema-wrapping of path parameters; left unsuppressed for transparency.
+- Frontend: `typecheck`, `lint`, `npm audit` (`0` vulnerabilities), `next build`, Vitest (**`18/18` files, `82/82` tests** — re-run cleanly after adding the terminal execution/results sync regression test; no application code changed after `next build` and E2E runs).
+- Live Playwright E2E (`1` worker, disposable DB at `0008`, `3` consecutive full runs):
+  - **Run 1:** `20/20` passed (`1.2m`)
+  - **Run 2:** `20/20` passed (`1.3m`)
+  - **Run 3:** `20/20` passed (`58.4s`)
+
+## 8. Known Limitations & Later-Phase Assignments
 
 Unchanged approved later-phase scope remains honestly deferred (not misclassified as complete):
 - **Retention/purge policy for projects with historical operational records (`NFR-PRV-003`):** Projects that contain historical `jobs`, `dataset_profiles`, `workflows`, `transformation_*`, `approval_*`, `analytical_plans`, `tool_executions`, `analytical_results`, or `validation_reports` intentionally fail closed (`409 PROJECT_REFERENCED`); no force-delete or cascading purge is implemented. Scheduled retention/deletion schedules remain required prior to hosted pilot/launch.

@@ -180,6 +180,8 @@ export function AnalyticalWorkspace({
   const [formError, setFormError] = useState<string | null>(null);
   const [staleConflict, setStaleConflict] = useState<string | null>(null);
   const [actionMessage, setActionMessage] = useState<string | null>(null);
+  const [isSyncingPlan, setIsSyncingPlan] = useState(false);
+  const [planSyncError, setPlanSyncError] = useState<string | null>(null);
   const [g1Rationale, setG1Rationale] = useState("");
   const [revisionRationale, setRevisionRationale] = useState("");
   const [revisingPlan, setRevisingPlan] = useState<{
@@ -191,6 +193,30 @@ export function AnalyticalWorkspace({
   } | null>(null);
   const g1IdemRef = useRef<{ sig: string; key: string } | null>(null);
   const reviseIdemRef = useRef<{ sig: string; key: string } | null>(null);
+  const scopeKey = `${userId ?? ""}:${workspaceId ?? ""}:${projectId}`;
+  const latestScopeRef = useRef(scopeKey);
+  const prevScopeRef = useRef(scopeKey);
+
+  useEffect(() => {
+    latestScopeRef.current = scopeKey;
+    if (prevScopeRef.current !== scopeKey) {
+      prevScopeRef.current = scopeKey;
+      setSelectedWorkflowId(null);
+      setSelectedDatasetId(null);
+      setSelectedVersionId(null);
+      setSelectedPlanId(null);
+      setRevisingPlan(null);
+      setRevisionRationale("");
+      setG1Rationale("");
+      setFormError(null);
+      setStaleConflict(null);
+      setActionMessage(null);
+      setPlanSyncError(null);
+      setIsSyncingPlan(false);
+      g1IdemRef.current = null;
+      reviseIdemRef.current = null;
+    }
+  }, [scopeKey]);
 
   const workflowsQuery = useQuery({
     queryKey: queryKeys.workflows.list(userId, workspaceId, projectId, null, 20),
@@ -284,6 +310,38 @@ export function AnalyticalWorkspace({
     };
   }, [queryClient, userId, workspaceId]);
 
+  // Refresh results and plan status once when executions reach a terminal state so
+  // an earlier results GET that raced ahead of execution completion never stays empty.
+  const lastSyncedTerminalExecSigRef = useRef<string | null>(null);
+  const terminalExecSig = useMemo(() => {
+    const items = executionsQuery.data?.items ?? [];
+    return items
+      .filter((e) => e.status === "succeeded" || e.status === "failed")
+      .map((e) => `${e.id}:${e.status}`)
+      .sort()
+      .join(",");
+  }, [executionsQuery.data]);
+
+  useEffect(() => {
+    if (!activeWorkflowId || !terminalExecSig) {
+      return;
+    }
+    const sig = `${scopeKey}|${activeWorkflowId}|${terminalExecSig}`;
+    if (lastSyncedTerminalExecSigRef.current === sig) {
+      return;
+    }
+    lastSyncedTerminalExecSigRef.current = sig;
+    void Promise.all([
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.workflows.results(userId, workspaceId, activeWorkflowId),
+      }),
+      queryClient.invalidateQueries({
+        queryKey: queryKeys.workflows.list(userId, workspaceId, projectId, null, 20),
+      }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.analyticalPlans.all }),
+    ]);
+  }, [activeWorkflowId, projectId, queryClient, scopeKey, terminalExecSig, userId, workspaceId]);
+
   const uniqueJobIds = useMemo(
     () => Array.from(new Set((executionsQuery.data?.items ?? []).map((ex) => ex.job_id))),
     [executionsQuery.data],
@@ -329,6 +387,64 @@ export function AnalyticalWorkspace({
       };
     });
 
+  const syncAuthoritativePlanState = async (
+    targetPlanId: string | null,
+    submitScope: string,
+  ): Promise<boolean> => {
+    if (latestScopeRef.current !== submitScope) {
+      return false;
+    }
+    setIsSyncingPlan(true);
+    setPlanSyncError(null);
+    try {
+      const tasks: Promise<unknown>[] = [
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.approvalRequests.all,
+          refetchType: "active",
+        }),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.workflows.all,
+          refetchType: "active",
+        }),
+        queryClient.fetchQuery({
+          queryKey: queryKeys.analyticalPlans.list(userId, workspaceId, projectId),
+          queryFn: ({ signal }) => analyticalApi.listProjectPlans(projectId, 50, signal),
+          staleTime: 0,
+        }),
+      ];
+      if (targetPlanId) {
+        tasks.push(
+          queryClient.fetchQuery({
+            queryKey: queryKeys.analyticalPlans.detail(userId, workspaceId, targetPlanId),
+            queryFn: ({ signal }) => analyticalApi.getPlan(targetPlanId, signal),
+            staleTime: 0,
+          }),
+          queryClient.fetchQuery({
+            queryKey: queryKeys.analyticalPlans.versions(userId, workspaceId, targetPlanId),
+            queryFn: ({ signal }) => analyticalApi.listPlanVersions(targetPlanId, signal),
+            staleTime: 0,
+          }),
+        );
+      }
+      await Promise.all(tasks);
+      if (latestScopeRef.current !== submitScope) {
+        return false;
+      }
+      return true;
+    } catch {
+      if (latestScopeRef.current === submitScope) {
+        setPlanSyncError(
+          "Unable to refresh the latest analytical plan state. Click 'Reload Latest Plan' before revising.",
+        );
+      }
+      return false;
+    } finally {
+      if (latestScopeRef.current === submitScope) {
+        setIsSyncingPlan(false);
+      }
+    }
+  };
+
   const createPlanMutation = useMutation({
     mutationFn: async () => {
       if (!activeWorkflowId) throw new Error("Select or create a workflow first.");
@@ -353,13 +469,24 @@ export function AnalyticalWorkspace({
     },
     retry: false,
     onSuccess: async (created) => {
+      const submitScope = latestScopeRef.current;
+      if (latestScopeRef.current !== submitScope) return;
       setFormError(null);
       setStaleConflict(null);
-      setSelectedPlanId(created.plan.id);
-      setActionMessage(
-        `Created analytical plan '${created.plan.title}' v${created.active_version?.version_number ?? 1}. Submit for Gate G1 review below.`,
+      setPlanSyncError(null);
+      // Seed exact authoritative detail snapshot before switching active plan selection.
+      queryClient.setQueryData(
+        queryKeys.analyticalPlans.detail(userId, workspaceId, created.plan.id),
+        created,
       );
-      await queryClient.invalidateQueries({ queryKey: queryKeys.analyticalPlans.all });
+      setSelectedPlanId(created.plan.id);
+      const synced = await syncAuthoritativePlanState(created.plan.id, submitScope);
+      if (latestScopeRef.current !== submitScope) return;
+      if (synced) {
+        setActionMessage(
+          `Created analytical plan '${created.plan.title}' v${created.active_version?.version_number ?? 1}. Submit for Gate G1 review below.`,
+        );
+      }
     },
     onError: (err) => {
       setFormError(err instanceof ApiClientError ? `${err.code}: ${err.detail}` : String(err.message));
@@ -391,25 +518,38 @@ export function AnalyticalWorkspace({
       if (!reviseIdemRef.current || reviseIdemRef.current.sig !== sig) {
         reviseIdemRef.current = { sig, key: crypto.randomUUID() };
       }
-      return analyticalApi.createPlanRevision(revisingPlan.planId, payload, reviseIdemRef.current.key);
+      const submitScope = latestScopeRef.current;
+      const result = await analyticalApi.createPlanRevision(
+        revisingPlan.planId,
+        payload,
+        reviseIdemRef.current.key,
+      );
+      return {
+        revisedVersion: result,
+        revisedPlanId: revisingPlan.planId,
+        revisedTitle: revisingPlan.title,
+        submitScope,
+      };
     },
     retry: false,
-    onSuccess: async (revisedVersion) => {
+    onSuccess: async ({ revisedVersion, revisedPlanId, revisedTitle, submitScope }) => {
+      if (latestScopeRef.current !== submitScope) return;
       reviseIdemRef.current = null;
       setFormError(null);
       setStaleConflict(null);
-      const revisedTitle = revisingPlan?.title ?? "Plan";
       setRevisingPlan(null);
       setRevisionRationale("");
-      setActionMessage(
-        `Created immutable revision v${revisedVersion.version_number} for '${revisedTitle}'. Prior pending/approved Gate G1 approvals have been superseded or invalidated; submit v${revisedVersion.version_number} for fresh Gate G1 review.`,
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.analyticalPlans.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.planVersions.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.approvalRequests.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.workflows.all }),
-      ]);
+      const synced = await syncAuthoritativePlanState(revisedPlanId, submitScope);
+      if (latestScopeRef.current !== submitScope) return;
+      if (synced) {
+        setActionMessage(
+          `Created immutable revision v${revisedVersion.version_number} for '${revisedTitle}'. Prior pending/approved Gate G1 approvals have been superseded or invalidated; submit v${revisedVersion.version_number} for fresh Gate G1 review.`,
+        );
+      } else {
+        setActionMessage(
+          `Created immutable revision v${revisedVersion.version_number} for '${revisedTitle}', but plan refresh failed. Reload latest plan before revising or submitting.`,
+        );
+      }
     },
     onError: (err) => {
       if (err instanceof ApiClientError && err.status === 409) {
@@ -421,10 +561,76 @@ export function AnalyticalWorkspace({
     },
   });
 
+  const submitG1Mutation = useMutation({
+    mutationFn: async (planVersionId: string) => {
+      const submitScope = latestScopeRef.current;
+      const targetPlanId = activePlanId;
+      const sig = JSON.stringify({ planVersionId, r: g1Rationale.trim() || null });
+      if (!g1IdemRef.current || g1IdemRef.current.sig !== sig) {
+        g1IdemRef.current = { sig, key: crypto.randomUUID() };
+      }
+      const req = await analyticalApi.createG1ReviewRequest(
+        planVersionId,
+        g1Rationale.trim() || null,
+        g1IdemRef.current.key,
+      );
+      return { req, targetPlanId, submitScope };
+    },
+    retry: false,
+    onSuccess: async ({ req, targetPlanId, submitScope }) => {
+      if (latestScopeRef.current !== submitScope) return;
+      g1IdemRef.current = null;
+      setFormError(null);
+      setStaleConflict(null);
+      setRevisingPlan(null);
+      reviseIdemRef.current = null;
+      const synced = await syncAuthoritativePlanState(targetPlanId, submitScope);
+      if (latestScopeRef.current !== submitScope) return;
+      if (synced) {
+        setActionMessage(
+          `Submitted Gate G1 review request ${req.id.slice(0, 8)}. Approving G1 in the Review Center authorizes and queues execution.`,
+        );
+      } else {
+        setActionMessage(
+          `Submitted Gate G1 review request ${req.id.slice(0, 8)}, but plan refresh failed. Reload latest plan before revising.`,
+        );
+      }
+    },
+    onError: (err) => {
+      if (err instanceof ApiClientError && err.status === 409) {
+        setStaleConflict(`${err.code}: ${err.detail}`);
+        return;
+      }
+      setFormError(err instanceof ApiClientError ? `${err.code}: ${err.detail}` : "Failed to submit G1 review.");
+    },
+  });
+
+  const hasPlanSyncIssue = Boolean(
+    planSyncError ||
+      planDetailQuery.isError ||
+      plansQuery.isError ||
+      planVersionsQuery.isError,
+  );
+  const isPlanSyncBusy =
+    isSyncingPlan ||
+    createPlanMutation.isPending ||
+    submitG1Mutation.isPending ||
+    revisePlanMutation.isPending ||
+    planDetailQuery.isFetching ||
+    plansQuery.isFetching ||
+    planVersionsQuery.isFetching;
+  const canStartRevision = Boolean(
+    planDetailQuery.data &&
+      planDetailQuery.data.active_version &&
+      planDetailQuery.data.plan.status !== "executing" &&
+      !isPlanSyncBusy &&
+      !hasPlanSyncIssue,
+  );
+
   const startRevision = () => {
     const detail = planDetailQuery.data;
     const ver = detail?.active_version;
-    if (!detail || !ver) return;
+    if (!canStartRevision || !detail || !ver) return;
     setFormError(null);
     setStaleConflict(null);
     reviseIdemRef.current = null;
@@ -462,54 +668,18 @@ export function AnalyticalWorkspace({
   };
 
   const reloadLatestPlan = async () => {
+    const submitScope = latestScopeRef.current;
     setStaleConflict(null);
-    await Promise.all([
-      plansQuery.refetch(),
-      planDetailQuery.refetch(),
-      planVersionsQuery.refetch(),
-      queryClient.invalidateQueries({ queryKey: queryKeys.approvalRequests.all }),
-    ]);
+    const synced = await syncAuthoritativePlanState(activePlanId, submitScope);
+    if (latestScopeRef.current !== submitScope || !synced) {
+      return;
+    }
     if (revisingPlan) {
       setRevisingPlan(null);
       reviseIdemRef.current = null;
-      setActionMessage("Reloaded latest plan state. Click 'Revise Active Plan' to edit from the latest version.");
     }
+    setActionMessage("Reloaded latest plan state. Click 'Revise Active Plan' to edit from the latest version.");
   };
-
-  const submitG1Mutation = useMutation({
-    mutationFn: async (planVersionId: string) => {
-      const sig = JSON.stringify({ planVersionId, r: g1Rationale.trim() || null });
-      if (!g1IdemRef.current || g1IdemRef.current.sig !== sig) {
-        g1IdemRef.current = { sig, key: crypto.randomUUID() };
-      }
-      return analyticalApi.createG1ReviewRequest(
-        planVersionId,
-        g1Rationale.trim() || null,
-        g1IdemRef.current.key,
-      );
-    },
-    retry: false,
-    onSuccess: async (req) => {
-      g1IdemRef.current = null;
-      setFormError(null);
-      setStaleConflict(null);
-      setActionMessage(
-        `Submitted Gate G1 review request ${req.id.slice(0, 8)}. Approving G1 in the Review Center authorizes and queues execution.`,
-      );
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.analyticalPlans.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.approvalRequests.all }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.workflows.all }),
-      ]);
-    },
-    onError: (err) => {
-      if (err instanceof ApiClientError && err.status === 409) {
-        setStaleConflict(`${err.code}: ${err.detail}`);
-        return;
-      }
-      setFormError(err instanceof ApiClientError ? `${err.code}: ${err.detail}` : "Failed to submit G1 review.");
-    },
-  });
 
   if (!enabled) {
     return (
@@ -578,13 +748,35 @@ export function AnalyticalWorkspace({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-status-warning-border)] bg-[var(--color-bg-inset)] px-3 py-2 text-[var(--color-status-warning-text)]">
               <span>
                 <strong>Revision Mode:</strong> Editing &ldquo;{revisingPlan.title}&rdquo; (based on
-                immutable v{revisingPlan.baseVersionNumber}, row_version v
+                immutable v{revisingPlan.baseVersionNumber}, row_version{" "}
                 {revisingPlan.expectedRowVersion}). Saving creates immutable v
                 {revisingPlan.baseVersionNumber + 1} and supersedes or invalidates any pending or
                 approved Gate G1 request.
               </span>
               <Button type="button" variant="secondary" size="sm" onClick={cancelRevision}>
                 Cancel Revision
+              </Button>
+            </div>
+          ) : null}
+          {hasPlanSyncIssue ? (
+            <div
+              role="alert"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-[var(--color-status-critical-border)] bg-[var(--color-status-critical-bg)] px-3 py-2 text-[var(--color-status-critical-text)]"
+            >
+              <span>
+                <strong>Sync Error:</strong>{" "}
+                {planSyncError ??
+                  "Failed to load the latest analytical plan state. Editing is blocked until refreshed."}
+              </span>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={isSyncingPlan}
+                onClick={() => void reloadLatestPlan()}
+              >
+                <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+                <span>Reload Latest Plan</span>
               </Button>
             </div>
           ) : null}
@@ -964,7 +1156,9 @@ export function AnalyticalWorkspace({
                         {planDetailQuery.data.plan.title} — v{activeVersion.version_number}
                       </p>
                       <p className="font-mono text-[11px] text-[var(--color-text-muted)]">
-                        Canonical hash: {activeVersion.canonical_hash.slice(0, 16)}… · Revisions:{" "}
+                        Immutable v{activeVersion.version_number} · row_version{" "}
+                        {planDetailQuery.data.plan.row_version} · Canonical hash:{" "}
+                        {activeVersion.canonical_hash.slice(0, 16)}… · Revisions:{" "}
                         {planVersionsQuery.data?.items.length ?? 1}
                       </p>
                     </div>
@@ -974,9 +1168,22 @@ export function AnalyticalWorkspace({
                         label={activeVersion.status}
                       />
                       {planDetailQuery.data.plan.status !== "executing" ? (
-                        <Button type="button" variant="secondary" size="sm" onClick={startRevision}>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="sm"
+                          disabled={!canStartRevision}
+                          title={
+                            isPlanSyncBusy
+                              ? "Refreshing latest analytical plan state…"
+                              : hasPlanSyncIssue
+                                ? "Reload latest plan state before revising."
+                                : undefined
+                          }
+                          onClick={startRevision}
+                        >
                           <Edit3 aria-hidden="true" className="h-3.5 w-3.5" />
-                          <span>Revise Active Plan</span>
+                          <span>{isPlanSyncBusy ? "Syncing Plan…" : "Revise Active Plan"}</span>
                         </Button>
                       ) : null}
                     </div>
@@ -1019,7 +1226,7 @@ export function AnalyticalWorkspace({
                         <Button
                           type="button"
                           size="sm"
-                          disabled={submitG1Mutation.isPending}
+                          disabled={submitG1Mutation.isPending || isPlanSyncBusy || hasPlanSyncIssue}
                           onClick={() => submitG1Mutation.mutate(activeVersion.id)}
                         >
                           {submitG1Mutation.isPending
