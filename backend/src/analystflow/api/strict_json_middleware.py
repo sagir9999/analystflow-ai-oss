@@ -30,6 +30,8 @@ _STRICT_JSON_POST_PATTERNS = (
     re.compile(r"^/api/v1/analytical-plans/[^/]+/revisions$"),
     re.compile(r"^/api/v1/plan-versions/[^/]+/review-requests$"),
     re.compile(r"^/api/v1/datasets/[^/]+/restorations$"),
+    re.compile(r"^/api/v1/projects/[^/]+/conversations$"),
+    re.compile(r"^/api/v1/conversations/[^/]+/messages$"),
 )
 _STRICT_JSON_PATCH_PATTERNS = (re.compile(r"^/api/v1/datasets/[^/]+$"),)
 _MAX_STRICT_JSON_BYTES = 1024 * 1024

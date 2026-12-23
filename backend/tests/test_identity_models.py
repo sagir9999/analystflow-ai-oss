@@ -57,6 +57,10 @@ def test_identity_models_registered_without_domain_scope_creep() -> None:
         "analytical_results",
         "validation_reports",
         "validation_checks",
+        "budgets",
+        "ai_usage_records",
+        "conversations",
+        "messages",
     }
 
 

@@ -30,6 +30,7 @@ from analystflow.infrastructure.database import (
     get_expected_head_revision,
     initialize_local_database_runtime,
 )
+from analystflow.services.ai_conversation_service import AIConversationService
 from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
 from analystflow.services.dataset_lifecycle_service import DatasetLifecycleService
@@ -99,7 +100,12 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         profiling_service: DatasetProfilingService | None = None
         preprocessing_service: GovernedPreprocessingService | None = None
         analytical_execution_service: AnalyticalExecutionService | None = None
+        ai_conversation_service: AIConversationService | None = None
         if db_status.status == "ready":
+            ai_conversation_service = AIConversationService(
+                settings=settings,
+                session_factory=session_factory,
+            )
             try:
                 adapter = LocalFilesystemStorageAdapter.from_settings(
                     settings, repo_root=get_repo_root()
@@ -148,6 +154,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.profiling_service = profiling_service
         app.state.preprocessing_service = preprocessing_service
         app.state.analytical_execution_service = analytical_execution_service
+        app.state.ai_conversation_service = ai_conversation_service
         app.state.expected_db_revision = expected_revision
         app.state.startup_error = None
         app.state.lifespan_ready = True
@@ -177,6 +184,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.profiling_service = None
         app.state.preprocessing_service = None
         app.state.analytical_execution_service = None
+        app.state.ai_conversation_service = None
         app.state.lifespan_ready = False
         _logger.info("app_shutdown", app_env=settings.app_env, app_version=settings.app_version)
 

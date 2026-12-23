@@ -84,6 +84,13 @@ def test_development_openapi_docs_and_route_scope() -> None:
         "/api/v1/workflows/{workflow_id}/validation-reports",
         "/api/v1/validation-reports/{report_id}",
         "/api/v1/validation-reports/{report_id}/checks",
+        "/api/v1/projects/{project_id}/conversations",
+        "/api/v1/conversations/{conversation_id}",
+        "/api/v1/conversations/{conversation_id}/messages",
+        "/api/v1/workspaces/{workspace_id}/usage",
+        "/api/v1/projects/{project_id}/usage",
+        "/api/v1/workspaces/{workspace_id}/budgets",
+        "/api/v1/workflows/{workflow_id}/usage",
     }
 
 

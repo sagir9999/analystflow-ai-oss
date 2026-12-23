@@ -532,3 +532,101 @@ class GovernedAIGateway:
             audit_id=audit_record.audit_id,
             is_mock=self._provider.is_mock,
         )
+
+    def invoke_with_external_reservation[OutputT: BaseModel](
+        self,
+        *,
+        user: AuthenticatedUser | None,
+        request: AIGatewayRequest,
+        output_model: type[OutputT],
+        on_timeout_slot_release: Any = None,
+    ) -> tuple[OutputT | None, str, str | None, TokenUsage | None, float, bool]:
+        """Run framing, mock invocation, timeout guard, and strict validation outside DB tx.
+
+        Returns `(validated_output, outcome, error_code, actual_usage, duration_ms, slot_released)`.
+        The caller owns durable DB reservation (before) and reconciliation (after) so NO write
+        transaction is ever held open during provider invocation.
+        """
+        started = time.perf_counter()
+        ownership = ResourceOwnershipContext(
+            owner_user_id=request.owner_user_id,
+            workspace_id=request.workspace_id,
+            require_workspace_match=True,
+        )
+        require_authorized(user, request.required_permission, ownership=ownership)
+
+        if (
+            self._model_config.provider != "mock"
+            or not self._provider.is_mock
+            or self._provider.provider_name != "mock"
+            or not isinstance(self._provider, DeterministicMockAIProvider)
+            or self._model_config.allow_live_external_calls
+        ):
+            raise AIProviderNotAuthorizedError(
+                "External live AI provider calls are blocked until explicitly authorized."
+            )
+
+        privacy_decision = evaluate_privacy_policy(request, policy=self._privacy_policy)
+        if not privacy_decision.allowed:
+            raise AIPrivacyPolicyDeniedError(
+                sanitize_error_detail(privacy_decision.reason, known_secrets=self._secret_values)
+            )
+
+        envelope = build_framed_prompt(request)
+        effective_max_output = min(
+            request.requested_max_output_tokens,
+            self._model_config.max_output_tokens,
+        )
+
+        executor = ThreadPoolExecutor(max_workers=1)
+        try:
+            future = executor.submit(
+                self._provider.invoke,
+                envelope,
+                max_output_tokens=effective_max_output,
+                timeout_seconds=self._model_config.timeout_seconds,
+            )
+            try:
+                raw_result = future.result(timeout=self._model_config.timeout_seconds)
+            except FuturesTimeoutError:
+                if callable(on_timeout_slot_release):
+                    future.add_done_callback(lambda _fut: on_timeout_slot_release())
+                duration_ms = max(0.0, (time.perf_counter() - started) * 1000.0)
+                return None, "timeout", "AI_PROVIDER_TIMEOUT", None, duration_ms, False
+            except Exception:
+                duration_ms = max(0.0, (time.perf_counter() - started) * 1000.0)
+                return None, "provider_error", "AI_PROVIDER_ERROR", None, duration_ms, True
+        finally:
+            executor.shutdown(wait=False, cancel_futures=True)
+
+        actual_cost = estimate_cost_usd(
+            input_tokens=raw_result.input_tokens,
+            output_tokens=raw_result.output_tokens,
+            input_cost_per_1k_tokens_usd=self._model_config.input_cost_per_1k_tokens_usd,
+            output_cost_per_1k_tokens_usd=self._model_config.output_cost_per_1k_tokens_usd,
+        )
+        actual_usage = TokenUsage(
+            input_tokens=raw_result.input_tokens,
+            output_tokens=raw_result.output_tokens,
+            estimated_cost_usd=actual_cost,
+            usage_estimated=False,
+        )
+        duration_ms = max(0.0, (time.perf_counter() - started) * 1000.0)
+        try:
+            validated_output = validate_structured_output(
+                raw_result.raw_text,
+                output_model,
+                max_output_bytes=self._budget_limits.max_output_bytes,
+                tool_registry=self._tool_registry,
+            )
+        except AIOutputValidationError:
+            return (
+                None,
+                "invalid_output",
+                "AI_OUTPUT_VALIDATION_FAILED",
+                actual_usage,
+                duration_ms,
+                True,
+            )
+
+        return validated_output, "succeeded", None, actual_usage, duration_ms, True

@@ -1069,6 +1069,159 @@
         "title": "Body_upload_dataset_endpoint_api_v1_projects__project_id__datasets_post",
         "type": "object"
       },
+      "BudgetListResponse": {
+        "additionalProperties": false,
+        "description": "Read-only bounded list of persisted workspace/project budgets.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/BudgetResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "cursor",
+          "limit",
+          "has_more"
+        ],
+        "title": "BudgetListResponse",
+        "type": "object"
+      },
+      "BudgetResponse": {
+        "additionalProperties": false,
+        "description": "Read-only durable budget status with exact 6-decimal USD strings.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "limit_usd": {
+            "title": "Limit Usd",
+            "type": "string"
+          },
+          "max_calls_per_workflow": {
+            "title": "Max Calls Per Workflow",
+            "type": "integer"
+          },
+          "max_concurrent_calls": {
+            "title": "Max Concurrent Calls",
+            "type": "integer"
+          },
+          "max_input_tokens_per_workflow": {
+            "title": "Max Input Tokens Per Workflow",
+            "type": "integer"
+          },
+          "max_output_tokens_per_workflow": {
+            "title": "Max Output Tokens Per Workflow",
+            "type": "integer"
+          },
+          "period_key": {
+            "title": "Period Key",
+            "type": "string"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "remaining_usd": {
+            "title": "Remaining Usd",
+            "type": "string"
+          },
+          "reserved_usd": {
+            "title": "Reserved Usd",
+            "type": "string"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "scope_type": {
+            "enum": [
+              "workspace_monthly",
+              "project"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "exhausted",
+              "suspended"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "scope_type",
+          "period_key",
+          "limit_usd",
+          "spent_usd",
+          "reserved_usd",
+          "remaining_usd",
+          "max_calls_per_workflow",
+          "max_input_tokens_per_workflow",
+          "max_output_tokens_per_workflow",
+          "max_concurrent_calls",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "BudgetResponse",
+        "type": "object"
+      },
       "CastTypeStep": {
         "additionalProperties": false,
         "properties": {
@@ -1498,6 +1651,149 @@
         "title": "ColumnSchemaRead",
         "type": "object"
       },
+      "ConversationCreateRequest": {
+        "additionalProperties": false,
+        "description": "Create a project-scoped conversation (client cannot supply ownership or status).",
+        "properties": {
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "title": "ConversationCreateRequest",
+        "type": "object"
+      },
+      "ConversationListResponse": {
+        "additionalProperties": false,
+        "description": "Bounded keyset-paginated list of conversations.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ConversationResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "cursor",
+          "limit",
+          "has_more"
+        ],
+        "title": "ConversationListResponse",
+        "type": "object"
+      },
+      "ConversationResponse": {
+        "additionalProperties": false,
+        "description": "Authoritative persisted conversation metadata.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "title": "Created By User Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "active",
+              "closed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "created_by_user_id",
+          "title",
+          "status",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "ConversationResponse",
+        "type": "object"
+      },
       "CurrentUserResponse": {
         "description": "Sanitized public current-user response contract aligned with API_SPECIFICATION.md.",
         "properties": {
@@ -1537,6 +1833,17 @@
         ],
         "title": "CurrentUserResponse",
         "type": "object"
+      },
+      "DataClassification": {
+        "description": "Approved security classification tiers from SECURITY_ARCHITECTURE.md.",
+        "enum": [
+          "public",
+          "internal",
+          "confidential",
+          "highly_sensitive"
+        ],
+        "title": "DataClassification",
+        "type": "string"
       },
       "DatasetApiRead": {
         "additionalProperties": false,
@@ -2888,6 +3195,338 @@
         ],
         "title": "MaterialityTier",
         "type": "string"
+      },
+      "MessageCreateRequest": {
+        "additionalProperties": false,
+        "description": "Submit a user message \u2014 role, trust_level, provider, and pricing are server-derived.",
+        "properties": {
+          "classification": {
+            "$ref": "#/components/schemas/DataClassification",
+            "default": "internal"
+          },
+          "contains_pii_flag": {
+            "default": false,
+            "title": "Contains Pii Flag",
+            "type": "boolean"
+          },
+          "content": {
+            "maxLength": 16384,
+            "minLength": 1,
+            "title": "Content",
+            "type": "string"
+          },
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content",
+          "expected_row_version"
+        ],
+        "title": "MessageCreateRequest",
+        "type": "object"
+      },
+      "MessageListResponse": {
+        "additionalProperties": false,
+        "description": "Bounded sequence-ordered message page.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MessageResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "cursor",
+          "limit",
+          "has_more"
+        ],
+        "title": "MessageListResponse",
+        "type": "object"
+      },
+      "MessageResponse": {
+        "additionalProperties": false,
+        "description": "Persisted message metadata & content with explicit mock/trust provenance.",
+        "properties": {
+          "actor_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Actor User Id"
+          },
+          "ai_usage_record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Usage Record Id"
+          },
+          "classification": {
+            "$ref": "#/components/schemas/DataClassification"
+          },
+          "contains_pii_flag": {
+            "title": "Contains Pii Flag",
+            "type": "boolean"
+          },
+          "content": {
+            "title": "Content",
+            "type": "string"
+          },
+          "conversation_id": {
+            "title": "Conversation Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "governance_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Governance Notice"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_mock": {
+            "default": false,
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "model": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Model"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "provider": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider"
+          },
+          "role": {
+            "enum": [
+              "user",
+              "assistant",
+              "system"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "sequence_number": {
+            "title": "Sequence Number",
+            "type": "integer"
+          },
+          "trust_level": {
+            "enum": [
+              "untrusted",
+              "system_notice"
+            ],
+            "title": "Trust Level",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "conversation_id",
+          "workspace_id",
+          "project_id",
+          "actor_user_id",
+          "ai_usage_record_id",
+          "role",
+          "sequence_number",
+          "content",
+          "classification",
+          "contains_pii_flag",
+          "trust_level",
+          "created_at"
+        ],
+        "title": "MessageResponse",
+        "type": "object"
+      },
+      "MessageSubmissionResponse": {
+        "additionalProperties": false,
+        "description": "Result of submitting a user message with governed mock-mode draft reply.",
+        "properties": {
+          "assistant_message": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MessageResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "conversation": {
+            "$ref": "#/components/schemas/ConversationResponse"
+          },
+          "reply_persistence_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reply Persistence Error"
+          },
+          "usage": {
+            "$ref": "#/components/schemas/MessageUsageRead"
+          },
+          "user_message": {
+            "$ref": "#/components/schemas/MessageResponse"
+          }
+        },
+        "required": [
+          "conversation",
+          "user_message",
+          "assistant_message",
+          "usage"
+        ],
+        "title": "MessageSubmissionResponse",
+        "type": "object"
+      },
+      "MessageUsageRead": {
+        "additionalProperties": false,
+        "description": "Exact usage metadata returned for a message submission (zero prompt/content leakage).",
+        "properties": {
+          "actual_usd": {
+            "title": "Actual Usd",
+            "type": "string"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "is_mock": {
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "overrun_usd": {
+            "title": "Overrun Usd",
+            "type": "string"
+          },
+          "project_budget_status": {
+            "title": "Project Budget Status",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "reserved_usd": {
+            "title": "Reserved Usd",
+            "type": "string"
+          },
+          "slot_released": {
+            "title": "Slot Released",
+            "type": "boolean"
+          },
+          "usage_estimated": {
+            "title": "Usage Estimated",
+            "type": "boolean"
+          },
+          "usage_record_id": {
+            "title": "Usage Record Id",
+            "type": "string"
+          },
+          "workspace_budget_status": {
+            "title": "Workspace Budget Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "usage_record_id",
+          "outcome",
+          "provider",
+          "model",
+          "is_mock",
+          "input_tokens",
+          "output_tokens",
+          "reserved_usd",
+          "actual_usd",
+          "overrun_usd",
+          "usage_estimated",
+          "slot_released",
+          "workspace_budget_status",
+          "project_budget_status"
+        ],
+        "title": "MessageUsageRead",
+        "type": "object"
       },
       "NormalizeCategoriesStep": {
         "additionalProperties": false,
@@ -4975,6 +5614,152 @@
         "title": "TransformationProposalRead",
         "type": "object"
       },
+      "UsageBreakdownItem": {
+        "additionalProperties": false,
+        "description": "Aggregated usage slice grouped by outcome, purpose, or model.",
+        "properties": {
+          "actual_usd": {
+            "title": "Actual Usd",
+            "type": "string"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "input_tokens": {
+            "title": "Input Tokens",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "output_tokens": {
+            "title": "Output Tokens",
+            "type": "integer"
+          },
+          "overrun_usd": {
+            "title": "Overrun Usd",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "calls",
+          "input_tokens",
+          "output_tokens",
+          "actual_usd",
+          "overrun_usd"
+        ],
+        "title": "UsageBreakdownItem",
+        "type": "object"
+      },
+      "UsageSummaryResponse": {
+        "additionalProperties": false,
+        "description": "Read-only aggregated AI usage summary (metadata only, exact 6-decimal USD).",
+        "properties": {
+          "allowed_calls": {
+            "title": "Allowed Calls",
+            "type": "integer"
+          },
+          "by_model": {
+            "items": {
+              "$ref": "#/components/schemas/UsageBreakdownItem"
+            },
+            "title": "By Model",
+            "type": "array"
+          },
+          "by_outcome": {
+            "items": {
+              "$ref": "#/components/schemas/UsageBreakdownItem"
+            },
+            "title": "By Outcome",
+            "type": "array"
+          },
+          "by_purpose": {
+            "items": {
+              "$ref": "#/components/schemas/UsageBreakdownItem"
+            },
+            "title": "By Purpose",
+            "type": "array"
+          },
+          "denied_calls": {
+            "title": "Denied Calls",
+            "type": "integer"
+          },
+          "overrun_usd": {
+            "title": "Overrun Usd",
+            "type": "string"
+          },
+          "period_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Period Key"
+          },
+          "reserved_usd": {
+            "title": "Reserved Usd",
+            "type": "string"
+          },
+          "scope_id": {
+            "title": "Scope Id",
+            "type": "string"
+          },
+          "scope_type": {
+            "enum": [
+              "workspace",
+              "project",
+              "workflow"
+            ],
+            "title": "Scope Type",
+            "type": "string"
+          },
+          "spent_usd": {
+            "title": "Spent Usd",
+            "type": "string"
+          },
+          "total_calls": {
+            "title": "Total Calls",
+            "type": "integer"
+          },
+          "total_input_tokens": {
+            "title": "Total Input Tokens",
+            "type": "integer"
+          },
+          "total_output_tokens": {
+            "title": "Total Output Tokens",
+            "type": "integer"
+          },
+          "unreleased_slots": {
+            "title": "Unreleased Slots",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scope_type",
+          "scope_id",
+          "period_key",
+          "total_calls",
+          "allowed_calls",
+          "denied_calls",
+          "unreleased_slots",
+          "reserved_usd",
+          "spent_usd",
+          "overrun_usd",
+          "total_input_tokens",
+          "total_output_tokens",
+          "by_outcome",
+          "by_purpose",
+          "by_model"
+        ],
+        "title": "UsageSummaryResponse",
+        "type": "object"
+      },
       "ValidationCheckListResponse": {
         "additionalProperties": false,
         "properties": {
@@ -6201,6 +6986,187 @@
         "tags": [
           "v1",
           "preprocessing"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}": {
+      "get": {
+        "operationId": "get_conversation_endpoint_api_v1_conversations__conversation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve metadata for an owned conversation",
+        "tags": [
+          "v1",
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/conversations/{conversation_id}/messages": {
+      "get": {
+        "operationId": "list_conversation_messages_endpoint_api_v1_conversations__conversation_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List messages in an owned conversation ordered by sequence number",
+        "tags": [
+          "v1",
+          "ai"
+        ]
+      },
+      "post": {
+        "operationId": "submit_conversation_message_endpoint_api_v1_conversations__conversation_id__messages_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conversation_id",
+            "required": true,
+            "schema": {
+              "title": "Conversation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MessageCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageSubmissionResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit a user message and receive a governed mock-mode non-authoritative reply",
+        "tags": [
+          "v1",
+          "ai"
         ]
       }
     },
@@ -7527,6 +8493,144 @@
         ]
       }
     },
+    "/api/v1/projects/{project_id}/conversations": {
+      "get": {
+        "operationId": "list_project_conversations_endpoint_api_v1_projects__project_id__conversations_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List conversations for an owned project",
+        "tags": [
+          "v1",
+          "ai"
+        ]
+      },
+      "post": {
+        "operationId": "create_conversation_endpoint_api_v1_projects__project_id__conversations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConversationCreateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConversationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create a project-scoped AI conversation (requires Idempotency-Key)",
+        "tags": [
+          "v1",
+          "ai"
+        ]
+      }
+    },
     "/api/v1/projects/{project_id}/datasets": {
       "get": {
         "description": "List datasets within an owned project using deterministic keyset pagination.",
@@ -7648,6 +8752,49 @@
         "tags": [
           "v1",
           "datasets"
+        ]
+      }
+    },
+    "/api/v1/projects/{project_id}/usage": {
+      "get": {
+        "operationId": "get_project_usage_endpoint_api_v1_projects__project_id__usage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "project_id",
+            "required": true,
+            "schema": {
+              "title": "Project Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve read-only aggregated AI usage metadata for an owned project",
+        "tags": [
+          "v1",
+          "ai"
         ]
       }
     },
@@ -8419,6 +9566,49 @@
         ]
       }
     },
+    "/api/v1/workflows/{workflow_id}/usage": {
+      "get": {
+        "operationId": "get_workflow_usage_endpoint_api_v1_workflows__workflow_id__usage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve read-only aggregated AI usage metadata for an owned workflow",
+        "tags": [
+          "v1",
+          "ai"
+        ]
+      }
+    },
     "/api/v1/workflows/{workflow_id}/validation-reports": {
       "get": {
         "operationId": "list_workflow_validation_reports_endpoint_api_v1_workflows__workflow_id__validation_reports_get",
@@ -8550,6 +9740,121 @@
         "tags": [
           "v1",
           "workspaces"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/budgets": {
+      "get": {
+        "operationId": "list_workspace_budgets_endpoint_api_v1_workspaces__workspace_id__budgets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BudgetListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List read-only persisted AI budgets for an owned workspace",
+        "tags": [
+          "v1",
+          "ai"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}/usage": {
+      "get": {
+        "operationId": "get_workspace_usage_endpoint_api_v1_workspaces__workspace_id__usage_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^\\d{4}-\\d{2}$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UsageSummaryResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve read-only aggregated AI usage metadata for an owned workspace",
+        "tags": [
+          "v1",
+          "ai"
         ]
       }
     },

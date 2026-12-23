@@ -167,7 +167,8 @@ def test_migration_0006_to_0007_to_0006_preserves_jobs_and_fk_integrity(tmp_path
             "validation_checks",
         }
         assert expected_new.issubset(table_names)
-        assert set(Base.metadata.tables.keys()).issubset(table_names)
+        later_phase_tables = {"budgets", "ai_usage_records", "conversations", "messages"}
+        assert (set(Base.metadata.tables.keys()) - later_phase_tables).issubset(table_names)
 
         with engine.begin() as conn:
             fk_issues = conn.execute(text("PRAGMA foreign_key_check")).fetchall()

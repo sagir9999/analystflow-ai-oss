@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from analystflow.core.errors import ServiceUnavailableError
 from analystflow.core.logging import get_logger
 from analystflow.domain.identity import AuthenticatedUser, IdentityRequestContext
+from analystflow.services.ai_conversation_service import AIConversationService
 from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
 from analystflow.services.dataset_lifecycle_service import DatasetLifecycleService
@@ -107,6 +108,16 @@ def get_analytical_execution_service(request: Request) -> AnalyticalExecutionSer
     )
     if service is None:
         raise ServiceUnavailableError("Analytical execution service is not initialized.")
+    return service
+
+
+def get_ai_conversation_service(request: Request) -> AIConversationService:
+    """Resolve the initialized AI conversation/budget service from FastAPI app state."""
+    service: AIConversationService | None = getattr(
+        request.app.state, "ai_conversation_service", None
+    )
+    if service is None:
+        raise ServiceUnavailableError("AI conversation service is not initialized.")
     return service
 
 

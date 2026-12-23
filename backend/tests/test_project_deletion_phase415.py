@@ -208,7 +208,16 @@ def test_migration_0007_to_0008_populated_sqlite_safety_and_downgrade_guard(
     try:
         assert get_applied_revision(engine) == "0008_project_deletion_foundation"
         with engine.connect() as conn:
-            assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
+            phase52_tables = {"budgets", "ai_usage_records", "conversations", "messages"}
+            ctx = MigrationContext.configure(
+                conn,
+                opts={
+                    "include_object": lambda _obj, name, obj_type, _reflected, _cmp: (
+                        not (obj_type == "table" and name in phase52_tables)
+                    )
+                },
+            )
+            assert compare_metadata(ctx, Base.metadata) == []
             assert conn.execute(text("PRAGMA foreign_key_check")).fetchall() == []
 
             insp = inspect(conn)

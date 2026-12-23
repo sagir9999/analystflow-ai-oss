@@ -33,6 +33,12 @@ from analystflow.domain.workspace_project import (
     ProjectUpdateRequest,
 )
 from analystflow.infrastructure.database.session import immediate_write_session_scope
+from analystflow.repositories.ai_models import (
+    AIUsageRecordModel,
+    BudgetModel,
+    ConversationModel,
+    MessageModel,
+)
 from analystflow.repositories.analytical_models import (
     AnalyticalPlanModel,
     AnalyticalResultModel,
@@ -456,6 +462,34 @@ def _count_blocking_project_references(
         select(func.count(ValidationReportModel.id)).where(
             ValidationReportModel.workspace_id == workspace_id,
             ValidationReportModel.project_id == project_id,
+        ),
+    )
+    _check(
+        "budgets",
+        select(func.count(BudgetModel.id)).where(
+            BudgetModel.workspace_id == workspace_id,
+            BudgetModel.project_id == project_id,
+        ),
+    )
+    _check(
+        "ai_usage_records",
+        select(func.count(AIUsageRecordModel.id)).where(
+            AIUsageRecordModel.workspace_id == workspace_id,
+            AIUsageRecordModel.project_id == project_id,
+        ),
+    )
+    _check(
+        "conversations",
+        select(func.count(ConversationModel.id)).where(
+            ConversationModel.workspace_id == workspace_id,
+            ConversationModel.project_id == project_id,
+        ),
+    )
+    _check(
+        "messages",
+        select(func.count(MessageModel.id)).where(
+            MessageModel.workspace_id == workspace_id,
+            MessageModel.project_id == project_id,
         ),
     )
     return blocking

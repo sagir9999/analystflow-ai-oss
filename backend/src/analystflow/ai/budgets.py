@@ -17,6 +17,40 @@ from analystflow.ai.schemas.contracts import AIBudgetLimits, TokenUsage
 from analystflow.core.errors import AIBudgetExceededError
 
 _COST_QUANT = Decimal("0.000001")
+MICRO_USD_PER_USD = 1_000_000
+
+
+def usd_to_micro_ceil(amount_usd: Decimal) -> int:
+    """Convert non-negative Decimal USD to exact integer micro-USD, rounding conservatively up."""
+    if amount_usd < Decimal("0"):
+        raise ValueError("USD amount must be non-negative.")
+    scaled = amount_usd * Decimal(MICRO_USD_PER_USD)
+    return int(scaled.to_integral_value(rounding=ROUND_CEILING))
+
+
+def micro_to_usd_str(amount_micro: int) -> str:
+    """Format exact integer micro-USD as a fixed 6-decimal USD string (e.g. '0.250000')."""
+    if amount_micro < 0:
+        raise ValueError("Micro-USD amount must be non-negative.")
+    dollars, remainder = divmod(amount_micro, MICRO_USD_PER_USD)
+    return f"{dollars}.{remainder:06d}"
+
+
+def estimate_cost_micro_usd(
+    *,
+    input_tokens: int,
+    output_tokens: int,
+    input_cost_per_1k_tokens_usd: Decimal,
+    output_cost_per_1k_tokens_usd: Decimal,
+) -> int:
+    """Compute exact integer micro-USD cost rounded conservatively up."""
+    if input_tokens < 0 or output_tokens < 0:
+        raise ValueError("Token counts must be non-negative.")
+    raw_usd = (
+        Decimal(input_tokens) * input_cost_per_1k_tokens_usd
+        + Decimal(output_tokens) * output_cost_per_1k_tokens_usd
+    ) / Decimal("1000")
+    return usd_to_micro_ceil(raw_usd)
 
 
 def estimate_cost_usd(
@@ -27,13 +61,13 @@ def estimate_cost_usd(
     output_cost_per_1k_tokens_usd: Decimal,
 ) -> Decimal:
     """Compute conservative rounded-up USD cost estimate with fixed decimal precision."""
-    if input_tokens < 0 or output_tokens < 0:
-        raise ValueError("Token counts must be non-negative.")
-    raw = (
-        Decimal(input_tokens) * input_cost_per_1k_tokens_usd
-        + Decimal(output_tokens) * output_cost_per_1k_tokens_usd
-    ) / Decimal("1000")
-    return raw.quantize(_COST_QUANT, rounding=ROUND_CEILING)
+    micro = estimate_cost_micro_usd(
+        input_tokens=input_tokens,
+        output_tokens=output_tokens,
+        input_cost_per_1k_tokens_usd=input_cost_per_1k_tokens_usd,
+        output_cost_per_1k_tokens_usd=output_cost_per_1k_tokens_usd,
+    )
+    return (Decimal(micro) / Decimal(MICRO_USD_PER_USD)).quantize(_COST_QUANT)
 
 
 @dataclass(frozen=True, slots=True)

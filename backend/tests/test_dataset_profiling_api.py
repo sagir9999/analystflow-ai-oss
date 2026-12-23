@@ -365,7 +365,7 @@ def test_migration_0005_failure_fencing_and_cross_tenant_isolation(tmp_path: Pat
     upgrade_database(mig_url)
     eng = create_database_engine(mig_url)
     try:
-        assert get_applied_revision(eng) == "0008_project_deletion_foundation"
+        assert get_applied_revision(eng) == "0009_ai_usage_budget_conversation_foundation"
         with eng.connect() as conn:
             assert {"jobs", "job_attempts", "dataset_profiles"}.issubset(
                 set(inspect(conn).get_table_names())
