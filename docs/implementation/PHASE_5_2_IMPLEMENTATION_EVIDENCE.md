@@ -7,7 +7,7 @@
 > **Hosted CI #15 Closure Evidence (Owner-Reported):** `AnalystFlow AI CI #15`, Date `2026-12-23`, Commit `e9aab6e`, Branch `main`, Status `Success`, Jobs `4/4 passed`, Duration `4m 22s` *(raw Linux stdout logs not directly inspected locally).*
 > **Migration Head:** `0009_ai_usage_budget_conversation_foundation` *(persistent local DB untouched at `0003_workspace_project_foundation`).*
 > **OpenAPI Paths:** `59` *(was `52`; `+7` new paths covering `9` approved operations).*
-> **Status:** Conditional finalization approved — final technical review fixes verified; ready for checkpoint commit (`28` reviewed files).
+> **Status:** Closed (`367e044794373eedc94b424fec5d1ab22e2bab5f`, `2026-12-23`; **Hosted CI #16 owner-reported overall pass**: `4/4` jobs, `5m 12s`; raw Linux stdout logs not directly inspected locally).
 
 ---
 
@@ -131,5 +131,5 @@ Explicitly authorized by Product Owner on `2026-12-23`:
 - **Confirmed-dead recovery is explicit:** No automated heartbeat/process-manager daemon exists in Phase 5.2; `reconcile_stale_reservations()` keeps expired slots locked unless `confirmed_dead_instance_ids` is supplied by trusted recovery.
 - **No LangGraph orchestration or frontend AI Analyst chat UI yet:** Deferred to Phases `5.3` and `5.6`.
 - **SQLite vs. PostgreSQL:** Verified locally on disposable SQLite databases (including multi-process `spawn` contention); PostgreSQL `SELECT ... FOR UPDATE` and RLS remain deferred to Phases 8–9.
-- **Hosted CI #15 raw Linux stdout logs:** Overall pass (`4/4` jobs, `4m 22s`) recorded as owner-reported; individual Linux logs were not inspected locally.
+- **Hosted CI #15 & #16 raw Linux stdout logs:** Overall passes (`CI #15`: `4/4` jobs, `4m 22s`; `CI #16` on `367e044`: `4/4` jobs, `5m 12s`, `2026-12-23`) recorded as owner-reported; individual Linux logs were not inspected locally.
 - **Persistent local DB:** Remains untouched at revision `0003_workspace_project_foundation`.

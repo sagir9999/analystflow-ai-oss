@@ -2988,6 +2988,81 @@
         "title": "JobAttemptsResponse",
         "type": "object"
       },
+      "JobCancelRequest": {
+        "additionalProperties": false,
+        "description": "Cancel a queued job or fence/mark cancel-requested on a running job.",
+        "properties": {
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "reason": {
+            "default": "owner_cancelled",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_row_version"
+        ],
+        "title": "JobCancelRequest",
+        "type": "object"
+      },
+      "JobCancelResponse": {
+        "additionalProperties": false,
+        "description": "Result of canceling a queued job or fencing a running job.",
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "fencing_token": {
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "termination_confirmed": {
+            "title": "Termination Confirmed",
+            "type": "boolean"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          }
+        },
+        "required": [
+          "job_id",
+          "workflow_id",
+          "status",
+          "fencing_token",
+          "row_version",
+          "termination_confirmed",
+          "detail"
+        ],
+        "title": "JobCancelResponse",
+        "type": "object"
+      },
       "JobRead": {
         "additionalProperties": false,
         "description": "Sanitized durable job status payload.",
@@ -5947,6 +6022,220 @@
         "title": "ValidationReportRead",
         "type": "object"
       },
+      "WorkflowCancelRequest": {
+        "additionalProperties": false,
+        "description": "Cancel a non-terminal workflow without fabricating termination of running workers.",
+        "properties": {
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "reason": {
+            "default": "owner_cancelled",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_row_version"
+        ],
+        "title": "WorkflowCancelRequest",
+        "type": "object"
+      },
+      "WorkflowControlResponse": {
+        "additionalProperties": false,
+        "description": "Authoritative persisted workflow control snapshot returned by mutations.",
+        "properties": {
+          "active_job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Job Id"
+          },
+          "cancel_requested_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Requested At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "title": "Created By User Id",
+            "type": "string"
+          },
+          "graph_schema_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Schema Version"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "last_error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Error Code"
+          },
+          "lineage_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lineage Id"
+          },
+          "max_retries": {
+            "title": "Max Retries",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "pause_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pause Reason"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "retry_count": {
+            "title": "Retry Count",
+            "type": "integer"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "running_jobs_remaining": {
+            "default": 0,
+            "title": "Running Jobs Remaining",
+            "type": "integer"
+          },
+          "stage": {
+            "enum": [
+              "ingestion_profiling",
+              "planning_g1",
+              "preparation_g2",
+              "execution_g3",
+              "reporting_g4",
+              "publication_passport"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "queued",
+              "running",
+              "awaiting_approval",
+              "awaiting_clarification",
+              "revision_required",
+              "rejected",
+              "validation_failed",
+              "paused",
+              "failed",
+              "cancelling",
+              "cancelled",
+              "completed",
+              "published"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "thread_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Thread Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "created_by_user_id",
+          "status",
+          "stage",
+          "thread_id",
+          "lineage_id",
+          "graph_schema_version",
+          "retry_count",
+          "max_retries",
+          "pause_reason",
+          "last_error_code",
+          "cancel_requested_at",
+          "row_version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WorkflowControlResponse",
+        "type": "object"
+      },
       "WorkflowCreateRequest": {
         "additionalProperties": false,
         "properties": {
@@ -5956,6 +6245,279 @@
           }
         },
         "title": "WorkflowCreateRequest",
+        "type": "object"
+      },
+      "WorkflowEventListResponse": {
+        "additionalProperties": false,
+        "description": "Bounded chronological list of workflow audit events.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowEventResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "cursor",
+          "limit",
+          "has_more"
+        ],
+        "title": "WorkflowEventListResponse",
+        "type": "object"
+      },
+      "WorkflowEventResponse": {
+        "additionalProperties": false,
+        "description": "Read-only chronological audit event filtered by workflow_id.",
+        "properties": {
+          "actor_user_id": {
+            "title": "Actor User Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "details": {
+            "additionalProperties": true,
+            "title": "Details",
+            "type": "object"
+          },
+          "entity_id": {
+            "title": "Entity Id",
+            "type": "string"
+          },
+          "entity_type": {
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "event_type": {
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "workflow_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Workflow Id"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "actor_user_id",
+          "event_type",
+          "entity_type",
+          "entity_id",
+          "summary",
+          "details",
+          "created_at"
+        ],
+        "title": "WorkflowEventResponse",
+        "type": "object"
+      },
+      "WorkflowJobItemResponse": {
+        "additionalProperties": false,
+        "description": "Read-only workflow-scoped job summary.",
+        "properties": {
+          "attempt_count": {
+            "title": "Attempt Count",
+            "type": "integer"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Id"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Detail"
+          },
+          "fencing_token": {
+            "title": "Fencing Token",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_type": {
+            "title": "Job Type",
+            "type": "string"
+          },
+          "max_attempts": {
+            "title": "Max Attempts",
+            "type": "integer"
+          },
+          "row_version": {
+            "title": "Row Version",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "job_type",
+          "status",
+          "fencing_token",
+          "attempt_count",
+          "max_attempts",
+          "dataset_version_id",
+          "error_code",
+          "error_detail",
+          "row_version",
+          "created_at",
+          "started_at",
+          "completed_at",
+          "updated_at"
+        ],
+        "title": "WorkflowJobItemResponse",
+        "type": "object"
+      },
+      "WorkflowJobListResponse": {
+        "additionalProperties": false,
+        "description": "Bounded list of jobs associated with a workflow.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowJobItemResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "cursor",
+          "limit",
+          "has_more"
+        ],
+        "title": "WorkflowJobListResponse",
         "type": "object"
       },
       "WorkflowListResponse": {
@@ -5996,6 +6558,166 @@
           "has_more"
         ],
         "title": "WorkflowListResponse",
+        "type": "object"
+      },
+      "WorkflowPauseRequest": {
+        "additionalProperties": false,
+        "description": "Safely pause a queued or running workflow preserving checkpoint state.",
+        "properties": {
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "reason": {
+            "default": "owner_requested",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "expected_row_version"
+        ],
+        "title": "WorkflowPauseRequest",
+        "type": "object"
+      },
+      "WorkflowProgressResponse": {
+        "additionalProperties": false,
+        "description": "Factual workflow progress counts \u2014 never fabricates completion percentages.",
+        "properties": {
+          "cancelled_jobs": {
+            "title": "Cancelled Jobs",
+            "type": "integer"
+          },
+          "cancelled_steps": {
+            "title": "Cancelled Steps",
+            "type": "integer"
+          },
+          "failed_jobs": {
+            "title": "Failed Jobs",
+            "type": "integer"
+          },
+          "failed_steps": {
+            "title": "Failed Steps",
+            "type": "integer"
+          },
+          "graph_schema_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graph Schema Version"
+          },
+          "interrupted_steps": {
+            "title": "Interrupted Steps",
+            "type": "integer"
+          },
+          "max_retries": {
+            "title": "Max Retries",
+            "type": "integer"
+          },
+          "pending_steps": {
+            "title": "Pending Steps",
+            "type": "integer"
+          },
+          "queued_jobs": {
+            "title": "Queued Jobs",
+            "type": "integer"
+          },
+          "retry_count": {
+            "title": "Retry Count",
+            "type": "integer"
+          },
+          "running_jobs": {
+            "title": "Running Jobs",
+            "type": "integer"
+          },
+          "running_steps": {
+            "title": "Running Steps",
+            "type": "integer"
+          },
+          "stage": {
+            "enum": [
+              "ingestion_profiling",
+              "planning_g1",
+              "preparation_g2",
+              "execution_g3",
+              "reporting_g4",
+              "publication_passport"
+            ],
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "queued",
+              "running",
+              "awaiting_approval",
+              "awaiting_clarification",
+              "revision_required",
+              "rejected",
+              "validation_failed",
+              "paused",
+              "failed",
+              "cancelling",
+              "cancelled",
+              "completed",
+              "published"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "succeeded_jobs": {
+            "title": "Succeeded Jobs",
+            "type": "integer"
+          },
+          "succeeded_steps": {
+            "title": "Succeeded Steps",
+            "type": "integer"
+          },
+          "total_steps": {
+            "title": "Total Steps",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "status",
+          "stage",
+          "graph_schema_version",
+          "total_steps",
+          "pending_steps",
+          "interrupted_steps",
+          "running_steps",
+          "succeeded_steps",
+          "failed_steps",
+          "cancelled_steps",
+          "queued_jobs",
+          "running_jobs",
+          "succeeded_jobs",
+          "failed_jobs",
+          "cancelled_jobs",
+          "retry_count",
+          "max_retries",
+          "updated_at"
+        ],
+        "title": "WorkflowProgressResponse",
         "type": "object"
       },
       "WorkflowRead": {
@@ -6048,6 +6770,64 @@
         "title": "WorkflowRead",
         "type": "object"
       },
+      "WorkflowResumeRequest": {
+        "additionalProperties": false,
+        "description": "Resume a paused or interrupted workflow using authoritative DB references.",
+        "properties": {
+          "approval_decision_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Decision Id"
+          },
+          "expected_canonical_hash": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Canonical Hash"
+          },
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_row_version"
+        ],
+        "title": "WorkflowResumeRequest",
+        "type": "object"
+      },
+      "WorkflowRetryRequest": {
+        "additionalProperties": false,
+        "description": "Retry a failed workflow strictly within configured recoverable retry bounds.",
+        "properties": {
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_row_version"
+        ],
+        "title": "WorkflowRetryRequest",
+        "type": "object"
+      },
       "WorkflowStage": {
         "enum": [
           "ingestion_profiling",
@@ -6059,6 +6839,61 @@
         ],
         "title": "WorkflowStage",
         "type": "string"
+      },
+      "WorkflowStartRequest": {
+        "additionalProperties": false,
+        "description": "Start a draft workflow (server derives thread_id, lineage_id, and graph_schema_version).",
+        "properties": {
+          "dataset_version_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dataset Version Id"
+          },
+          "expected_row_version": {
+            "minimum": 1.0,
+            "title": "Expected Row Version",
+            "type": "integer"
+          },
+          "plan_version_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plan Version Id"
+          },
+          "transformation_proposal_id": {
+            "anyOf": [
+              {
+                "maxLength": 36,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Transformation Proposal Id"
+          }
+        },
+        "required": [
+          "expected_row_version"
+        ],
+        "title": "WorkflowStartRequest",
+        "type": "object"
       },
       "WorkflowStatus": {
         "enum": [
@@ -6079,6 +6914,197 @@
         ],
         "title": "WorkflowStatus",
         "type": "string"
+      },
+      "WorkflowStepListResponse": {
+        "additionalProperties": false,
+        "description": "Bounded ordered list of workflow steps.",
+        "properties": {
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          },
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WorkflowStepResponse"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "cursor",
+          "limit",
+          "has_more"
+        ],
+        "title": "WorkflowStepListResponse",
+        "type": "object"
+      },
+      "WorkflowStepResponse": {
+        "additionalProperties": false,
+        "description": "Read-only persisted workflow step record.",
+        "properties": {
+          "approval_request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Approval Request Id"
+          },
+          "attempt_count": {
+            "title": "Attempt Count",
+            "type": "integer"
+          },
+          "completed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Completed At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Code"
+          },
+          "error_detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error Detail"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          },
+          "node_name": {
+            "title": "Node Name",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "sequence_number": {
+            "title": "Sequence Number",
+            "type": "integer"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "queued",
+              "running",
+              "interrupted",
+              "succeeded",
+              "failed",
+              "skipped",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "step_key": {
+            "title": "Step Key",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "workflow_id",
+          "step_key",
+          "node_name",
+          "sequence_number",
+          "status",
+          "job_id",
+          "approval_request_id",
+          "attempt_count",
+          "error_code",
+          "error_detail",
+          "started_at",
+          "completed_at",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "WorkflowStepResponse",
+        "type": "object"
       },
       "WorksheetInfo": {
         "additionalProperties": false,
@@ -7934,6 +8960,75 @@
         ]
       }
     },
+    "/api/v1/jobs/{job_id}/cancel": {
+      "post": {
+        "operationId": "cancel_job_endpoint_api_v1_jobs__job_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "title": "Job Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JobCancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobCancelResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel a queued job or fence a running job without fabricating termination",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
     "/api/v1/me": {
       "get": {
         "description": "Return minimal safe identity details after backend policy verification.",
@@ -9384,6 +10479,130 @@
         ]
       }
     },
+    "/api/v1/workflows/{workflow_id}/cancel": {
+      "post": {
+        "operationId": "cancel_workflow_endpoint_api_v1_workflows__workflow_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowCancelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowControlResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel a non-terminal workflow and fence running jobs",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/events": {
+      "get": {
+        "operationId": "list_workflow_events_endpoint_api_v1_workflows__workflow_id__events_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowEventListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List chronological audit events for an owned workflow",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
     "/api/v1/workflows/{workflow_id}/executions": {
       "get": {
         "operationId": "list_workflow_executions_endpoint_api_v1_workflows__workflow_id__executions_get",
@@ -9427,6 +10646,173 @@
         ]
       }
     },
+    "/api/v1/workflows/{workflow_id}/jobs": {
+      "get": {
+        "operationId": "list_workflow_jobs_endpoint_api_v1_workflows__workflow_id__jobs_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowJobListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List durable jobs linked to an owned workflow",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/pause": {
+      "post": {
+        "operationId": "pause_workflow_endpoint_api_v1_workflows__workflow_id__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowPauseRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowControlResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Safely pause a queued or running workflow",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/progress": {
+      "get": {
+        "operationId": "get_workflow_progress_endpoint_api_v1_workflows__workflow_id__progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowProgressResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retrieve factual workflow step and job progress counts",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
     "/api/v1/workflows/{workflow_id}/results": {
       "get": {
         "operationId": "list_workflow_results_endpoint_api_v1_workflows__workflow_id__results_get",
@@ -9467,6 +10853,284 @@
         "tags": [
           "v1",
           "analytical"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/resume": {
+      "post": {
+        "operationId": "resume_workflow_endpoint_api_v1_workflows__workflow_id__resume_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowResumeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowControlResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Resume an interrupted or paused workflow after authoritative DB revalidation",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/retry": {
+      "post": {
+        "operationId": "retry_workflow_endpoint_api_v1_workflows__workflow_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowRetryRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowControlResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry a failed workflow within bounded recoverable retry limits",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/start": {
+      "post": {
+        "operationId": "start_workflow_endpoint_api_v1_workflows__workflow_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkflowStartRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowControlResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start a draft workflow durably using LangGraph checkpointing",
+        "tags": [
+          "v1",
+          "workflows"
+        ]
+      }
+    },
+    "/api/v1/workflows/{workflow_id}/steps": {
+      "get": {
+        "operationId": "list_workflow_steps_endpoint_api_v1_workflows__workflow_id__steps_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "workflow_id",
+            "required": true,
+            "schema": {
+              "title": "Workflow Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkflowStepListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List ordered durable workflow steps",
+        "tags": [
+          "v1",
+          "workflows"
         ]
       }
     },

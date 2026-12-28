@@ -103,6 +103,7 @@ def test_storage_metadata_migration_0004_upgrade_constraints_and_downgrade(
                 "ai_usage_records",
                 "conversations",
                 "messages",
+                "workflow_steps",
             }
             mig_ctx = MigrationContext.configure(
                 conn,

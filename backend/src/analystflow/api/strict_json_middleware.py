@@ -32,6 +32,12 @@ _STRICT_JSON_POST_PATTERNS = (
     re.compile(r"^/api/v1/datasets/[^/]+/restorations$"),
     re.compile(r"^/api/v1/projects/[^/]+/conversations$"),
     re.compile(r"^/api/v1/conversations/[^/]+/messages$"),
+    re.compile(r"^/api/v1/workflows/[^/]+/start$"),
+    re.compile(r"^/api/v1/workflows/[^/]+/pause$"),
+    re.compile(r"^/api/v1/workflows/[^/]+/resume$"),
+    re.compile(r"^/api/v1/workflows/[^/]+/cancel$"),
+    re.compile(r"^/api/v1/workflows/[^/]+/retry$"),
+    re.compile(r"^/api/v1/jobs/[^/]+/cancel$"),
 )
 _STRICT_JSON_PATCH_PATTERNS = (re.compile(r"^/api/v1/datasets/[^/]+$"),)
 _MAX_STRICT_JSON_BYTES = 1024 * 1024

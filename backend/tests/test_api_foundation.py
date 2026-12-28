@@ -91,6 +91,16 @@ def test_development_openapi_docs_and_route_scope() -> None:
         "/api/v1/projects/{project_id}/usage",
         "/api/v1/workspaces/{workspace_id}/budgets",
         "/api/v1/workflows/{workflow_id}/usage",
+        "/api/v1/workflows/{workflow_id}/start",
+        "/api/v1/workflows/{workflow_id}/pause",
+        "/api/v1/workflows/{workflow_id}/resume",
+        "/api/v1/workflows/{workflow_id}/cancel",
+        "/api/v1/workflows/{workflow_id}/retry",
+        "/api/v1/workflows/{workflow_id}/steps",
+        "/api/v1/workflows/{workflow_id}/events",
+        "/api/v1/workflows/{workflow_id}/progress",
+        "/api/v1/workflows/{workflow_id}/jobs",
+        "/api/v1/jobs/{job_id}/cancel",
     }
 
 

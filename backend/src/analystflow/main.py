@@ -45,6 +45,7 @@ from analystflow.services.identity_service import (
 from analystflow.services.preprocessing_service import GovernedPreprocessingService
 from analystflow.services.profiling_service import DatasetProfilingService
 from analystflow.services.storage_lifecycle_service import StorageLifecycleService
+from analystflow.services.workflow_orchestration_service import WorkflowOrchestrationService
 from analystflow.storage import LocalFilesystemStorageAdapter, StorageError
 
 _logger = get_logger("analystflow.app")
@@ -101,8 +102,13 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         preprocessing_service: GovernedPreprocessingService | None = None
         analytical_execution_service: AnalyticalExecutionService | None = None
         ai_conversation_service: AIConversationService | None = None
+        workflow_orchestration_service: WorkflowOrchestrationService | None = None
         if db_status.status == "ready":
             ai_conversation_service = AIConversationService(
+                settings=settings,
+                session_factory=session_factory,
+            )
+            workflow_orchestration_service = WorkflowOrchestrationService(
                 settings=settings,
                 session_factory=session_factory,
             )
@@ -155,6 +161,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.preprocessing_service = preprocessing_service
         app.state.analytical_execution_service = analytical_execution_service
         app.state.ai_conversation_service = ai_conversation_service
+        app.state.workflow_orchestration_service = workflow_orchestration_service
         app.state.expected_db_revision = expected_revision
         app.state.startup_error = None
         app.state.lifespan_ready = True
@@ -173,6 +180,9 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         _logger.error("app_startup_failed", error_category=type(exc).__name__)
         raise
     finally:
+        wf_svc = getattr(app.state, "workflow_orchestration_service", None)
+        if wf_svc is not None:
+            await anyio.to_thread.run_sync(wf_svc.close)
         active_engine = getattr(app.state, "engine", None) or engine
         if active_engine is not None:
             await anyio.to_thread.run_sync(active_engine.dispose)
@@ -185,6 +195,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.preprocessing_service = None
         app.state.analytical_execution_service = None
         app.state.ai_conversation_service = None
+        app.state.workflow_orchestration_service = None
         app.state.lifespan_ready = False
         _logger.info("app_shutdown", app_env=settings.app_env, app_version=settings.app_version)
 

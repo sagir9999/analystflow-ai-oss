@@ -16,6 +16,7 @@ from analystflow.services.identity_provider import UNTRUSTED_IDENTITY_HEADERS, I
 from analystflow.services.identity_service import resolve_authenticated_user
 from analystflow.services.preprocessing_service import GovernedPreprocessingService
 from analystflow.services.profiling_service import DatasetProfilingService
+from analystflow.services.workflow_orchestration_service import WorkflowOrchestrationService
 
 _logger = get_logger("analystflow.api.auth")
 
@@ -118,6 +119,16 @@ def get_ai_conversation_service(request: Request) -> AIConversationService:
     )
     if service is None:
         raise ServiceUnavailableError("AI conversation service is not initialized.")
+    return service
+
+
+def get_workflow_orchestration_service(request: Request) -> WorkflowOrchestrationService:
+    """Resolve the initialized LangGraph workflow orchestration service from app state."""
+    service: WorkflowOrchestrationService | None = getattr(
+        request.app.state, "workflow_orchestration_service", None
+    )
+    if service is None:
+        raise ServiceUnavailableError("Workflow orchestration service is not initialized.")
     return service
 
 

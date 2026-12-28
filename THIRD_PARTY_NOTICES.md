@@ -4,7 +4,7 @@
 
 This repository distributes source code only and does **not** vendor Python virtual environments (`.venv/`) or Node.js packages (`node_modules/`). All third-party dependencies are installed from locked manifests (`backend/uv.lock` and `frontend/package-lock.json`) and remain subject to their respective upstream licenses and copyright notices.
 
-> **Audit Scope:** Versions and licenses below reflect the locked local environment audited on `2026-12-21` (`67` third-party Python distributions and `544` locked npm entries). Zero strong-copyleft (`GPL`/`AGPL`), source-available (`SSPL`/`BUSL`), non-commercial, or unknown licenses were found. Planned future dependencies (`scipy`, `scikit-learn`, `statsmodels`, `langgraph`, etc.) must be audited before addition.
+> **Audit Scope:** Versions and licenses below reflect the locked local environment updated on `2026-12-23` (`94` third-party Python distributions including Phase 5.3 LangGraph orchestration packages, and `544` locked npm entries). Zero strong-copyleft (`GPL`/`AGPL`), source-available (`SSPL`/`BUSL`), non-commercial, or unknown licenses were found. Planned future dependencies (`scipy`, `scikit-learn`, `statsmodels`, etc.) must be audited before addition.
 
 ---
 
@@ -13,6 +13,7 @@ This repository distributes source code only and does **not** vendor Python virt
 | Ecosystem | Package | Locked Version | License | Scope | Compliance & Attribution Notes |
 | --- | --- | --- | --- | --- | --- |
 | **Python** | `certifi` | `2026.11.20` | `MPL-2.0` | Transitive runtime (`httpcore`, `httpx`, `requests`) | File-level weak copyleft. Compatible with MIT when used unmodified as a separate dependency. Upstream source and license text are available via PyPI / `certifi`. |
+| **Python** | `meteorjson` | `3.13.0` | `MPL-2.0 AND (Apache-2.0 OR MIT)` | Transitive runtime (`langgraph-checkpoint-sqlite`) | File-level weak copyleft option alongside permissive terms. Compatible with MIT when used unmodified as a separate dependency. |
 | **Node.js** | `caniuse-lite` | `1.0.30001832` | `CC-BY-4.0` | Transitive runtime (`next` toolchain) | Attribution required for redistributed bundles: data sourced from [Can I Use](https://caniuse.com/) (`caniuse-lite` by Andrey Sitnik / Fyrd). |
 | **Node.js** | `axe-core` | `4.14.1` | `MPL-2.0` | Transitive dev-only (`eslint-plugin-jsx-a11y`) | File-level weak copyleft; development linting only. Not bundled in production runtime output. |
 | **Node.js** | `lightningcss` *(+ 11 platform binaries)* | `1.33.0` | `MPL-2.0` | Transitive dev-only (`@tailwindcss/node`, `vite`) | File-level weak copyleft; build/dev tooling only. Compatible with MIT when unmodified. |
@@ -29,6 +30,8 @@ This repository distributes source code only and does **not** vendor Python virt
 | `duckdb` | `2.0.1` | MIT |
 | `fastapi` | `0.165.2` | MIT |
 | `httpx` | `0.29.0` | BSD-3-Clause |
+| `langgraph` | `1.3.6` | MIT |
+| `langgraph-checkpoint-sqlite` | `3.2.0` | MIT |
 | `numpy` | `2.5.5` | `BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0` |
 | `openpyxl` | `3.1.5` | MIT |
 | `pandas` | `3.1.2` | BSD-3-Clause |
@@ -41,7 +44,7 @@ This repository distributes source code only and does **not** vendor Python virt
 
 *Development-only Python dependencies (`pip-audit==2.10.1`, `pyright==1.1.414`, `pytest==9.2.0`, `pytest-cov==7.1.0`, `ruff==0.17.6`) are licensed under `Apache-2.0` or `MIT`.*
 
-*Transitive Python summary (`67` third-party packages total): `66` permissive (`MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `PSF-2.0`, `0BSD`, `CC0-1.0`, `Zlib`) and `1` weak-copyleft (`certifi`, `MPL-2.0`).*
+*Transitive Python summary (`94` third-party packages total): `92` permissive (`MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `PSF-2.0`, `0BSD`, `CC0-1.0`, `Zlib`) and `2` weak-copyleft (`certifi` `MPL-2.0`, `meteorjson` `MPL-2.0 AND (Apache-2.0 OR MIT)`). `sqlite-vec==0.1.9` (`MIT OR Apache-2.0`) is installed solely as an unavoidable transitive dependency of `langgraph-checkpoint-sqlite==3.2.0`; vector storage, similarity search, embeddings, and SQLite vector extensions are NOT initialized or used.*
 
 ---
 

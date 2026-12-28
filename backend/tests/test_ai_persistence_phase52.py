@@ -324,10 +324,37 @@ def test_migration_0009_populated_upgrade_downgrade_and_safety_refusal(tmp_path:
         with engine.connect() as conn:
             tables = set(inspect(conn).get_table_names())
             assert {"budgets", "ai_usage_records", "conversations", "messages"}.issubset(tables)
-            # Explicitly excluded tables must NOT exist.
+            # Explicitly excluded tables must NOT exist at revision 0009.
             assert "workflow_steps" not in tables
             assert "objective_versions" not in tables
-            assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
+            phase53_wf_cols = {
+                "thread_id",
+                "lineage_id",
+                "graph_schema_version",
+                "retry_count",
+                "max_retries",
+                "pause_reason",
+                "last_error_code",
+                "cancel_requested_at",
+            }
+            ctx = MigrationContext.configure(
+                conn,
+                opts={
+                    "include_object": lambda obj, name, obj_type, _reflected, _cmp: (
+                        not (
+                            (obj_type == "table" and name == "workflow_steps")
+                            or (
+                                obj_type == "column"
+                                and getattr(getattr(obj, "table", None), "name", None)
+                                == "workflows"
+                                and name in phase53_wf_cols
+                            )
+                            or (obj_type == "index" and name == "uq_workflows_thread_id")
+                        )
+                    )
+                },
+            )
+            assert compare_metadata(ctx, Base.metadata) == []
             assert conn.execute(text("PRAGMA foreign_key_check")).fetchall() == []
             assert conn.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
 

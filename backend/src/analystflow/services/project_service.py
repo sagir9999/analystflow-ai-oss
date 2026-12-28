@@ -56,6 +56,7 @@ from analystflow.repositories.preprocessing_models import (
     TransformationExecutionModel,
     TransformationProposalModel,
     WorkflowModel,
+    WorkflowStepModel,
 )
 from analystflow.repositories.preprocessing_repository import PreprocessingRepository
 from analystflow.repositories.profiling_models import (
@@ -490,6 +491,13 @@ def _count_blocking_project_references(
         select(func.count(MessageModel.id)).where(
             MessageModel.workspace_id == workspace_id,
             MessageModel.project_id == project_id,
+        ),
+    )
+    _check(
+        "workflow_steps",
+        select(func.count(WorkflowStepModel.id)).where(
+            WorkflowStepModel.workspace_id == workspace_id,
+            WorkflowStepModel.project_id == project_id,
         ),
     )
     return blocking

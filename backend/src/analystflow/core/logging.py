@@ -51,7 +51,7 @@ def configure_logging(log_level: str = "INFO") -> None:
         force=True,
     )
     # Prevent third-party HTTP/access loggers from emitting raw URLs/query strings at INFO.
-    for noisy_logger in ("httpx", "httpcore", "uvicorn.access"):
+    for noisy_logger in ("httpx", "httpcore", "httpx2", "httpcore2", "uvicorn.access"):
         logging.getLogger(noisy_logger).setLevel(logging.WARNING)
 
     structlog.configure(
