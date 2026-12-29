@@ -89,6 +89,16 @@ export const queryKeys = {
       ["workflows", "results", { userId, workspaceId, workflowId }] as const,
     validationReports: (userId: string | null, workspaceId: string | null, workflowId: string) =>
       ["workflows", "validation-reports", { userId, workspaceId, workflowId }] as const,
+    steps: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "steps", { userId, workspaceId, workflowId }] as const,
+    events: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "events", { userId, workspaceId, workflowId }] as const,
+    progress: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "progress", { userId, workspaceId, workflowId }] as const,
+    jobs: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "jobs", { userId, workspaceId, workflowId }] as const,
+    usage: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["workflows", "usage", { userId, workspaceId, workflowId }] as const,
   },
   analyticalTools: {
     all: ["analytical-tools"] as const,
@@ -153,5 +163,36 @@ export const queryKeys = {
       ["approval-requests", "decisions", { userId, workspaceId, requestId }] as const,
     invalidations: (userId: string | null, workspaceId: string | null, requestId: string) =>
       ["approval-requests", "invalidations", { userId, workspaceId, requestId }] as const,
+  },
+  conversations: {
+    all: ["conversations"] as const,
+    list: (
+      userId: string | null,
+      workspaceId: string | null,
+      projectId: string,
+      cursor: string | null,
+      limit: number,
+    ) => ["conversations", "list", { userId, workspaceId, projectId, cursor, limit }] as const,
+    detail: (userId: string | null, workspaceId: string | null, conversationId: string) =>
+      ["conversations", "detail", { userId, workspaceId, conversationId }] as const,
+    messages: (userId: string | null, workspaceId: string | null, conversationId: string) =>
+      ["conversations", "messages", { userId, workspaceId, conversationId }] as const,
+  },
+  budgets: {
+    all: ["budgets"] as const,
+    list: (userId: string | null, workspaceId: string | null, limit: number) =>
+      ["budgets", "list", { userId, workspaceId, limit }] as const,
+  },
+  usage: {
+    all: ["usage"] as const,
+    workspace: (
+      userId: string | null,
+      workspaceId: string | null,
+      periodKey: string | null,
+    ) => ["usage", "workspace", { userId, workspaceId, periodKey }] as const,
+    project: (userId: string | null, workspaceId: string | null, projectId: string) =>
+      ["usage", "project", { userId, workspaceId, projectId }] as const,
+    workflow: (userId: string | null, workspaceId: string | null, workflowId: string) =>
+      ["usage", "workflow", { userId, workspaceId, workflowId }] as const,
   },
 } as const;

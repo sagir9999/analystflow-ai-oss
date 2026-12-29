@@ -64,6 +64,27 @@ export interface PlanStepInput {
   readonly rationale?: string | null;
 }
 
+export type PlanSourceMode = "manual" | "ai_assisted";
+
+export type PlanCreationOutcome = "draft_created" | "clarification_required";
+
+export type ObjectiveVersionStatus = "confirmed" | "needs_clarification";
+
+export interface ObjectiveVersionRead {
+  readonly id: string;
+  readonly workspace_id: string;
+  readonly project_id: string;
+  readonly created_by_user_id: string;
+  readonly version_number: number;
+  readonly objective_text: string;
+  readonly status: ObjectiveVersionStatus;
+  readonly missing_information: readonly string[];
+  readonly source_mode: PlanSourceMode;
+  readonly ai_usage_record_id: string | null;
+  readonly canonical_hash: string;
+  readonly created_at: string;
+}
+
 export interface AnalyticalPlanCreateRequest {
   readonly workflow_id: string;
   readonly dataset_version_id: string;
@@ -72,6 +93,7 @@ export interface AnalyticalPlanCreateRequest {
   readonly assumptions: readonly string[];
   readonly expected_outputs: readonly string[];
   readonly rationale?: string | null;
+  readonly mode?: PlanSourceMode;
   readonly steps: readonly PlanStepInput[];
 }
 
@@ -81,6 +103,9 @@ export interface AnalyticalPlanRevisionRequest {
   readonly assumptions: readonly string[];
   readonly expected_outputs: readonly string[];
   readonly rationale?: string | null;
+  readonly objective?: string | null;
+  readonly feedback?: string | null;
+  readonly mode?: PlanSourceMode;
   readonly steps: readonly PlanStepInput[];
 }
 
@@ -115,6 +140,9 @@ export interface PlanVersionRead {
   readonly canonical_schema_version: string;
   readonly canonical_hash: string;
   readonly status: PlanVersionStatus;
+  readonly source_mode?: PlanSourceMode;
+  readonly objective_version_id?: string | null;
+  readonly ai_usage_record_id?: string | null;
   readonly row_version: number;
   readonly created_at: string;
   readonly updated_at: string;
@@ -139,7 +167,33 @@ export interface AnalyticalPlanDetailRead {
   readonly plan: AnalyticalPlanRead;
   readonly active_version: PlanVersionRead | null;
   readonly steps: readonly PlanStepRead[];
+  readonly outcome?: PlanCreationOutcome;
+  readonly objective_version?: ObjectiveVersionRead | null;
+  readonly ai_usage_record_id?: string | null;
+  readonly governance_notice?: string | null;
+  readonly missing_information?: readonly string[];
 }
+
+export interface AnalyticalPlanClarificationResponse {
+  readonly outcome: "clarification_required";
+  readonly workflow_id: string;
+  readonly workflow_status: string;
+  readonly dataset_version_id: string;
+  readonly objective_version: ObjectiveVersionRead;
+  readonly missing_information: readonly string[];
+  readonly summary: string;
+  readonly ai_usage_record_id: string;
+  readonly is_mock?: boolean;
+  readonly governance_notice?: string;
+}
+
+export type AnalyticalPlanCreateResponse =
+  | AnalyticalPlanDetailRead
+  | AnalyticalPlanClarificationResponse;
+
+export type AnalyticalPlanRevisionResponse =
+  | PlanVersionRead
+  | AnalyticalPlanClarificationResponse;
 
 export interface AnalyticalPlanListResponse {
   readonly items: readonly AnalyticalPlanRead[];

@@ -56,5 +56,6 @@ export async function POST(
     request,
     bodyText: body.bodyText,
     timeoutMs: 30_000,
+    optionalIdempotencyKey: true,
   });
 }

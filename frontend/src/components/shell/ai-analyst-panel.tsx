@@ -1,7 +1,10 @@
 "use client";
 
-import { Bot, ShieldAlert, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { ArrowRight, Bot, ShieldAlert, X } from "lucide-react";
+import { useSessionWorkspace } from "@/components/providers/app-providers";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { StatusLabel } from "@/components/ui/status-label";
 
@@ -10,14 +13,22 @@ export interface AiAnalystPanelProps {
   readonly onClose: () => void;
 }
 
-const PLANNED_AI_CAPABILITIES = [
+const CAPABILITIES = [
   "Interpret business objectives into structured, versioned analytical plans.",
-  "Summarize dataset quality signals and propose governed preparation steps.",
-  "Link insights directly to verified backend analytical results and caveats.",
+  "Exchange scoped conversation messages with backend privacy and budget enforcement.",
+  "Hand off unapproved drafts strictly to Gate G1 human review before execution.",
 ] as const;
 
+const PROJECT_PATH_RE = /^\/projects\/([0-9a-f-]{36})(?:\/|$)/i;
+
 export function AiAnalystPanel({ open, onClose }: AiAnalystPanelProps) {
+  const pathname = usePathname() || "";
+  const { hasActiveSessionAndWorkspace } = useSessionWorkspace();
+
   if (!open) return null;
+
+  const match = PROJECT_PATH_RE.exec(pathname);
+  const activeProjectId = match?.[1] ?? null;
 
   return (
     <>
@@ -55,23 +66,36 @@ export function AiAnalystPanel({ open, onClose }: AiAnalystPanelProps) {
 
         <div className="flex-1 space-y-4 overflow-y-auto p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <StatusLabel tone="ai" label="Not connected" />
-            <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
-              Phase 5 AI Gateway Pending
-            </span>
+            {hasActiveSessionAndWorkspace ? (
+              <>
+                <StatusLabel tone="ai" label="Mock mode (offline)" />
+                <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                  No Live Provider
+                </span>
+              </>
+            ) : (
+              <>
+                <StatusLabel tone="ai" label="Not connected" />
+                <span className="font-mono text-[11px] text-[var(--color-text-muted)]">
+                  Phase 5 AI Gateway Pending
+                </span>
+              </>
+            )}
           </div>
 
           <Card elevated>
             <CardContent className="space-y-3 p-4">
               <h3 className="text-xs font-semibold tracking-wide text-[var(--color-text-primary)] uppercase">
-                Planned Assistant Capabilities
+                {hasActiveSessionAndWorkspace
+                  ? "Offline Mock Mode Ready"
+                  : "Planned Assistant Capabilities"}
               </h3>
               <p className="text-xs text-[var(--color-text-secondary)]">
-                The AI Analyst will propose analytical plans, data transformations, and
-                evidence-linked interpretations using registered backend tools only.
+                The AI Analyst proposes analytical plans using the 24-tool planning registry only;
+                no live external AI providers are enabled.
               </p>
               <ul className="space-y-2 text-xs text-[var(--color-text-secondary)]">
-                {PLANNED_AI_CAPABILITIES.map((item) => (
+                {CAPABILITIES.map((item) => (
                   <li key={item} className="flex items-start gap-2">
                     <span
                       aria-hidden="true"
@@ -103,13 +127,41 @@ export function AiAnalystPanel({ open, onClose }: AiAnalystPanelProps) {
         </div>
 
         <div className="border-t border-[var(--color-border-subtle)] bg-[var(--color-bg-inset)]/90 p-4">
-          <p className="text-xs font-medium text-[var(--color-text-secondary)]">
-            Assistant Messaging Unavailable
-          </p>
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
-            Prompt submission is disabled in this design shell until backend orchestration and the
-            privacy/budget gateway are connected.
-          </p>
+          {hasActiveSessionAndWorkspace ? (
+            <div className="space-y-2">
+              <p className="text-xs font-medium text-[var(--color-text-primary)]">
+                Open Project AI Analyst
+              </p>
+              <p className="text-xs text-[var(--color-text-muted)]">
+                Conversations, plan drafting, workflow controls, and budget views live inside the
+                project workspace.
+              </p>
+              <Link
+                href={
+                  activeProjectId
+                    ? `/projects/${encodeURIComponent(activeProjectId)}/analyst`
+                    : "/projects"
+                }
+                onClick={onClose}
+                className={`${buttonClasses("primary", "sm")} w-full justify-center`}
+              >
+                <span>
+                  {activeProjectId ? "Open AI Analyst Workspace" : "Choose a Project"}
+                </span>
+                <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+          ) : (
+            <>
+              <p className="text-xs font-medium text-[var(--color-text-secondary)]">
+                Assistant Messaging Unavailable
+              </p>
+              <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+                Prompt submission is disabled in this design shell until backend orchestration and
+                the privacy/budget gateway are connected.
+              </p>
+            </>
+          )}
         </div>
       </aside>
     </>

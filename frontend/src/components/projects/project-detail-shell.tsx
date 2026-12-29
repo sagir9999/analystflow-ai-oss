@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
+import { AiAnalystWorkspace } from "@/components/ai/ai-analyst-workspace";
 import { AnalyticalWorkspace } from "@/components/analytical/analytical-workspace";
 import { ValidationWorkspace } from "@/components/analytical/validation-workspace";
 import { DatasetWorkspace } from "@/components/datasets/dataset-workspace";
@@ -165,7 +166,33 @@ export function ProjectDetailShell({
 
       {viewState === "populated" && project ? (
         <div className="space-y-6">
-          {activeSection === "dataset" ? (
+          {activeSection === "analyst" ? (
+            <div className="space-y-6">
+              <dl className="grid grid-cols-1 gap-3 rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-bg-surface)] px-4 py-3 text-xs sm:grid-cols-3">
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Lifecycle State</dt>
+                  <dd className="font-mono text-[var(--color-text-primary)]">{project.status}</dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Row Version</dt>
+                  <dd className="font-mono text-[var(--color-text-primary)]">
+                    v{project.row_version}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-[var(--color-text-muted)]">Last Updated (UTC)</dt>
+                  <dd className="font-mono text-[var(--color-text-primary)]">
+                    {project.updated_at}
+                  </dd>
+                </div>
+              </dl>
+              <AiAnalystWorkspace
+                projectId={project.id}
+                userId={userId}
+                workspaceId={workspaceId}
+              />
+            </div>
+          ) : activeSection === "dataset" ? (
             <DatasetWorkspace
               projectId={project.id}
               userId={userId}

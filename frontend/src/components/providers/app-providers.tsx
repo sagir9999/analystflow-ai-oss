@@ -108,6 +108,9 @@ function SessionWorkspaceSynchronizer({ children }: { readonly children: ReactNo
         void queryClient.cancelQueries({ queryKey: queryKeys.toolExecutions.all });
         void queryClient.cancelQueries({ queryKey: queryKeys.analyticalResults.all });
         void queryClient.cancelQueries({ queryKey: queryKeys.validationReports.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.conversations.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.budgets.all });
+        void queryClient.cancelQueries({ queryKey: queryKeys.usage.all });
         queryClient.removeQueries({ queryKey: queryKeys.projects.all });
         queryClient.removeQueries({ queryKey: queryKeys.datasets.all });
         queryClient.removeQueries({ queryKey: queryKeys.datasetVersions.all });
@@ -121,6 +124,9 @@ function SessionWorkspaceSynchronizer({ children }: { readonly children: ReactNo
         queryClient.removeQueries({ queryKey: queryKeys.toolExecutions.all });
         queryClient.removeQueries({ queryKey: queryKeys.analyticalResults.all });
         queryClient.removeQueries({ queryKey: queryKeys.validationReports.all });
+        queryClient.removeQueries({ queryKey: queryKeys.conversations.all });
+        queryClient.removeQueries({ queryKey: queryKeys.budgets.all });
+        queryClient.removeQueries({ queryKey: queryKeys.usage.all });
         if (userId === null) {
           void queryClient.cancelQueries({ queryKey: queryKeys.workspaces.all });
           queryClient.removeQueries({ queryKey: queryKeys.workspaces.all });
@@ -145,6 +151,9 @@ function SessionWorkspaceSynchronizer({ children }: { readonly children: ReactNo
       queryClient.invalidateQueries({ queryKey: queryKeys.workflows.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.transformations.all }),
       queryClient.invalidateQueries({ queryKey: queryKeys.approvalRequests.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.conversations.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.budgets.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.usage.all }),
     ]);
   }, [queryClient]);
 

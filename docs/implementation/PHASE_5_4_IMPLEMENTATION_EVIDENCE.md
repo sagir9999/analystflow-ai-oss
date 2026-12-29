@@ -109,4 +109,4 @@ Explicitly authorized by Product Owner (`2026-12-28`):
 - **Offline `--sql` migration downgrade limitation:** Same as `0010` — `alembic downgrade --sql` cannot execute live `SELECT COUNT(*)` refusal checks against `MockConnection`.
 - **Final verification status:** All 4 hardening gaps closed (genuine `Tx2b` rollback checkpoint test, explicit `INVALID_TOOL_PARAMETERS` coverage, concurrent identical `Idempotency-Key` test, and single clean `268 passed, 1 skipped` full coverage run). Zero application code changes were required during hardening.
 - **Hosted CI #17 raw Linux stdout logs:** Recorded as owner-reported (`4/4`, `5m 21s`, commit `8a17a2c`); raw logs not inspected locally.
-- **Review checkpoint:** Changes are NOT staged, committed, or pushed.
+- **Hosted CI #18 closure (Owner-Reported):** `AnalystFlow AI CI #18`, Date: `2026-12-29`, Commit: `7f9adf44d4a8726806b0edade8dd7b7e4f580f3e` (`7f9adf4`), Branch: `main`, Status: `Success`, Jobs: `4/4` passed, Duration: `6m 00s`. Raw Linux hosted CI stdout logs were **not** inspected locally.
