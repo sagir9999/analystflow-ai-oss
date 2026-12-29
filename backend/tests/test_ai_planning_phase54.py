@@ -49,8 +49,8 @@ from analystflow.analytical.contracts import (
     ReleaseScope,
 )
 from analystflow.analytical.engine.runner import (
+    AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS,
     CORE_MVP_ANALYTICAL_TOOL_IDS,
-    DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS,
 )
 from analystflow.analytical.registry import (
     ToolExecutionBlockedError,
@@ -578,7 +578,7 @@ def test_planning_registry_isolation_safe_context_and_deterministic_rejections()
     proposable_ids = {d.tool_id for d in proposable}
     assert proposable_ids == CORE_MVP_ANALYTICAL_TOOL_IDS
     assert len(proposable_ids) == 24
-    assert proposable_ids.isdisjoint(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS)
+    assert proposable_ids.isdisjoint(AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS)
     assert all(not tid.startswith("preprocessing:") for tid in proposable_ids)
 
     with pytest.raises(ToolExecutionBlockedError, match="AI planning registry"):

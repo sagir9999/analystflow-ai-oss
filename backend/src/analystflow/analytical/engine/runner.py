@@ -1,13 +1,16 @@
-"""Internal execution runner for the 24 Core MVP registered analytical tools.
+"""Internal execution runner for approved registered analytical tools.
 
 Strictly enforces:
 - Immutable read-only Parquet input with SHA-256 verification before reading.
-- Fail-closed allowlist: ONLY the 24 Core MVP analytical tools execute; all 32 Conditional V1
-  tools (including `statistics:*`, `regression:*`, `ml:*`, scaling, and Conditional V1
-  `business:*` tools) remain PLANNED and blocked (`TOOL_NOT_AVAILABLE`).
+- Fail-closed allowlist: ONLY the 24 Core MVP analytical tools and the 8 authorized Phase 6.2
+  manual-only Conditional V1 `business:*` tools execute (32 total); the remaining 24 Conditional V1
+  tools remain PLANNED and blocked (`TOOL_NOT_AVAILABLE`).
 - Input byte, row, column, cooperative timeout, and serialized output byte limits.
-- Governance boundary: returns `governance_status="pending_gate"` (never `"approved"`).
+- Governance boundary: returns `governance_status="pending_gate"` (or `"blocked"` on critical
+  validation failure), never `"approved"`.
 - Default AI/public analytical registry remains untouched and frozen with 0 enabled tools.
+- AI planning registry remains untouched at the 24 Core MVP tools; ALL 32 Conditional V1 tools
+  remain strictly blocked from AI proposals (`AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS`).
 """
 
 from __future__ import annotations
@@ -32,7 +35,11 @@ from analystflow.analytical.contracts import (
     ValidationSummary,
 )
 from analystflow.analytical.engine.computations import dispatch_computation
-from analystflow.analytical.engine.parameters import TOOL_PARAM_MODELS
+from analystflow.analytical.engine.parameters import (
+    ALL_MANUAL_TOOL_PARAM_MODELS,
+    PHASE_6_2_BUSINESS_PARAM_MODELS,
+    TOOL_PARAM_MODELS,
+)
 from analystflow.analytical.numerical import dumps_json_strict, format_utc_timestamp
 from analystflow.analytical.registry import AnalyticalToolRegistry
 from analystflow.core.errors import (
@@ -42,22 +49,38 @@ from analystflow.core.errors import (
 )
 
 CORE_MVP_ANALYTICAL_TOOL_IDS: frozenset[str] = frozenset(TOOL_PARAM_MODELS.keys())
-DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS: frozenset[str] = frozenset(
+PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS: frozenset[str] = frozenset(
+    PHASE_6_2_BUSINESS_PARAM_MODELS.keys()
+)
+MANUAL_ENABLED_ANALYTICAL_TOOL_IDS: frozenset[str] = (
+    CORE_MVP_ANALYTICAL_TOOL_IDS | PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
+)
+AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS: frozenset[str] = frozenset(
     desc.tool_id
     for desc in PLANNED_ANALYTICAL_CATALOG
     if desc.release_scope != ReleaseScope.CORE_MVP
 )
+DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS: frozenset[str] = (
+    AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS - PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
+)
 
 _DEFAULT_MAX_INPUT_BYTES = 256 * 1024 * 1024
 _DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024
-_DEFAULT_CODE_REVISION = "phase-4.10-local"
+_DEFAULT_CODE_REVISION = "phase-6.2-local"
 
 
 def is_core_mvp_analytical_tool(tool_id: str) -> bool:
     """Fail-closed allowlist check against the 24 approved Core MVP analytical tools."""
-    if tool_id in DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS:
+    if tool_id in AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS:
         return False
     return tool_id in CORE_MVP_ANALYTICAL_TOOL_IDS
+
+
+def is_manual_analytical_tool(tool_id: str) -> bool:
+    """Fail-closed allowlist check against the 32 approved manual analytical tools (24 + 8)."""
+    if tool_id in DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS:
+        return False
+    return tool_id in MANUAL_ENABLED_ANALYTICAL_TOOL_IDS
 
 
 def build_internal_analytical_registry() -> AnalyticalToolRegistry:
@@ -140,24 +163,27 @@ def execute_internal_analytical_tool(
     uv_lock_path: Path | None = None,
     seed: int | None = None,
 ) -> ExecutionResult:
-    """Execute one approved Core MVP analytical tool strictly inside internal boundaries."""
-    if not is_core_mvp_analytical_tool(tool_id):
+    """Execute one approved manual analytical tool strictly inside internal boundaries."""
+    if not is_manual_analytical_tool(tool_id):
         raise ValidationAppError(
-            f"Tool '{tool_id}' is disabled or outside approved Core MVP analytical scope.",
+            f"Tool '{tool_id}' is disabled or outside approved manual analytical scope.",
             code="TOOL_NOT_AVAILABLE",
         )
 
     registry = build_internal_analytical_registry()
     descriptor = registry.get_descriptor(tool_id)
-    if descriptor.release_scope != ReleaseScope.CORE_MVP:
+    if (
+        descriptor.release_scope != ReleaseScope.CORE_MVP
+        and tool_id not in PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
+    ):
         raise ValidationAppError(
-            f"Tool '{tool_id}' is not authorized in Core MVP.",
+            f"Tool '{tool_id}' is not authorized for manual execution.",
             code="TOOL_NOT_AVAILABLE",
         )
     if descriptor.lifecycle != ToolLifecycle.PLANNED:  # pragma: no cover - defensive guard
         raise ValidationAppError("Unexpected tool descriptor lifecycle state.")
 
-    param_model = TOOL_PARAM_MODELS[tool_id]
+    param_model = ALL_MANUAL_TOOL_PARAM_MODELS[tool_id]
     try:
         validated_params = param_model.model_validate(parameters)
     except ValidationError as exc:

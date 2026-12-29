@@ -27,7 +27,9 @@ from analystflow.analytical.contracts import (
     ValidationSeverity,
     WarningItem,
 )
+from analystflow.analytical.engine.business_analytics import dispatch_phase62_business_tool
 from analystflow.analytical.engine.parameters import (
+    PHASE_6_2_BUSINESS_PARAM_MODELS,
     BusinessGrowthRateParams,
     BusinessProfitabilityParams,
     BusinessTrendParams,
@@ -312,7 +314,18 @@ def dispatch_computation(
     df: pd.DataFrame,
     params: BaseModel,
 ) -> ComputationOutput:
-    """Execute one strictly allowlisted Core MVP analytical computation."""
+    """Execute one strictly allowlisted manual analytical computation."""
+    if tool_id in PHASE_6_2_BUSINESS_PARAM_MODELS:
+        res = dispatch_phase62_business_tool(tool_id, df, params)
+        return ComputationOutput(
+            method_name=str(res["method_name"]),
+            valid_sample_count=int(res["valid_sample_count"]),
+            values=dict(res["values"]),
+            units=dict(res["units"]),
+            undefined=list(res["undefined"]),
+            warnings=list(res["warnings"]),
+            checks=list(res["checks"]),
+        )
     if tool_id == "descriptive:summary":
         p = cast(DescriptiveSummaryParams, params)
         s, miss, inf_n = _extract_numeric_series(df, p.column)

@@ -37,8 +37,8 @@ from analystflow.analytical.catalog import PLANNED_ANALYTICAL_CATALOG
 from analystflow.analytical.contracts import ReleaseScope
 from analystflow.analytical.engine.parameters import TOOL_PARAM_MODELS
 from analystflow.analytical.engine.runner import (
+    AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS,
     CORE_MVP_ANALYTICAL_TOOL_IDS,
-    DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS,
 )
 from analystflow.core.errors import AIOutputValidationError, ValidationAppError
 
@@ -533,7 +533,7 @@ def validate_ai_plan_draft(
         _scan_forbidden_code(step.rationale, field_path=f"steps.{step.step_id}.rationale")
 
         if (
-            step.tool_id in DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS
+            step.tool_id in AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS
             or step.tool_id not in proposable
             or step.tool_id not in CORE_MVP_ANALYTICAL_TOOL_IDS
         ):

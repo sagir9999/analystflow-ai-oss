@@ -19,8 +19,8 @@ from analystflow.analytical.contracts import (
     ToolLifecycle,
 )
 from analystflow.analytical.engine.runner import (
+    AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS,
     CORE_MVP_ANALYTICAL_TOOL_IDS,
-    DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS,
 )
 from analystflow.analytical.registry import AnalyticalToolRegistry, ToolExecutionBlockedError
 
@@ -43,7 +43,7 @@ def build_ai_planning_registry() -> AnalyticalToolRegistry:
         registry.register(desc)
         if (
             desc.tool_id in CORE_MVP_ANALYTICAL_TOOL_IDS
-            and desc.tool_id not in DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS
+            and desc.tool_id not in AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS
             and desc.release_scope == ReleaseScope.CORE_MVP
         ):
             registry.promote_lifecycle(

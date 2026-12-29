@@ -38,12 +38,13 @@ from analystflow.analytical.canonical_jcs import (
 from analystflow.analytical.catalog import PLANNED_ANALYTICAL_CATALOG
 from analystflow.analytical.contracts import ExecutionResult, ReleaseScope
 from analystflow.analytical.engine import (
-    CORE_MVP_ANALYTICAL_TOOL_IDS,
     DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS,
+    MANUAL_ENABLED_ANALYTICAL_TOOL_IDS,
+    PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS,
     execute_internal_analytical_tool,
-    is_core_mvp_analytical_tool,
+    is_manual_analytical_tool,
 )
-from analystflow.analytical.engine.parameters import TOOL_PARAM_MODELS
+from analystflow.analytical.engine.parameters import ALL_MANUAL_TOOL_PARAM_MODELS
 from analystflow.core.config import Settings, get_repo_root
 from analystflow.core.errors import (
     AppError,
@@ -281,18 +282,21 @@ def _validate_and_order_steps(
                 code="INVALID_PLAN_STEPS",
             )
         seen_keys.add(step.step_key)
-        if not is_core_mvp_analytical_tool(step.tool_id):
+        if not is_manual_analytical_tool(step.tool_id):
             raise ValidationAppError(
-                f"Tool '{step.tool_id}' is disabled or outside approved Core MVP analytical scope.",
+                f"Tool '{step.tool_id}' is disabled or outside approved manual analytical scope.",
                 code="TOOL_NOT_AVAILABLE",
             )
         descriptor = _CATALOG_BY_ID.get(step.tool_id)
-        if descriptor is None or descriptor.release_scope != ReleaseScope.CORE_MVP:
+        if descriptor is None or (
+            descriptor.release_scope != ReleaseScope.CORE_MVP
+            and step.tool_id not in PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
+        ):
             raise ValidationAppError(
-                f"Tool '{step.tool_id}' is not authorized in Core MVP.",
+                f"Tool '{step.tool_id}' is not authorized for manual execution.",
                 code="TOOL_NOT_AVAILABLE",
             )
-        param_model = TOOL_PARAM_MODELS[step.tool_id]
+        param_model = ALL_MANUAL_TOOL_PARAM_MODELS[step.tool_id]
         try:
             validated = param_model.model_validate(step.parameters)
         except ValidationError as exc:
@@ -657,12 +661,12 @@ class AnalyticalExecutionService:
         )
 
     # ------------------------------------------------------------------
-    # Tool discovery (24 Core MVP manual only; 32 Conditional V1 disabled; 0 AI)
+    # Tool discovery (32 manual: 24 Core MVP + 8 Phase 6.2; 24 disabled; 0 AI)
     # ------------------------------------------------------------------
     def list_tools(self) -> AnalyticalToolListResponse:
         items: list[AnalyticalToolRead] = []
         for desc in PLANNED_ANALYTICAL_CATALOG:
-            manual_ok = is_core_mvp_analytical_tool(desc.tool_id)
+            manual_ok = is_manual_analytical_tool(desc.tool_id)
             items.append(
                 AnalyticalToolRead(
                     tool_id=desc.tool_id,
@@ -678,7 +682,7 @@ class AnalyticalExecutionService:
         items.sort(key=lambda t: t.tool_id)
         return AnalyticalToolListResponse(
             items=tuple(items),
-            core_mvp_manual_count=len(CORE_MVP_ANALYTICAL_TOOL_IDS),
+            core_mvp_manual_count=len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS),
             conditional_v1_disabled_count=len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS),
             ai_enabled_count=0,
         )
@@ -693,7 +697,7 @@ class AnalyticalExecutionService:
             version=desc.version,
             release_scope=desc.release_scope.value,
             materiality_tier=desc.risk_tier.value,
-            available_for_manual_plans=is_core_mvp_analytical_tool(desc.tool_id),
+            available_for_manual_plans=is_manual_analytical_tool(desc.tool_id),
             enabled_for_ai_agents=False,
             description=desc.description,
         )
@@ -702,8 +706,8 @@ class AnalyticalExecutionService:
         desc = _CATALOG_BY_ID.get(tool_id)
         if desc is None:
             raise ResourceNotFoundError(f"Analytical tool '{tool_id}' was not found.")
-        manual_ok = is_core_mvp_analytical_tool(desc.tool_id)
-        schema = TOOL_PARAM_MODELS[tool_id].model_json_schema() if manual_ok else None
+        manual_ok = is_manual_analytical_tool(desc.tool_id)
+        schema = ALL_MANUAL_TOOL_PARAM_MODELS[tool_id].model_json_schema() if manual_ok else None
         return AnalyticalToolSchemaRead(
             tool_id=desc.tool_id,
             version=desc.version,

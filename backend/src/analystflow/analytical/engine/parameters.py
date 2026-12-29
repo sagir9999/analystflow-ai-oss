@@ -124,6 +124,119 @@ class BusinessProfitabilityParams(BaseModel):
     cost_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
 
 
+# ---------------------------------------------------------------------------
+# Phase 6.2 — Authorized Conditional V1 Business Analytics (manual-only)
+# ---------------------------------------------------------------------------
+
+
+class BusinessContributionParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    category_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    unit: str = Field(default="unspecified", min_length=1, max_length=32)
+    unit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    max_categories: int = Field(default=50, ge=1, le=200)
+    allow_negative_values: bool = False
+
+
+class BusinessParetoParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    category_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    unit: str = Field(default="unspecified", min_length=1, max_length=32)
+    unit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    pareto_threshold: float = Field(default=0.8, gt=0.0, lt=1.0)
+    max_categories: int = Field(default=50, ge=1, le=200)
+
+    @model_validator(mode="after")
+    def _validate_threshold(self) -> BusinessParetoParams:
+        if not math.isfinite(self.pareto_threshold):
+            raise ValueError("pareto_threshold must be finite.")
+        return self
+
+
+class BusinessHorizontalParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    period_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    line_item_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    base_period: str | None = Field(default=None, max_length=128)
+    unit: str = Field(default="unspecified", min_length=1, max_length=32)
+    unit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    max_periods: int = Field(default=60, ge=2, le=200)
+    max_line_items: int = Field(default=50, ge=1, le=200)
+
+
+class BusinessCommonSizeParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    line_item_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    base_line_item: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    period_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    unit: str = Field(default="unspecified", min_length=1, max_length=32)
+    unit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    max_line_items: int = Field(default=50, ge=1, le=200)
+    max_periods: int = Field(default=24, ge=1, le=100)
+
+
+class BusinessVarianceParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    actual_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    baseline_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    category_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    period_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    favorable_direction: Literal["higher_is_better", "lower_is_better"] = "higher_is_better"
+    unit: str = Field(default="unspecified", min_length=1, max_length=32)
+    unit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    max_items: int = Field(default=100, ge=1, le=500)
+
+
+class BusinessLiquidityParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    current_assets_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    current_liabilities_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    inventory_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    cash_and_equivalents_column: str | None = Field(
+        default=None, min_length=_COL_MIN, max_length=_COL_MAX
+    )
+    period_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    unit: str = Field(default="unspecified", min_length=1, max_length=32)
+    unit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    max_periods: int = Field(default=60, ge=1, le=200)
+
+
+class BusinessSolvencyParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    total_liabilities_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    total_equity_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    total_assets_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    ebit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    interest_expense_column: str | None = Field(
+        default=None, min_length=_COL_MIN, max_length=_COL_MAX
+    )
+    period_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    unit: str = Field(default="unspecified", min_length=1, max_length=32)
+    unit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    max_periods: int = Field(default=60, ge=1, le=200)
+
+
+class BusinessEfficiencyParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    revenue_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    total_assets_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    cogs_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    inventory_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    accounts_receivable_column: str | None = Field(
+        default=None, min_length=_COL_MIN, max_length=_COL_MAX
+    )
+    period_days: int = Field(default=365, ge=1, le=366)
+    balance_basis: Literal["ending", "average"] = "ending"
+    period_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    unit: str = Field(default="unspecified", min_length=1, max_length=32)
+    unit_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    max_periods: int = Field(default=60, ge=1, le=200)
+
+
 TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "descriptive:summary": DescriptiveSummaryParams,
     "descriptive:mean": ColumnParam,
@@ -149,4 +262,20 @@ TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "business:growth_rate": BusinessGrowthRateParams,
     "business:trend_analysis": BusinessTrendParams,
     "business:profitability": BusinessProfitabilityParams,
+}
+
+PHASE_6_2_BUSINESS_PARAM_MODELS: dict[str, type[BaseModel]] = {
+    "business:contribution": BusinessContributionParams,
+    "business:pareto_analysis": BusinessParetoParams,
+    "business:horizontal_analysis": BusinessHorizontalParams,
+    "business:common_size": BusinessCommonSizeParams,
+    "business:variance_analysis": BusinessVarianceParams,
+    "business:liquidity_ratios": BusinessLiquidityParams,
+    "business:solvency_ratios": BusinessSolvencyParams,
+    "business:efficiency_ratios": BusinessEfficiencyParams,
+}
+
+ALL_MANUAL_TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
+    **TOOL_PARAM_MODELS,
+    **PHASE_6_2_BUSINESS_PARAM_MODELS,
 }

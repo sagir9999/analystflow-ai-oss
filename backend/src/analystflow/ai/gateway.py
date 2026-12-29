@@ -41,7 +41,7 @@ from analystflow.ai.schemas.contracts import (
     highest_classification,
 )
 from analystflow.analytical.contracts import ReleaseScope
-from analystflow.analytical.engine.runner import DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS
+from analystflow.analytical.engine.runner import AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS
 from analystflow.analytical.registry import (
     AnalyticalToolRegistry,
     UnknownToolError,
@@ -134,7 +134,7 @@ def _validate_plan_draft_tools(
             raise AIOutputValidationError(f"Duplicate step_id '{step.step_id}' in AI plan draft.")
         step_ids.add(step.step_id)
 
-        if step.tool_id in DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS:
+        if step.tool_id in AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS:
             raise AIOutputValidationError(
                 f"Tool '{step.tool_id}' is Conditional V1 / disabled and cannot be proposed."
             )
