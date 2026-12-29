@@ -42,6 +42,7 @@ from analystflow.repositories.ai_models import (
 from analystflow.repositories.analytical_models import (
     AnalyticalPlanModel,
     AnalyticalResultModel,
+    ObjectiveVersionModel,
     PlanStepModel,
     PlanVersionModel,
     ToolExecutionModel,
@@ -498,6 +499,13 @@ def _count_blocking_project_references(
         select(func.count(WorkflowStepModel.id)).where(
             WorkflowStepModel.workspace_id == workspace_id,
             WorkflowStepModel.project_id == project_id,
+        ),
+    )
+    _check(
+        "objective_versions",
+        select(func.count(ObjectiveVersionModel.id)).where(
+            ObjectiveVersionModel.workspace_id == workspace_id,
+            ObjectiveVersionModel.project_id == project_id,
         ),
     )
     return blocking

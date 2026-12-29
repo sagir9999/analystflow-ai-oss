@@ -104,6 +104,7 @@ def test_storage_metadata_migration_0004_upgrade_constraints_and_downgrade(
                 "conversations",
                 "messages",
                 "workflow_steps",
+                "objective_versions",
             }
             mig_ctx = MigrationContext.configure(
                 conn,

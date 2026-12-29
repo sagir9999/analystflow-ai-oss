@@ -34,7 +34,7 @@ def test_alembic_upgrade_idempotency_downgrade_and_reupgrade_sqlite(tmp_path: Pa
     db_url = f"sqlite:///{db_file.as_posix()}"
 
     expected_head = get_expected_head_revision()
-    assert expected_head == "0010_langgraph_workflow_foundation"
+    assert expected_head == "0011_objective_versions_and_plan_provenance"
 
     # Seed pre-existing identity data at revision 0002 to verify preservation across 0002 -> 0003.
     upgrade_database(db_url, "0002_identity_foundation")

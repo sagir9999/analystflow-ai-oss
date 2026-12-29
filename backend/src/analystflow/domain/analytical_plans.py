@@ -6,7 +6,11 @@ from datetime import datetime
 from enum import StrEnum
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
+
+PlanSourceMode = Literal["manual", "ai_assisted"]
+PlanGenerationOutcome = Literal["draft_created", "clarification_required"]
+ObjectiveStatus = Literal["confirmed", "needs_clarification"]
 
 
 class AnalyticalPlanStatus(StrEnum):
@@ -65,7 +69,7 @@ class PlanStepInput(BaseModel):
 
 
 class AnalyticalPlanCreateRequest(BaseModel):
-    """Create a manual governed analytical plan bound to workflow and immutable dataset version."""
+    """Create a manual or AI-assisted governed analytical plan bound to immutable dataset."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -76,7 +80,23 @@ class AnalyticalPlanCreateRequest(BaseModel):
     assumptions: tuple[str, ...] = Field(default=(), max_length=50)
     expected_outputs: tuple[str, ...] = Field(default=(), max_length=50)
     rationale: str | None = Field(default=None, max_length=2000)
-    steps: tuple[PlanStepInput, ...] = Field(min_length=1, max_length=25)
+    mode: PlanSourceMode = "manual"
+    steps: tuple[PlanStepInput, ...] = Field(default=(), max_length=25)
+
+    @model_validator(mode="after")
+    def _validate_mode_contract(self) -> AnalyticalPlanCreateRequest:
+        if self.mode == "manual":
+            if len(self.steps) < 1:
+                raise ValueError("Manual analytical plans require at least one step.")
+        else:
+            if not self.objective or not self.objective.strip():
+                raise ValueError("AI-assisted planning requires a non-empty business objective.")
+            if len(self.steps) > 0:
+                raise ValueError(
+                    "AI-assisted planning must not accept pre-supplied steps; "
+                    "drafts are generated and validated through the governed gateway."
+                )
+        return self
 
 
 class AnalyticalPlanRevisionRequest(BaseModel):
@@ -89,7 +109,68 @@ class AnalyticalPlanRevisionRequest(BaseModel):
     assumptions: tuple[str, ...] = Field(default=(), max_length=50)
     expected_outputs: tuple[str, ...] = Field(default=(), max_length=50)
     rationale: str | None = Field(default=None, max_length=2000)
-    steps: tuple[PlanStepInput, ...] = Field(min_length=1, max_length=25)
+    mode: PlanSourceMode = "manual"
+    feedback: str | None = Field(default=None, max_length=2000)
+    objective: str | None = Field(default=None, max_length=2000)
+    steps: tuple[PlanStepInput, ...] = Field(default=(), max_length=25)
+
+    @model_validator(mode="after")
+    def _validate_mode_contract(self) -> AnalyticalPlanRevisionRequest:
+        if self.mode == "manual":
+            if len(self.steps) < 1:
+                raise ValueError("Manual plan revisions require at least one step.")
+        else:
+            if not (self.feedback and self.feedback.strip()) and not (
+                self.objective and self.objective.strip()
+            ):
+                raise ValueError(
+                    "AI-assisted plan revision requires non-empty feedback or objective."
+                )
+            if len(self.steps) > 0:
+                raise ValueError(
+                    "AI-assisted plan revision must not accept pre-supplied steps; "
+                    "revisions are generated and validated through the governed gateway."
+                )
+        return self
+
+
+class ObjectiveVersionRead(BaseModel):
+    """Immutable numbered revision of a project's business objective."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    id: str
+    workspace_id: str
+    project_id: str
+    created_by_user_id: str
+    version_number: int
+    objective_text: str
+    status: ObjectiveStatus
+    missing_information: tuple[str, ...]
+    source_mode: PlanSourceMode
+    ai_usage_record_id: str | None
+    canonical_hash: str
+    created_at: datetime
+
+
+class AnalyticalPlanClarificationResponse(BaseModel):
+    """Returned when AI planning detects missing/ambiguous info (no plan fabricated)."""
+
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+    outcome: Literal["clarification_required"] = "clarification_required"
+    workflow_id: str
+    workflow_status: str
+    dataset_version_id: str
+    objective_version: ObjectiveVersionRead
+    missing_information: tuple[str, ...]
+    summary: str
+    ai_usage_record_id: str
+    is_mock: bool = True
+    governance_notice: str = (
+        "Clarification required before drafting an analytical plan. No plan was fabricated or "
+        "executed; provide missing metric definitions or objective details and resubmit."
+    )
 
 
 class PlanStepRead(BaseModel):
@@ -130,6 +211,9 @@ class PlanVersionRead(BaseModel):
     rationale: str | None
     canonical_schema_version: str
     canonical_hash: str
+    source_mode: PlanSourceMode = "manual"
+    objective_version_id: str | None = None
+    ai_usage_record_id: str | None = None
     status: PlanVersionStatus
     row_version: int
     created_at: datetime
@@ -163,6 +247,11 @@ class AnalyticalPlanDetailRead(BaseModel):
     plan: AnalyticalPlanRead
     active_version: PlanVersionRead | None
     steps: tuple[PlanStepRead, ...]
+    outcome: PlanGenerationOutcome = "draft_created"
+    objective_version: ObjectiveVersionRead | None = None
+    missing_information: tuple[str, ...] = ()
+    ai_usage_record_id: str | None = None
+    governance_notice: str | None = None
 
 
 class AnalyticalPlanListResponse(BaseModel):

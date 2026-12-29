@@ -7,7 +7,7 @@
 > **Hosted CI #16 Closure Evidence (Owner-Reported):** `AnalystFlow AI CI #16`, Date `2026-12-23`, Commit `367e044`, Branch `main`, Status `Success`, Jobs `4/4 passed`, Duration `5m 12s` *(raw Linux stdout logs not directly inspected locally).*
 > **Migration Head:** `0010_langgraph_workflow_foundation` *(persistent local DB untouched at `0003_workspace_project_foundation`).*
 > **OpenAPI Paths:** `69` *(was `59`; `+10` approved workflow/job control operations).*
-> **Status:** Final technical review complete — all validation gates passed with zero further application code changes; ready for checkpoint commit (`33` reviewed files).
+> **Status:** Closed (`8a17a2c66eafd6a11b3288c2262cb2937857c9ee`, `2026-12-28`; **Hosted CI #17 owner-reported overall pass**: `4/4` jobs, `5m 21s`; raw Linux stdout logs not directly inspected locally).
 
 ---
 
@@ -130,4 +130,4 @@ Authorized schema delta (`0009 → 0010`):
 - **SQLite vs. PostgreSQL:** Tested/designed against isolated local SQLite databases; PostgreSQL deployment/RLS remain deferred to Phases 8–9.
 - **Offline `--sql` migration downgrade limitation:** `alembic downgrade --sql` operates on a `MockConnection` and emits static `DROP TABLE workflow_steps` DDL without executing the live `SELECT COUNT(*)` refusal guards. Operators must use online `alembic downgrade` or manually confirm `workflow_steps` and `workflows` orchestration metadata are empty before running offline downgrade SQL.
 - **Persistent databases untouched:** Local app DB remains at `0003_workspace_project_foundation`, and persistent checkpoint DB is untouched.
-- **Hosted CI #16 raw Linux stdout logs:** Recorded as owner-reported (`4/4` jobs, `5m 12s`, commit `367e044`); raw logs not inspected locally.
+- **Hosted CI #16 & #17 raw Linux stdout logs:** Recorded as owner-reported (`CI #16`: `4/4` jobs, `5m 12s`, commit `367e044`; `CI #17`: `4/4` jobs, `5m 21s`, commit `8a17a2c`, `2026-12-28`); raw logs not inspected locally.

@@ -1,9 +1,72 @@
 {
   "components": {
     "schemas": {
+      "AnalyticalPlanClarificationResponse": {
+        "additionalProperties": false,
+        "description": "Returned when AI planning detects missing/ambiguous info (no plan fabricated).",
+        "properties": {
+          "ai_usage_record_id": {
+            "title": "Ai Usage Record Id",
+            "type": "string"
+          },
+          "dataset_version_id": {
+            "title": "Dataset Version Id",
+            "type": "string"
+          },
+          "governance_notice": {
+            "default": "Clarification required before drafting an analytical plan. No plan was fabricated or executed; provide missing metric definitions or objective details and resubmit.",
+            "title": "Governance Notice",
+            "type": "string"
+          },
+          "is_mock": {
+            "default": true,
+            "title": "Is Mock",
+            "type": "boolean"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "objective_version": {
+            "$ref": "#/components/schemas/ObjectiveVersionRead"
+          },
+          "outcome": {
+            "const": "clarification_required",
+            "default": "clarification_required",
+            "title": "Outcome",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          },
+          "workflow_id": {
+            "title": "Workflow Id",
+            "type": "string"
+          },
+          "workflow_status": {
+            "title": "Workflow Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "workflow_id",
+          "workflow_status",
+          "dataset_version_id",
+          "objective_version",
+          "missing_information",
+          "summary",
+          "ai_usage_record_id"
+        ],
+        "title": "AnalyticalPlanClarificationResponse",
+        "type": "object"
+      },
       "AnalyticalPlanCreateRequest": {
         "additionalProperties": false,
-        "description": "Create a manual governed analytical plan bound to workflow and immutable dataset version.",
+        "description": "Create a manual or AI-assisted governed analytical plan bound to immutable dataset.",
         "properties": {
           "assumptions": {
             "default": [],
@@ -28,6 +91,15 @@
             "maxItems": 50,
             "title": "Expected Outputs",
             "type": "array"
+          },
+          "mode": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "ai_assisted"
+            ],
+            "title": "Mode",
+            "type": "string"
           },
           "objective": {
             "anyOf": [
@@ -54,11 +126,11 @@
             "title": "Rationale"
           },
           "steps": {
+            "default": [],
             "items": {
               "$ref": "#/components/schemas/PlanStepInput"
             },
             "maxItems": 25,
-            "minItems": 1,
             "title": "Steps",
             "type": "array"
           },
@@ -78,8 +150,7 @@
         "required": [
           "workflow_id",
           "dataset_version_id",
-          "title",
-          "steps"
+          "title"
         ],
         "title": "AnalyticalPlanCreateRequest",
         "type": "object"
@@ -97,6 +168,55 @@
                 "type": "null"
               }
             ]
+          },
+          "ai_usage_record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Usage Record Id"
+          },
+          "governance_notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Governance Notice"
+          },
+          "missing_information": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "objective_version": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ObjectiveVersionRead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "outcome": {
+            "default": "draft_created",
+            "enum": [
+              "draft_created",
+              "clarification_required"
+            ],
+            "title": "Outcome",
+            "type": "string"
           },
           "plan": {
             "$ref": "#/components/schemas/AnalyticalPlanRead"
@@ -273,6 +393,39 @@
             "title": "Expected Row Version",
             "type": "integer"
           },
+          "feedback": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Feedback"
+          },
+          "mode": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "ai_assisted"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "objective": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective"
+          },
           "rationale": {
             "anyOf": [
               {
@@ -286,19 +439,18 @@
             "title": "Rationale"
           },
           "steps": {
+            "default": [],
             "items": {
               "$ref": "#/components/schemas/PlanStepInput"
             },
             "maxItems": 25,
-            "minItems": 1,
             "title": "Steps",
             "type": "array"
           }
         },
         "required": [
           "expected_row_version",
-          "dataset_version_id",
-          "steps"
+          "dataset_version_id"
         ],
         "title": "AnalyticalPlanRevisionRequest",
         "type": "object"
@@ -3705,6 +3857,95 @@
         "title": "NumericHistogramBin",
         "type": "object"
       },
+      "ObjectiveVersionRead": {
+        "additionalProperties": false,
+        "description": "Immutable numbered revision of a project's business objective.",
+        "properties": {
+          "ai_usage_record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Usage Record Id"
+          },
+          "canonical_hash": {
+            "title": "Canonical Hash",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_user_id": {
+            "title": "Created By User Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "missing_information": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Information",
+            "type": "array"
+          },
+          "objective_text": {
+            "title": "Objective Text",
+            "type": "string"
+          },
+          "project_id": {
+            "title": "Project Id",
+            "type": "string"
+          },
+          "source_mode": {
+            "enum": [
+              "manual",
+              "ai_assisted"
+            ],
+            "title": "Source Mode",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "confirmed",
+              "needs_clarification"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "version_number": {
+            "title": "Version Number",
+            "type": "integer"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspace_id",
+          "project_id",
+          "created_by_user_id",
+          "version_number",
+          "objective_text",
+          "status",
+          "missing_information",
+          "source_mode",
+          "ai_usage_record_id",
+          "canonical_hash",
+          "created_at"
+        ],
+        "title": "ObjectiveVersionRead",
+        "type": "object"
+      },
       "OutlierIqrStep": {
         "additionalProperties": false,
         "properties": {
@@ -3962,6 +4203,17 @@
         "additionalProperties": false,
         "description": "Serialized immutable analytical plan revision bound to canonical hash and dataset.",
         "properties": {
+          "ai_usage_record_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Usage Record Id"
+          },
           "analytical_plan_id": {
             "title": "Analytical Plan Id",
             "type": "string"
@@ -4009,6 +4261,17 @@
             "title": "Id",
             "type": "string"
           },
+          "objective_version_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Objective Version Id"
+          },
           "policy_version_id": {
             "title": "Policy Version Id",
             "type": "string"
@@ -4031,6 +4294,15 @@
           "row_version": {
             "title": "Row Version",
             "type": "integer"
+          },
+          "source_mode": {
+            "default": "manual",
+            "enum": [
+              "manual",
+              "ai_assisted"
+            ],
+            "title": "Source Mode",
+            "type": "string"
           },
           "status": {
             "$ref": "#/components/schemas/PlanVersionStatus"
@@ -7490,7 +7762,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PlanVersionRead"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/PlanVersionRead"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AnalyticalPlanClarificationResponse"
+                    }
+                  ],
+                  "title": "Response Create Plan Revision Endpoint Api V1 Analytical Plans  Plan Id  Revisions Post"
                 }
               }
             },
@@ -7507,7 +7787,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Create a new immutable plan revision and invalidate prior Gate G1 approvals",
+        "summary": "Create a new manual or AI-assisted immutable plan revision (invalidates prior G1)",
         "tags": [
           "v1",
           "analytical"
@@ -9547,6 +9827,22 @@
               "title": "Project Id",
               "type": "string"
             }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
           }
         ],
         "requestBody": {
@@ -9564,7 +9860,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AnalyticalPlanDetailRead"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/AnalyticalPlanDetailRead"
+                    },
+                    {
+                      "$ref": "#/components/schemas/AnalyticalPlanClarificationResponse"
+                    }
+                  ],
+                  "title": "Response Create Analytical Plan Endpoint Api V1 Projects  Project Id  Analytical Plans Post"
                 }
               }
             },
@@ -9581,7 +9885,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Create a manual analytical plan v1 bound to workflow and immutable dataset version",
+        "summary": "Create a manual or AI-assisted analytical plan v1 (G1 approval mandatory)",
         "tags": [
           "v1",
           "analytical"

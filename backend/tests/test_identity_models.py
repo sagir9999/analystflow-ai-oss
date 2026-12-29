@@ -62,6 +62,7 @@ def test_identity_models_registered_without_domain_scope_creep() -> None:
         "conversations",
         "messages",
         "workflow_steps",
+        "objective_versions",
     }
 
 

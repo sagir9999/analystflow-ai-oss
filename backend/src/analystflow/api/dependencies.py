@@ -9,6 +9,7 @@ from analystflow.core.errors import ServiceUnavailableError
 from analystflow.core.logging import get_logger
 from analystflow.domain.identity import AuthenticatedUser, IdentityRequestContext
 from analystflow.services.ai_conversation_service import AIConversationService
+from analystflow.services.ai_planning_service import GovernedAIPlanningService
 from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
 from analystflow.services.dataset_lifecycle_service import DatasetLifecycleService
@@ -129,6 +130,16 @@ def get_workflow_orchestration_service(request: Request) -> WorkflowOrchestratio
     )
     if service is None:
         raise ServiceUnavailableError("Workflow orchestration service is not initialized.")
+    return service
+
+
+def get_ai_planning_service(request: Request) -> GovernedAIPlanningService:
+    """Resolve the initialized governed AI analytical planning service from app state."""
+    service: GovernedAIPlanningService | None = getattr(
+        request.app.state, "ai_planning_service", None
+    )
+    if service is None:
+        raise ServiceUnavailableError("AI planning service is not initialized.")
     return service
 
 

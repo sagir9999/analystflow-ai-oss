@@ -17,6 +17,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column
 
 from analystflow.infrastructure.database.base import Base, UTCDateTime
+from analystflow.repositories import ai_models as _ai_models  # noqa: F401
 from analystflow.repositories import identity_models as _identity_models  # noqa: F401
 from analystflow.repositories import preprocessing_models as _preprocessing_models  # noqa: F401
 from analystflow.repositories import profiling_models as _profiling_models  # noqa: F401
@@ -28,6 +29,67 @@ from analystflow.repositories import (  # noqa: F401
 
 def _utc_now() -> datetime:
     return datetime.now(UTC)
+
+
+class ObjectiveVersionModel(Base):
+    """Immutable numbered revision of a project's business objective (`DATABASE_DESIGN.md`)."""
+
+    __tablename__ = "objective_versions"
+    __table_args__ = (
+        CheckConstraint("version_number >= 1", name="positive_version_number"),
+        CheckConstraint(
+            "status IN ('confirmed', 'needs_clarification')",
+            name="valid_status",
+        ),
+        CheckConstraint(
+            "source_mode IN ('manual', 'ai_assisted')",
+            name="valid_source_mode",
+        ),
+        UniqueConstraint(
+            "project_id",
+            "version_number",
+            name="uq_objective_versions_proj_ver",
+        ),
+        Index(
+            "ix_objective_versions_ws_proj_created",
+            "workspace_id",
+            "project_id",
+            "created_at",
+        ),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    workspace_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("workspaces.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    project_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("projects.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    created_by_user_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("users.id", ondelete="RESTRICT"),
+        nullable=False,
+        index=True,
+    )
+    version_number: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    objective_text: Mapped[str] = mapped_column(String(2000), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="confirmed")
+    missing_information_json: Mapped[str] = mapped_column(Text, nullable=False, default="[]")
+    source_mode: Mapped[str] = mapped_column(String(24), nullable=False, default="manual")
+    ai_usage_record_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("ai_usage_records.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    canonical_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=_utc_now)
 
 
 class AnalyticalPlanModel(Base):
@@ -99,6 +161,10 @@ class PlanVersionModel(Base):
             name="valid_status",
         ),
         CheckConstraint("row_version >= 1", name="positive_row_version"),
+        CheckConstraint(
+            "source_mode IN ('manual', 'ai_assisted')",
+            name="valid_source_mode",
+        ),
         UniqueConstraint(
             "analytical_plan_id",
             "version_number",
@@ -162,6 +228,21 @@ class PlanVersionModel(Base):
     rationale: Mapped[str | None] = mapped_column(String(2000), nullable=True)
     canonical_schema_version: Mapped[str] = mapped_column(String(16), nullable=False, default="1.0")
     canonical_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    source_mode: Mapped[str] = mapped_column(
+        String(24), nullable=False, default="manual", server_default="manual"
+    )
+    objective_version_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("objective_versions.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
+    ai_usage_record_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("ai_usage_records.id", ondelete="RESTRICT"),
+        nullable=True,
+        index=True,
+    )
     status: Mapped[str] = mapped_column(String(32), nullable=False, default="draft")
     row_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
     created_at: Mapped[datetime] = mapped_column(UTCDateTime(), nullable=False, default=_utc_now)

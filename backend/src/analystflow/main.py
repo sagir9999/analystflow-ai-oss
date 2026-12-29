@@ -31,6 +31,7 @@ from analystflow.infrastructure.database import (
     initialize_local_database_runtime,
 )
 from analystflow.services.ai_conversation_service import AIConversationService
+from analystflow.services.ai_planning_service import GovernedAIPlanningService
 from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 from analystflow.services.dataset_ingestion_service import DatasetIngestionService
 from analystflow.services.dataset_lifecycle_service import DatasetLifecycleService
@@ -103,6 +104,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         analytical_execution_service: AnalyticalExecutionService | None = None
         ai_conversation_service: AIConversationService | None = None
         workflow_orchestration_service: WorkflowOrchestrationService | None = None
+        ai_planning_service: GovernedAIPlanningService | None = None
         if db_status.status == "ready":
             ai_conversation_service = AIConversationService(
                 settings=settings,
@@ -111,6 +113,11 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             workflow_orchestration_service = WorkflowOrchestrationService(
                 settings=settings,
                 session_factory=session_factory,
+            )
+            ai_planning_service = GovernedAIPlanningService(
+                settings=settings,
+                session_factory=session_factory,
+                workflow_orchestration_service=workflow_orchestration_service,
             )
             try:
                 adapter = LocalFilesystemStorageAdapter.from_settings(
@@ -162,6 +169,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.analytical_execution_service = analytical_execution_service
         app.state.ai_conversation_service = ai_conversation_service
         app.state.workflow_orchestration_service = workflow_orchestration_service
+        app.state.ai_planning_service = ai_planning_service
         app.state.expected_db_revision = expected_revision
         app.state.startup_error = None
         app.state.lifespan_ready = True
@@ -196,6 +204,7 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.analytical_execution_service = None
         app.state.ai_conversation_service = None
         app.state.workflow_orchestration_service = None
+        app.state.ai_planning_service = None
         app.state.lifespan_ready = False
         _logger.info("app_shutdown", app_env=settings.app_env, app_version=settings.app_version)
 

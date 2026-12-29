@@ -7,8 +7,13 @@ import json
 from fastapi import APIRouter, Depends, Header, Query, Response, status
 from fastapi.responses import JSONResponse
 
-from analystflow.api.dependencies import get_analytical_execution_service, get_current_user
+from analystflow.api.dependencies import (
+    get_ai_planning_service,
+    get_analytical_execution_service,
+    get_current_user,
+)
 from analystflow.domain.analytical_plans import (
+    AnalyticalPlanClarificationResponse,
     AnalyticalPlanCreateRequest,
     AnalyticalPlanDetailRead,
     AnalyticalPlanListResponse,
@@ -30,6 +35,7 @@ from analystflow.domain.analytical_plans import (
 )
 from analystflow.domain.identity import AuthenticatedUser
 from analystflow.domain.preprocessing import ApprovalRequestRead, ReviewRequestCreatePayload
+from analystflow.services.ai_planning_service import GovernedAIPlanningService
 from analystflow.services.analytical_execution_service import AnalyticalExecutionService
 
 analytical_router = APIRouter(tags=["analytical"])
@@ -84,17 +90,32 @@ def get_analytical_tool_schema_endpoint(
 # ------------------------------------------------------------------
 @analytical_router.post(
     "/projects/{project_id}/analytical-plans",
-    response_model=AnalyticalPlanDetailRead,
+    response_model=AnalyticalPlanDetailRead | AnalyticalPlanClarificationResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Create a manual analytical plan v1 bound to workflow and immutable dataset version",
+    summary="Create a manual or AI-assisted analytical plan v1 (G1 approval mandatory)",
 )
 def create_analytical_plan_endpoint(
     project_id: str,
     payload: AnalyticalPlanCreateRequest,
+    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     current_user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
     service: AnalyticalExecutionService = Depends(get_analytical_execution_service),  # noqa: B008
-) -> AnalyticalPlanDetailRead:
-    return service.create_analytical_plan(current_user, project_id=project_id, payload=payload)
+    ai_planning_service: GovernedAIPlanningService = Depends(get_ai_planning_service),  # noqa: B008
+) -> JSONResponse:
+    if payload.mode == "ai_assisted":
+        code, ai_result = ai_planning_service.generate_ai_analytical_plan(
+            current_user,
+            project_id=project_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+        )
+        return JSONResponse(status_code=code, content=ai_result.model_dump(mode="json"))
+    manual_result = service.create_analytical_plan(
+        current_user, project_id=project_id, payload=payload
+    )
+    return JSONResponse(
+        status_code=status.HTTP_201_CREATED, content=manual_result.model_dump(mode="json")
+    )
 
 
 @analytical_router.get(
@@ -165,9 +186,9 @@ def list_plan_version_steps_endpoint(
 
 @analytical_router.post(
     "/analytical-plans/{plan_id}/revisions",
-    response_model=PlanVersionRead,
+    response_model=PlanVersionRead | AnalyticalPlanClarificationResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Create a new immutable plan revision and invalidate prior Gate G1 approvals",
+    summary="Create a new manual or AI-assisted immutable plan revision (invalidates prior G1)",
 )
 def create_plan_revision_endpoint(
     plan_id: str,
@@ -175,7 +196,16 @@ def create_plan_revision_endpoint(
     idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
     current_user: AuthenticatedUser = Depends(get_current_user),  # noqa: B008
     service: AnalyticalExecutionService = Depends(get_analytical_execution_service),  # noqa: B008
+    ai_planning_service: GovernedAIPlanningService = Depends(get_ai_planning_service),  # noqa: B008
 ) -> JSONResponse:
+    if payload.mode == "ai_assisted":
+        code, ai_result = ai_planning_service.revise_ai_analytical_plan(
+            current_user,
+            plan_id=plan_id,
+            payload=payload,
+            idempotency_key=idempotency_key,
+        )
+        return JSONResponse(status_code=code, content=ai_result.model_dump(mode="json"))
     code, result = service.create_plan_revision(
         current_user,
         plan_id=plan_id,

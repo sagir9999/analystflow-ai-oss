@@ -173,6 +173,7 @@ def test_migration_0006_to_0007_to_0006_preserves_jobs_and_fk_integrity(tmp_path
             "conversations",
             "messages",
             "workflow_steps",
+            "objective_versions",
         }
         assert (set(Base.metadata.tables.keys()) - later_phase_tables).issubset(table_names)
 

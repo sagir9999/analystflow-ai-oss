@@ -96,6 +96,7 @@ def test_declarative_base_has_empty_domain_metadata_and_naming_conventions() -> 
         "conversations",
         "messages",
         "workflow_steps",
+        "objective_versions",
     }
     for key in ("ix", "uq", "ck", "fk", "pk"):
         assert key in Base.metadata.naming_convention

@@ -214,6 +214,7 @@ def test_migration_0007_to_0008_populated_sqlite_safety_and_downgrade_guard(
                 "conversations",
                 "messages",
                 "workflow_steps",
+                "objective_versions",
             }
             phase53_wf_cols = {
                 "thread_id",
@@ -224,6 +225,19 @@ def test_migration_0007_to_0008_populated_sqlite_safety_and_downgrade_guard(
                 "pause_reason",
                 "last_error_code",
                 "cancel_requested_at",
+            }
+            phase54_pv_cols = {
+                "source_mode",
+                "objective_version_id",
+                "ai_usage_record_id",
+            }
+            phase54_pv_idxs = {
+                "ix_plan_versions_objective_version_id",
+                "ix_plan_versions_ai_usage_record_id",
+            }
+            phase54_pv_fks = {
+                "fk_plan_versions_objective_version_id_objective_versions",
+                "fk_plan_versions_ai_usage_record_id_ai_usage_records",
             }
             ctx = MigrationContext.configure(
                 conn,
@@ -237,7 +251,15 @@ def test_migration_0007_to_0008_populated_sqlite_safety_and_downgrade_guard(
                                 == "workflows"
                                 and name in phase53_wf_cols
                             )
+                            or (
+                                obj_type == "column"
+                                and getattr(getattr(obj, "table", None), "name", None)
+                                == "plan_versions"
+                                and name in phase54_pv_cols
+                            )
                             or (obj_type == "index" and name == "uq_workflows_thread_id")
+                            or (obj_type == "index" and name in phase54_pv_idxs)
+                            or (obj_type == "foreign_key_constraint" and name in phase54_pv_fks)
                         )
                     )
                 },

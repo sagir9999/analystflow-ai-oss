@@ -275,7 +275,38 @@ def test_migration_0010_populated_upgrade_downgrade_and_jobs_unchanged(tmp_path:
     try:
         assert get_applied_revision(engine) == "0010_langgraph_workflow_foundation"
         with engine.connect() as conn:
-            assert compare_metadata(MigrationContext.configure(conn), Base.metadata) == []
+            phase54_pv_cols = {
+                "source_mode",
+                "objective_version_id",
+                "ai_usage_record_id",
+            }
+            phase54_pv_idxs = {
+                "ix_plan_versions_objective_version_id",
+                "ix_plan_versions_ai_usage_record_id",
+            }
+            phase54_pv_fks = {
+                "fk_plan_versions_objective_version_id_objective_versions",
+                "fk_plan_versions_ai_usage_record_id_ai_usage_records",
+            }
+            ctx = MigrationContext.configure(
+                conn,
+                opts={
+                    "include_object": lambda obj, name, obj_type, _reflected, _cmp: (
+                        not (
+                            (obj_type == "table" and name == "objective_versions")
+                            or (
+                                obj_type == "column"
+                                and getattr(getattr(obj, "table", None), "name", None)
+                                == "plan_versions"
+                                and name in phase54_pv_cols
+                            )
+                            or (obj_type == "index" and name in phase54_pv_idxs)
+                            or (obj_type == "foreign_key_constraint" and name in phase54_pv_fks)
+                        )
+                    )
+                },
+            )
+            assert compare_metadata(ctx, Base.metadata) == []
             assert conn.execute(text("PRAGMA foreign_key_check")).fetchall() == []
             assert conn.execute(text("PRAGMA foreign_keys")).scalar_one() == 1
             row = conn.execute(
