@@ -68,3 +68,49 @@
   - `README.md` (recorded `CI #19` closure on Phase 5.5 and added Phase 5.6 review-ready row)
 
 Zero changes to application source files, migrations, lockfiles, `contracts/openapi.foundation.json`, or protected baselines.
+
+---
+
+## 4. Hosted CI #20 Remediation — `DELETE` vs. Transformation Proposal TOCTOU Race
+
+- **Base Commit:** `b5b0110c24eb6cd0fea2ab041dc29cbcb45fb908`
+- **Owner-Inspected Hosted Log Results (`logs_141942838546.zip`):**
+  - Full backend: `269 passed, 1 skipped` (`89.22%` coverage)
+  - Regression: **`168 passed, 1 failed`** (`test_cross_tenant_isolation_and_concurrent_delete_vs_proposal` at `backend/tests/test_dataset_lifecycle_phase413.py:796`, `assert not (200 == 200 and 201 == 201)`)
+  - Frontend: `98/98` passed · Security & OpenAPI: passed · Playwright: skipped
+- **Confirmed Hosted UTC Timeline:**
+  - `09:23:23.100814` `dataset_deleted`, `cleanup_status=complete`
+  - `09:23:23.101426` `DELETE` HTTP `200`
+  - `09:23:23.114977` `transformation_proposed`
+  - `09:23:23.120645` `POST` HTTP `201`
+- **Confirmed Root Cause:** In `backend/src/analystflow/services/preprocessing_service.py` (`create_transformation_proposal`), the initial short-lived read session checked `parent_ds.status == "active"` and `artifact.lifecycle_state == "available"` (lines `646`, `655`), released the DB lock during `verify_hash()` + `evaluate_preprocessing_recipe()`, and then entered `immediate_write_session_scope` (line `738`) **without revalidating** `version`, `parent_ds.status`, `artifact.lifecycle_state`, `artifact.sha256`, or `prior.proposal_version` before inserting `TransformationProposalModel`.
+- **Minimal Transactional Correction:** Inside `immediate_write_session_scope` of `create_transformation_proposal()`, added authoritative revalidation of `dataset_version` scope/dataset identity, `parent_ds.status == "active"` (`409 WORKFLOW_STATE_CONFLICT`), `artifact.lifecycle_state == "available"` & `sha256 == expected_sha256` (`ArtifactIntegrityError`), and `prior.proposal_version + 1` when `supersedes_id` is set. Because both `delete_dataset()` and `create_transformation_proposal()` execute under SQLite `BEGIN IMMEDIATE`, write ordering is strictly serialized at the database level (no process-local locks).
+- **Related Race Audit (Reported Separately — NOT Modified):**
+  - `analytical_execution_service.py` (manual plan create `730–766` & revise `1025–1046`): **Safe** — checks inside `immediate_write_session_scope`.
+  - `dataset_lifecycle_service.py` (restoration `361–413`): **Safe** — revalidates inside Phase 3 `immediate_write_session_scope`.
+  - `preprocessing_service.py` (`1917`, `2028`) & `analytical_execution_service.py` (`1491`, `1688`) execution publication: **Safe** — checks active dataset & fencing token inside write transactions.
+  - **`ai_planning_service.py` `Tx2b` (create `669–678` & revise `1099–1116`):** **Confirmed TOCTOU defect — FIXED under Option 2 authorization!** Added `_revalidate_dataset_version_tx()` inside both `Tx2b` `immediate_write_session_scope` blocks (verifying `dv` scope, `parent_ds.status == "active"`, `artifact.lifecycle_state == "available"`, `sha256 == expected_dataset_sha256`, `version_number >= 1`, plus `plan.project_id == project.id` and `wf.project_id == project.id and plan.workflow_id == wf.id` on revise). On conflict, `Tx2b` rolls back (no plan/version/objective rows, no LangGraph checkpoint advancement), committed `Tx2a` usage accounting is preserved, and the durable `202` idempotency claim prevents duplicate provider invocation on retry.
+- **Deterministic Dual-Order Regression Tests:**
+  - `backend/tests/test_dataset_lifecycle_phase413.py`:
+    - `test_deterministic_delete_wins_between_proposal_preview_and_write` (forces `DELETE` to commit `200` inside preview/write window via `threading.Event`; asserts proposal returns `409 WORKFLOW_STATE_CONFLICT`, dataset `deleted`, `0` proposals).
+    - `test_deterministic_proposal_wins_blocks_subsequent_delete` (proposal commits `201` first; asserts subsequent `DELETE` returns `409 DATASET_REFERENCED`, dataset `active`, `1` proposal).
+  - `backend/tests/test_ai_planning_phase54.py`:
+    - `test_ai_plan_create_delete_wins_tx2b_rejects_preserves_tx2a_and_blocks_dup` (real CSV upload deleted mid-gateway; asserts `409 WORKFLOW_STATE_CONFLICT`, `0` checkpoint advances, preserved `Tx2a` `AIUsageRecordModel`, `0` plan/version rows, and retry with identical `Idempotency-Key` returns `409` with `0` duplicate provider calls).
+    - `test_ai_plan_create_wins_blocks_subsequent_dataset_delete` (AI draft `201` first; asserts `DELETE` returns `409 DATASET_REFERENCED`, dataset `active`, `1` plan version).
+    - `test_ai_plan_revise_delete_wins_tx2b_rejects_preserves_v1_and_tx2a` (dataset deactivated mid-revision; asserts `409 WORKFLOW_STATE_CONFLICT`, `0` checkpoint advances, `v1` untouched as `draft`, `2` `AIUsageRecordModel` rows preserved).
+- **Remediation Validation Results:**
+  - Preprocessing concurrency tests (`3` tests × `20` consecutive iterations): **`CONCURRENCY_20X_STATUS=ALL_PASSED` (`60/60`, zero failures)**.
+  - AI planning concurrency tests (`3` tests × `20` consecutive iterations): **`AI_PLANNING_20X_STATUS=ALL_PASSED` (`60/60`, zero failures; combined `120/120`)**.
+  - Backend lint/format/types/deps/audit: Ruff clean (`157` files), Pyright `0/0/0`, `uv lock --check` (`95`), `uv pip check` (`94`), `pip-audit --skip-editable` (`0` vulnerabilities).
+  - Backend full suite + coverage: **`274 passed, 1 skipped`** (`3m 48s`, **`89.24%` coverage**, `0` warnings / `0` SQLite `ResourceWarning`s).
+  - Backend regression + SLA: **`174/174` passed** (`3m 04s`, `5.0s` profiling SLA intact, `0` warnings).
+  - Frontend gates: `tsc --noEmit` (`0` errors), `eslint .` (`0` errors / `0` warnings), Vitest **`21/21` (`98/98`, `20.71s`)**, full `npm audit` **`0` vulnerabilities** (`544` total: `25` prod, `470` dev, `118` optional), `next build` clean (`2.7s` compile / `4.2s` TS), Playwright E2E **`22/22` (`1.2m`)**.
+  - Contract & hygiene: `OPENAPI_CONTRACT_PARITY=ok paths=69`, `SECRET_SCAN_STATUS=clean`, `DIFF_CHECK_EXIT=0`, empty `PROTECTED_DIFF`, `analystflow.db` untouched (`65,536` bytes, rev `0003`), `checkpoints` dir absent.
+- **Remediation Changed Files (`6`):**
+  - `backend/src/analystflow/services/preprocessing_service.py`
+  - `backend/src/analystflow/services/ai_planning_service.py`
+  - `backend/tests/test_dataset_lifecycle_phase413.py`
+  - `backend/tests/test_ai_planning_phase54.py`
+  - `docs/implementation/PHASE_5_6_IMPLEMENTATION_EVIDENCE.md`
+  - `docs/implementation/PHASE_5_CLOSURE_REPORT.md`
+- **Review Checkpoint:** Changes are **NOT** staged, committed, or pushed; GitHub Actions was **NOT** triggered; Phase `6` has **NOT** started.

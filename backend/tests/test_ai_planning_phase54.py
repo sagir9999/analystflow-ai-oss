@@ -1307,3 +1307,228 @@ def test_checkpoint_rollback_concurrent_same_key_sensitive_cols_and_stale_tx2b(
         assert delayed_mock.call_count == calls_before_sens
 
         assert "sqlite_vec" not in sys.modules
+
+
+@pytest.mark.integration
+@pytest.mark.regression
+def test_ai_plan_create_delete_wins_tx2b_rejects_preserves_tx2a_and_blocks_dup(
+    tmp_path: Path,
+) -> None:
+    """Tx2b TOCTOU regression: DELETE winning mid-gateway rejects AI draft create safely."""
+    settings = _make_settings(tmp_path, name="p54_ai_del_wins")
+    db_url = settings.get_database_url()
+    ids = _seed_env(db_url)
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        upload_resp = client.post(
+            f"/api/v1/projects/{ids['proj_1']}/datasets",
+            headers=_ORIGIN,
+            files={"file": ("race_ai.csv", b"revenue,cost\n100,40\n200,80\n300,120\n", "text/csv")},
+        )
+        assert upload_resp.status_code == 201
+        real_ds_id = upload_resp.json()["id"]
+        real_dv_id = upload_resp.json()["active_version_id"]
+
+        planning_svc = client.app.state.ai_planning_service  # type: ignore[attr-defined]
+        orig_invoke = planning_svc._gateway.invoke_with_external_reservation
+        orig_cp = planning_svc._record_checkpoint_after_commit
+        cp_calls: list[Any] = []
+        invoke_count = 0
+
+        def _spy_cp(*args: Any, **kwargs: Any) -> Any:
+            cp_calls.append((args, kwargs))
+            return orig_cp(*args, **kwargs)
+
+        def _delete_mid_gateway(*args: Any, **kwargs: Any) -> Any:
+            nonlocal invoke_count
+            invoke_count += 1
+            del_resp = client.delete(f"/api/v1/datasets/{real_ds_id}", headers=_ORIGIN)
+            assert del_resp.status_code == 200
+            assert del_resp.json()["cleanup_status"] == "complete"
+            return orig_invoke(*args, **kwargs)
+
+        planning_svc._record_checkpoint_after_commit = _spy_cp
+        planning_svc._gateway.invoke_with_external_reservation = _delete_mid_gateway
+        try:
+            create_resp = client.post(
+                f"/api/v1/projects/{ids['proj_1']}/analytical-plans",
+                headers={**_ORIGIN, "Idempotency-Key": "p54-del-wins-create-1"},
+                json={
+                    "workflow_id": ids["wf_1"],
+                    "dataset_version_id": real_dv_id,
+                    "title": "Blocked AI Draft",
+                    "objective": "Summarize revenue and cost metrics deterministically",
+                    "mode": "ai_assisted",
+                },
+            )
+        finally:
+            planning_svc._gateway.invoke_with_external_reservation = orig_invoke
+            planning_svc._record_checkpoint_after_commit = orig_cp
+
+        assert create_resp.status_code == 409
+        assert create_resp.json()["code"] == "WORKFLOW_STATE_CONFLICT"
+        assert invoke_count == 1
+        assert cp_calls == []
+
+        # Retrying identical Idempotency-Key must NOT invoke the provider a second time!
+        replay_calls = 0
+
+        def _count_invoke(*args: Any, **kwargs: Any) -> Any:
+            nonlocal replay_calls
+            replay_calls += 1
+            return orig_invoke(*args, **kwargs)
+
+        planning_svc._gateway.invoke_with_external_reservation = _count_invoke
+        try:
+            retry_resp = client.post(
+                f"/api/v1/projects/{ids['proj_1']}/analytical-plans",
+                headers={**_ORIGIN, "Idempotency-Key": "p54-del-wins-create-1"},
+                json={
+                    "workflow_id": ids["wf_1"],
+                    "dataset_version_id": real_dv_id,
+                    "title": "Blocked AI Draft",
+                    "objective": "Summarize revenue and cost metrics deterministically",
+                    "mode": "ai_assisted",
+                },
+            )
+        finally:
+            planning_svc._gateway.invoke_with_external_reservation = orig_invoke
+
+        assert retry_resp.status_code == 409
+        assert replay_calls == 0
+
+        engine = create_database_engine(db_url)
+        try:
+            with create_session_factory(engine)() as session:
+                ds_row = session.get(DatasetModel, real_ds_id)
+                assert ds_row is not None and ds_row.status == "deleted"
+                assert session.scalars(select(AnalyticalPlanModel)).all() == []
+                assert session.scalars(select(PlanVersionModel)).all() == []
+                # Tx2a usage accounting preserved truthfully!
+                assert len(list(session.scalars(select(AIUsageRecordModel)).all())) == 1
+        finally:
+            engine.dispose()
+
+
+@pytest.mark.integration
+@pytest.mark.regression
+def test_ai_plan_create_wins_blocks_subsequent_dataset_delete(tmp_path: Path) -> None:
+    """Tx2b TOCTOU regression: AI draft committing first blocks dataset DELETE (409)."""
+    settings = _make_settings(tmp_path, name="p54_ai_create_wins")
+    db_url = settings.get_database_url()
+    ids = _seed_env(db_url)
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        create_resp = client.post(
+            f"/api/v1/projects/{ids['proj_1']}/analytical-plans",
+            headers={**_ORIGIN, "Idempotency-Key": "p54-create-wins-1"},
+            json={
+                "workflow_id": ids["wf_1"],
+                "dataset_version_id": ids["dv_1"],
+                "title": "Winning AI Draft",
+                "objective": "Summarize revenue and cost metrics deterministically",
+                "mode": "ai_assisted",
+            },
+        )
+        assert create_resp.status_code == 201
+        assert create_resp.json()["outcome"] == "draft_created"
+
+        del_resp = client.delete(f"/api/v1/datasets/{ids['ds_1']}", headers=_ORIGIN)
+        assert del_resp.status_code == 409
+        assert del_resp.json()["code"] == "DATASET_REFERENCED"
+
+        engine = create_database_engine(db_url)
+        try:
+            with create_session_factory(engine)() as session:
+                ds_row = session.get(DatasetModel, ids["ds_1"])
+                assert ds_row is not None and ds_row.status == "active"
+                assert len(list(session.scalars(select(PlanVersionModel)).all())) == 1
+        finally:
+            engine.dispose()
+
+
+@pytest.mark.integration
+@pytest.mark.regression
+def test_ai_plan_revise_delete_wins_tx2b_rejects_preserves_v1_and_tx2a(
+    tmp_path: Path,
+) -> None:
+    """Tx2b TOCTOU regression: dataset deletion/deactivation mid-revision rejects v2 safely."""
+    settings = _make_settings(tmp_path, name="p54_ai_rev_del")
+    db_url = settings.get_database_url()
+    ids = _seed_env(db_url)
+    app = create_app(settings)
+
+    with TestClient(app) as client:
+        v1_resp = client.post(
+            f"/api/v1/projects/{ids['proj_1']}/analytical-plans",
+            headers={**_ORIGIN, "Idempotency-Key": "p54-rev-seed-v1"},
+            json={
+                "workflow_id": ids["wf_1"],
+                "dataset_version_id": ids["dv_1"],
+                "title": "Revise Race Plan",
+                "objective": "Summarize revenue and cost metrics deterministically",
+                "mode": "ai_assisted",
+            },
+        )
+        assert v1_resp.status_code == 201
+        plan_id = v1_resp.json()["plan"]["id"]
+
+        planning_svc = client.app.state.ai_planning_service  # type: ignore[attr-defined]
+        orig_invoke = planning_svc._gateway.invoke_with_external_reservation
+        orig_cp = planning_svc._record_checkpoint_after_commit
+        cp_calls: list[Any] = []
+        invoke_count = 0
+
+        def _spy_cp(*args: Any, **kwargs: Any) -> Any:
+            cp_calls.append((args, kwargs))
+            return orig_cp(*args, **kwargs)
+
+        def _deactivate_dataset_mid_gateway(*args: Any, **kwargs: Any) -> Any:
+            nonlocal invoke_count
+            invoke_count += 1
+            eng = create_database_engine(db_url)
+            try:
+                with create_session_factory(eng)() as s:
+                    ds_row = s.get(DatasetModel, ids["ds_1"])
+                    assert ds_row is not None
+                    ds_row.status = "deleted"
+                    s.commit()
+            finally:
+                eng.dispose()
+            return orig_invoke(*args, **kwargs)
+
+        planning_svc._record_checkpoint_after_commit = _spy_cp
+        planning_svc._gateway.invoke_with_external_reservation = _deactivate_dataset_mid_gateway
+        try:
+            rev_resp = client.post(
+                f"/api/v1/analytical-plans/{plan_id}/revisions",
+                headers={**_ORIGIN, "Idempotency-Key": "p54-rev-del-wins-1"},
+                json={
+                    "expected_row_version": 1,
+                    "dataset_version_id": ids["dv_1"],
+                    "feedback": "Add correlation between revenue and cost",
+                    "mode": "ai_assisted",
+                },
+            )
+        finally:
+            planning_svc._gateway.invoke_with_external_reservation = orig_invoke
+            planning_svc._record_checkpoint_after_commit = orig_cp
+
+        assert rev_resp.status_code == 409
+        assert rev_resp.json()["code"] == "WORKFLOW_STATE_CONFLICT"
+        assert invoke_count == 1
+        assert cp_calls == []
+
+        engine = create_database_engine(db_url)
+        try:
+            with create_session_factory(engine)() as session:
+                versions = list(session.scalars(select(PlanVersionModel)).all())
+                assert len(versions) == 1
+                assert versions[0].version_number == 1
+                assert versions[0].status == "draft"
+                # Tx2a usage accounting preserved for both v1 and rejected v2!
+                assert len(list(session.scalars(select(AIUsageRecordModel)).all())) == 2
+        finally:
+            engine.dispose()

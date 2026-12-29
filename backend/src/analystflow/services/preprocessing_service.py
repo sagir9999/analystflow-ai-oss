@@ -744,6 +744,47 @@ class GovernedPreprocessingService:
             if wf is None:
                 raise ResourceNotFoundError("Workflow was not found.")
 
+            # Revalidate authoritative dataset & artifact state inside the serialized write
+            # transaction so concurrent delete_dataset() cannot race between preview and insert.
+            storage_repo = StorageMetadataRepository(session)
+            version = storage_repo.get_dataset_version_by_id_and_scope(
+                version_id=vid, workspace_id=workspace.id
+            )
+            if (
+                version is None
+                or version.project_id != wf.project_id
+                or version.dataset_id != dataset_id
+            ):
+                raise ResourceNotFoundError("Dataset version was not found in this project.")
+            parent_ds = storage_repo.get_dataset_by_id_and_scope(
+                dataset_id=version.dataset_id, workspace_id=workspace.id
+            )
+            if parent_ds is None or parent_ds.status != "active":
+                raise WorkflowStateConflictError(
+                    "Dataset is not active and cannot accept new transformation proposals."
+                )
+            artifact = storage_repo.get_artifact_by_id_and_scope(
+                artifact_id=version.artifact_id,
+                workspace_id=workspace.id,
+                project_id=version.project_id,
+            )
+            if (
+                artifact is None
+                or artifact.lifecycle_state != "available"
+                or artifact.sha256 != expected_sha256
+            ):
+                raise ArtifactIntegrityError(
+                    "Source dataset version artifact is unavailable for preprocessing."
+                )
+
+            if supersedes_id is not None:
+                prior_check = repo.get_proposal_by_id_and_scope(
+                    proposal_id=supersedes_id, workspace_id=workspace.id
+                )
+                if prior_check is None or prior_check.workflow_id != wf.id:
+                    raise ResourceNotFoundError("Superseded proposal was not found in workflow.")
+                proposal_version = prior_check.proposal_version + 1
+
             now = _utc_now()
             policy = _ensure_active_g2_policy(repo, now)
             canonical_payload = _build_canonical_g2_payload(

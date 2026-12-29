@@ -204,6 +204,44 @@ def _build_objective_hash(
     return digest
 
 
+def _revalidate_dataset_version_tx(
+    session: Session,
+    *,
+    workspace_id: str,
+    project_id: str,
+    dataset_version_id: str,
+    expected_dataset_sha256: str,
+) -> None:
+    """Revalidate dataset, version, and artifact state inside Tx2b write transaction."""
+    storage_repo = StorageMetadataRepository(session)
+    dv = storage_repo.get_dataset_version_by_id_and_scope(
+        version_id=dataset_version_id, workspace_id=workspace_id
+    )
+    if dv is None or dv.project_id != project_id:
+        raise ResourceNotFoundError("Dataset version was not found.")
+    parent_ds = storage_repo.get_dataset_by_id_and_scope(
+        dataset_id=dv.dataset_id, workspace_id=workspace_id
+    )
+    if parent_ds is None or parent_ds.status != "active":
+        raise WorkflowStateConflictError(
+            "Dataset is not active and cannot accept AI-assisted analytical plans."
+        )
+    artifact = storage_repo.get_artifact_by_id_and_scope(
+        artifact_id=dv.artifact_id, workspace_id=workspace_id
+    )
+    if (
+        artifact is None
+        or artifact.lifecycle_state != "available"
+        or artifact.sha256.lower() != expected_dataset_sha256
+    ):
+        raise ArtifactIntegrityError("Dataset version artifact is unavailable.")
+    if dv.version_number == 0:
+        raise ValidationAppError(
+            "Analytical plans require a parsed tabular Parquet dataset version (V1+).",
+            code="DATASET_NOT_READY_FOR_ANALYSIS",
+        )
+
+
 def _load_safe_schema_tx(
     session: Session,
     *,
@@ -675,6 +713,13 @@ class GovernedAIPlanningService:
             )
             if wf is None or wf.project_id != project.id:
                 raise ResourceNotFoundError("Workflow was not found.")
+            _revalidate_dataset_version_tx(
+                session,
+                workspace_id=workspace.id,
+                project_id=project.id,
+                dataset_version_id=dv_id,
+                expected_dataset_sha256=dataset_sha256,
+            )
             now = _utc_now()
             obj_ver_num = _next_objective_version_number(session, project.id)
             obj_status: Literal["confirmed", "needs_clarification"] = (
@@ -1103,7 +1148,7 @@ class GovernedAIPlanningService:
             prep_repo = PreprocessingRepository(session)
             repo = AnalyticalRepository(session)
             plan = repo.get_plan_by_id_and_scope(plan_id=pid, workspace_id=workspace.id)
-            if plan is None:
+            if plan is None or plan.project_id != project.id:
                 raise ResourceNotFoundError("Analytical plan was not found.")
             if plan.row_version != payload.expected_row_version:
                 raise StaleVersionConflictError(
@@ -1112,8 +1157,15 @@ class GovernedAIPlanningService:
             wf = prep_repo.get_workflow_by_id_and_scope(
                 workflow_id=wf_id, workspace_id=workspace.id
             )
-            if wf is None:
+            if wf is None or wf.project_id != project.id or plan.workflow_id != wf.id:
                 raise ResourceNotFoundError("Workflow was not found.")
+            _revalidate_dataset_version_tx(
+                session,
+                workspace_id=workspace.id,
+                project_id=project.id,
+                dataset_version_id=dv_id,
+                expected_dataset_sha256=dataset_sha256,
+            )
             now = _utc_now()
             obj_ver_num = _next_objective_version_number(session, project.id)
             obj_status: Literal["confirmed", "needs_clarification"] = (

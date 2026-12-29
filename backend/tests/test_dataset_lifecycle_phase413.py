@@ -13,6 +13,7 @@ import time
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 from unittest.mock import patch
 
 import pandas as pd
@@ -916,5 +917,122 @@ def test_concurrent_restoration_preserves_immutable_lineage(tmp_path: Path) -> N
         ]
         assert [v["version_number"] for v in versions] == [1, 2]
         assert versions[1]["is_restoration"] is True
+    finally:
+        client.__exit__(None, None, None)
+
+
+@pytest.mark.regression
+def test_deterministic_delete_wins_between_proposal_preview_and_write(tmp_path: Path) -> None:
+    """CI #20 regression: DELETE committing between preview and write rejects proposal (409)."""
+    client, _settings, project_id, workflow_id = _setup_app(tmp_path)
+    try:
+        ds = _upload_csv(client, project_id, filename="ci20_delete_wins.csv")
+        prep_service = client.app.state.preprocessing_service  # type: ignore[attr-defined]
+        adapter = prep_service._adapter
+        orig_inspect = adapter.inspect_finalized_file
+        preview_entered = threading.Event()
+        delete_finished = threading.Event()
+        delete_outcome: dict[str, Any] = {}
+
+        def _sync_inspect(*args: Any, **kwargs: Any) -> Any:
+            result = orig_inspect(*args, **kwargs)
+            preview_entered.set()
+            assert delete_finished.wait(timeout=10), "Timed out waiting for concurrent DELETE"
+            return result
+
+        adapter.inspect_finalized_file = _sync_inspect
+
+        def _run_delete() -> None:
+            assert preview_entered.wait(timeout=10), "Timed out waiting for proposal preview"
+            resp = client.delete(f"/api/v1/datasets/{ds['id']}", headers=_ORIGIN)
+            delete_outcome["status"] = resp.status_code
+            delete_outcome["body"] = resp.json()
+            delete_finished.set()
+
+        deleter = threading.Thread(target=_run_delete)
+        deleter.start()
+        try:
+            prop_resp = client.post(
+                f"/api/v1/workflows/{workflow_id}/transformations",
+                headers={**_ORIGIN, "Idempotency-Key": str(uuid.uuid4())},
+                json={
+                    "dataset_version_id": ds["active_version_id"],
+                    "steps": [{"tool_id": "preprocessing:drop_duplicates"}],
+                },
+            )
+        finally:
+            adapter.inspect_finalized_file = orig_inspect
+            deleter.join(timeout=15)
+
+        assert delete_outcome["status"] == 200
+        assert delete_outcome["body"]["cleanup_status"] == "complete"
+        assert prop_resp.status_code == 409
+        assert prop_resp.json()["code"] == "WORKFLOW_STATE_CONFLICT"
+
+        sf = client.app.state.session_factory  # type: ignore[attr-defined]
+        with sf() as session:
+            ds_row = session.get(DatasetModel, ds["id"])
+            proposals = list(
+                session.scalars(
+                    select(TransformationProposalModel).where(
+                        TransformationProposalModel.dataset_id == ds["id"]
+                    )
+                ).all()
+            )
+            assert ds_row is not None and ds_row.status == "deleted"
+            assert proposals == []
+    finally:
+        client.__exit__(None, None, None)
+
+
+@pytest.mark.regression
+def test_deterministic_proposal_wins_blocks_subsequent_delete(tmp_path: Path) -> None:
+    """CI #20 regression: proposal committing first causes DELETE to fail closed (409)."""
+    client, _settings, project_id, workflow_id = _setup_app(tmp_path)
+    try:
+        ds = _upload_csv(client, project_id, filename="ci20_proposal_wins.csv")
+        delete_queued = threading.Event()
+        proposal_committed = threading.Event()
+        delete_outcome: dict[str, Any] = {}
+
+        def _run_delete_after_proposal() -> None:
+            delete_queued.set()
+            assert proposal_committed.wait(timeout=10), "Timed out waiting for proposal commit"
+            resp = client.delete(f"/api/v1/datasets/{ds['id']}", headers=_ORIGIN)
+            delete_outcome["status"] = resp.status_code
+            delete_outcome["body"] = resp.json()
+
+        deleter = threading.Thread(target=_run_delete_after_proposal)
+        deleter.start()
+        try:
+            assert delete_queued.wait(timeout=10)
+            prop_resp = client.post(
+                f"/api/v1/workflows/{workflow_id}/transformations",
+                headers={**_ORIGIN, "Idempotency-Key": str(uuid.uuid4())},
+                json={
+                    "dataset_version_id": ds["active_version_id"],
+                    "steps": [{"tool_id": "preprocessing:drop_duplicates"}],
+                },
+            )
+            proposal_committed.set()
+        finally:
+            deleter.join(timeout=15)
+
+        assert prop_resp.status_code == 201
+        assert delete_outcome["status"] == 409
+        assert delete_outcome["body"]["code"] == "DATASET_REFERENCED"
+
+        sf = client.app.state.session_factory  # type: ignore[attr-defined]
+        with sf() as session:
+            ds_row = session.get(DatasetModel, ds["id"])
+            proposals = list(
+                session.scalars(
+                    select(TransformationProposalModel).where(
+                        TransformationProposalModel.dataset_id == ds["id"]
+                    )
+                ).all()
+            )
+            assert ds_row is not None and ds_row.status == "active"
+            assert len(proposals) == 1
     finally:
         client.__exit__(None, None, None)
