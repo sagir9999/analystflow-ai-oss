@@ -23,6 +23,7 @@ from analystflow.analytical.engine import (
     DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS,
     MANUAL_ENABLED_ANALYTICAL_TOOL_IDS,
     PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS,
+    PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS,
     execute_internal_analytical_tool,
     is_core_mvp_analytical_tool,
     is_manual_analytical_tool,
@@ -52,13 +53,14 @@ def _write_pq(tmp_path: Path, df: pd.DataFrame, name: str = "data.parquet") -> t
 
 
 def test_registry_scope_exact_24_core_mvp_and_32_conditional_v1_disabled() -> None:
-    """Confirm 24 Core MVP + 8 Phase 6.2 manual tools, 24 disabled, 32 AI-blocked, 0 enabled."""
+    """Confirm 24 + 8 + 10 = 42 manual tools, 14 disabled, 32 AI-blocked, 0 enabled."""
     default_reg = build_default_analytical_registry()
     assert default_reg.list_tools(lifecycle=ToolLifecycle.ENABLED) == ()
     assert len(CORE_MVP_ANALYTICAL_TOOL_IDS) == 24
     assert len(PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS) == 8
-    assert len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS) == 32
-    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 24
+    assert len(PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS) == 10
+    assert len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS) == 42
+    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 14
     assert len(AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 32
     assert CORE_MVP_ANALYTICAL_TOOL_IDS.isdisjoint(AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS)
     assert MANUAL_ENABLED_ANALYTICAL_TOOL_IDS.isdisjoint(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS)
@@ -66,9 +68,11 @@ def test_registry_scope_exact_24_core_mvp_and_32_conditional_v1_disabled() -> No
         assert is_core_mvp_analytical_tool(disabled_id) is False
     for disabled_id in DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS:
         assert is_manual_analytical_tool(disabled_id) is False
-    for biz_id in PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS:
-        assert is_manual_analytical_tool(biz_id) is True
-        assert is_core_mvp_analytical_tool(biz_id) is False
+    for manual_only_id in (
+        PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS | PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS
+    ):
+        assert is_manual_analytical_tool(manual_only_id) is True
+        assert is_core_mvp_analytical_tool(manual_only_id) is False
 
 
 def test_bench_001_clean_numerical_exact_reference_parity(tmp_path: Path) -> None:
@@ -527,8 +531,6 @@ def test_security_conditional_v1_blocked_integrity_and_bounds(tmp_path: Path) ->
     pq, _sha = _write_pq(tmp_path, df, "sec.parquet")
 
     for blocked in (
-        "statistics:ttest_independent",
-        "statistics:chi_square",
         "regression:linear_simple",
         "regression:linear_multiple",
         "ml:random_forest",
@@ -538,13 +540,15 @@ def test_security_conditional_v1_blocked_integrity_and_bounds(tmp_path: Path) ->
         with pytest.raises(ValidationAppError, match="disabled or outside"):
             execute_internal_analytical_tool(tool_id=blocked, parquet_path=pq, parameters={})
 
-    for phase62_manual_only in (
+    for manual_only in (
         "business:contribution",
         "business:variance_analysis",
         "business:pareto_analysis",
+        "statistics:ttest_independent",
+        "statistics:chi_square",
     ):
-        assert is_core_mvp_analytical_tool(phase62_manual_only) is False
-        assert is_manual_analytical_tool(phase62_manual_only) is True
+        assert is_core_mvp_analytical_tool(manual_only) is False
+        assert is_manual_analytical_tool(manual_only) is True
 
     with pytest.raises(ArtifactIntegrityError):
         execute_internal_analytical_tool(

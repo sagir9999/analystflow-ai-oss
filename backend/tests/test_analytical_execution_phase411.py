@@ -225,12 +225,12 @@ def test_tool_discovery_plan_dag_g1_approve_option_a_and_result_export(
         # Default AI registry stays frozen at 0 enabled tools.
         assert build_default_analytical_registry().list_tools(lifecycle=ToolLifecycle.ENABLED) == ()
 
-        # Tool discovery exposes 32 manual tools (24 Core MVP + 8 Phase 6.2), 24 disabled, 0 AI.
+        # Tool discovery exposes 42 manual tools (24 + 8 + 10), 14 disabled, 0 AI.
         tools_resp = client.get("/api/v1/analytical-tools", headers=h1)
         assert tools_resp.status_code == 200
         tools_body = tools_resp.json()
-        assert tools_body["core_mvp_manual_count"] == 32
-        assert tools_body["conditional_v1_disabled_count"] == 24
+        assert tools_body["core_mvp_manual_count"] == 42
+        assert tools_body["conditional_v1_disabled_count"] == 14
         assert tools_body["ai_enabled_count"] == 0
 
         t_meta = client.get("/api/v1/analytical-tools/descriptive:summary", headers=h1)
@@ -243,7 +243,7 @@ def test_tool_discovery_plan_dag_g1_approve_option_a_and_result_export(
         assert t_schema.json()["parameters_schema"] is not None
 
         t_disabled = client.get(
-            "/api/v1/analytical-tools/statistics:ttest_independent/schema", headers=h1
+            "/api/v1/analytical-tools/regression:linear_simple/schema", headers=h1
         )
         assert t_disabled.status_code == 200
         assert t_disabled.json()["available_for_manual_plans"] is False

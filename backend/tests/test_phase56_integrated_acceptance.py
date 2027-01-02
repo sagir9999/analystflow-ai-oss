@@ -419,8 +419,8 @@ def test_phase56_full_end_to_end_integrated_acceptance_journey(tmp_path: Path) -
         assert cancel_resp.status_code == 200
         assert cancel_resp.json()["status"] in {"cancelled", "cancelling"}
 
-        # 12. Tool catalog check: 32 manual (24 Core MVP + 8 Phase 6.2), 0 AI exec, 24 disabled.
+        # 12. Tool catalog check: 42 manual (24 + 8 + 10), 0 AI exec, 14 disabled.
         tools_resp = client.get("/api/v1/analytical-tools").json()
-        assert tools_resp["core_mvp_manual_count"] == 32
-        assert tools_resp["conditional_v1_disabled_count"] == 24
+        assert tools_resp["core_mvp_manual_count"] == 42
+        assert tools_resp["conditional_v1_disabled_count"] == 14
         assert tools_resp["ai_enabled_count"] == 0

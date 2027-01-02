@@ -264,6 +264,71 @@ TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "business:profitability": BusinessProfitabilityParams,
 }
 
+
+class StatsOneSampleTTestParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    population_mean: float = 0.0
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    alternative: Literal["two-sided", "less", "greater"] = "two-sided"
+
+
+class StatsTwoGroupNumericParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    group_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    group_1: str | None = Field(default=None, min_length=1, max_length=120)
+    group_2: str | None = Field(default=None, min_length=1, max_length=120)
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    alternative: Literal["two-sided", "less", "greater"] = "two-sided"
+
+
+class StatsMannWhitneyParams(StatsTwoGroupNumericParams):
+    method: Literal["auto", "exact", "asymptotic"] = "auto"
+    use_continuity: bool = True
+
+
+class StatsPairedTTestParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    column_x: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    column_y: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    pair_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    alternative: Literal["two-sided", "less", "greater"] = "two-sided"
+
+
+class StatsWilcoxonParams(StatsPairedTTestParams):
+    zero_method: Literal["wilcox", "pratt", "zsplit"] = "wilcox"
+    method: Literal["auto", "exact", "asymptotic", "permutation"] = "auto"
+    correction: bool = False
+
+
+class StatsMultiGroupParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    group_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    max_groups: int = Field(default=20, ge=2, le=50)
+
+
+class StatsChiSquareParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    row_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    column_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    yates_correction: bool = False
+    max_rows: int = Field(default=20, ge=2, le=50)
+    max_columns: int = Field(default=20, ge=2, le=50)
+
+
+class StatsFisherExactParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    row_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    column_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    alternative: Literal["two-sided", "less", "greater"] = "two-sided"
+
+
 PHASE_6_2_BUSINESS_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "business:contribution": BusinessContributionParams,
     "business:pareto_analysis": BusinessParetoParams,
@@ -275,7 +340,21 @@ PHASE_6_2_BUSINESS_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "business:efficiency_ratios": BusinessEfficiencyParams,
 }
 
+PHASE_6_3_STATISTICS_PARAM_MODELS: dict[str, type[BaseModel]] = {
+    "statistics:ttest_one_sample": StatsOneSampleTTestParams,
+    "statistics:ttest_independent": StatsTwoGroupNumericParams,
+    "statistics:ttest_welch": StatsTwoGroupNumericParams,
+    "statistics:ttest_paired": StatsPairedTTestParams,
+    "statistics:anova_one_way": StatsMultiGroupParams,
+    "statistics:chi_square": StatsChiSquareParams,
+    "statistics:fisher_exact": StatsFisherExactParams,
+    "statistics:mann_whitney": StatsMannWhitneyParams,
+    "statistics:wilcoxon": StatsWilcoxonParams,
+    "statistics:kruskal_wallis": StatsMultiGroupParams,
+}
+
 ALL_MANUAL_TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
     **TOOL_PARAM_MODELS,
     **PHASE_6_2_BUSINESS_PARAM_MODELS,
+    **PHASE_6_3_STATISTICS_PARAM_MODELS,
 }

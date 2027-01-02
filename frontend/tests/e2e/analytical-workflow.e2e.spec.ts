@@ -144,9 +144,9 @@ test.describe("AnalystFlow AI Phase 4.12 Analytical Workspace & Gate G1 E2E", ()
     await expect(page.getByText("3 × 1")).toBeVisible({ timeout: 15_000 });
 
     await page.goto(`/projects/${projectId}/analysis`);
-    // Conditional V1 tool option is disabled in selector
+    // Remaining Conditional V1 tool option is disabled in selector (Phase 6.3 enabled statistics:*)
     const disabledOpt = page.locator(
-      'select[aria-label="Step 1 tool"] option[value="statistics:ttest_independent"]',
+      'select[aria-label="Step 1 tool"] option[value="regression:linear_simple"]',
     );
     await expect(disabledOpt).toBeDisabled();
 

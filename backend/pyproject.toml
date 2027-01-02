@@ -22,6 +22,7 @@ dependencies = [
     "pydantic",
     "pydantic-settings",
     "python-multipart",
+    "scipy>=1.18,<2",
     "sqlalchemy",
     "structlog",
     "uvicorn",

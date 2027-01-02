@@ -4,7 +4,7 @@
 
 This repository distributes source code only and does **not** vendor Python virtual environments (`.venv/`) or Node.js packages (`node_modules/`). All third-party dependencies are installed from locked manifests (`backend/uv.lock` and `frontend/package-lock.json`) and remain subject to their respective upstream licenses and copyright notices.
 
-> **Audit Scope:** Versions and licenses below reflect the locked local environment updated on `2026-12-23` (`94` third-party Python distributions including Phase 5.3 LangGraph orchestration packages, and `544` locked npm entries). Zero strong-copyleft (`GPL`/`AGPL`), source-available (`SSPL`/`BUSL`), non-commercial, or unknown licenses were found. Planned future dependencies (`scipy`, `scikit-learn`, `statsmodels`, etc.) must be audited before addition.
+> **Audit Scope:** Versions and licenses below reflect the locked local environment updated on `2026-12-29` (`95` third-party Python distributions including Phase 5.3 LangGraph orchestration packages and Phase 6.3 `scipy==1.18.1`, and `544` locked npm entries). Zero strong-copyleft (`GPL`/`AGPL`), source-available (`SSPL`/`BUSL`), non-commercial, or unknown licenses were found. Remaining future dependencies (`scikit-learn`, `statsmodels`, etc.) must be audited before addition.
 
 ---
 
@@ -38,13 +38,14 @@ This repository distributes source code only and does **not** vendor Python virt
 | `pydantic` | `2.14.4` | MIT |
 | `pydantic-settings` | `2.16.4` | MIT |
 | `python-multipart` | `0.0.34` | Apache-2.0 |
+| `scipy` | `1.18.1` | BSD-3-Clause |
 | `sqlalchemy` | `2.1.10` | MIT |
 | `structlog` | `26.1.0` | `MIT OR Apache-2.0` |
 | `uvicorn` | `0.56.0` | BSD-3-Clause |
 
 *Development-only Python dependencies (`pip-audit==2.10.1`, `pyright==1.1.414`, `pytest==9.2.0`, `pytest-cov==7.1.0`, `ruff==0.17.6`) are licensed under `Apache-2.0` or `MIT`.*
 
-*Transitive Python summary (`94` third-party packages total): `92` permissive (`MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `PSF-2.0`, `0BSD`, `CC0-1.0`, `Zlib`) and `2` weak-copyleft (`certifi` `MPL-2.0`, `meteorjson` `MPL-2.0 AND (Apache-2.0 OR MIT)`). `sqlite-vec==0.1.9` (`MIT OR Apache-2.0`) is installed solely as an unavoidable transitive dependency of `langgraph-checkpoint-sqlite==3.2.0`; vector storage, similarity search, embeddings, and SQLite vector extensions are NOT initialized or used.*
+*Transitive Python summary (`95` third-party packages total): `93` permissive (`MIT`, `BSD-2-Clause`, `BSD-3-Clause`, `Apache-2.0`, `PSF-2.0`, `0BSD`, `CC0-1.0`, `Zlib`) and `2` weak-copyleft (`certifi` `MPL-2.0`, `meteorjson` `MPL-2.0 AND (Apache-2.0 OR MIT)`). `scipy==1.18.1` (`BSD-3-Clause`) introduces zero additional transitive dependencies beyond the already-locked `numpy==2.5.5`. `sqlite-vec==0.1.9` (`MIT OR Apache-2.0`) is installed solely as an unavoidable transitive dependency of `langgraph-checkpoint-sqlite==3.2.0`; vector storage, similarity search, embeddings, and SQLite vector extensions are NOT initialized or used.*
 
 ---
 

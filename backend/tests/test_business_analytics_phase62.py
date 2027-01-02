@@ -98,8 +98,8 @@ def _assert_close(actual: float | None, expected: float, tol: float = _TOL) -> N
 def test_phase62_inventory_and_ai_isolation() -> None:
     assert PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS == _EXPECTED_PHASE_6_2
     assert len(CORE_MVP_ANALYTICAL_TOOL_IDS) == 24
-    assert len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS) == 32
-    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 24
+    assert len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS) == 42
+    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 14
     assert len(AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 32
 
     assert build_default_analytical_registry().list_tools(lifecycle=ToolLifecycle.ENABLED) == ()
@@ -885,10 +885,10 @@ def test_phase62_http_plan_g1_execution_and_tenant_isolation(tmp_path: Path) -> 
         vers = client.get(f"/api/v1/datasets/{dataset_id}/versions", headers=h1).json()["items"]
         v1_id = next(v["id"] for v in vers if v["version_number"] == 1)
 
-        # Tool discovery reflects 32 manual / 24 disabled / 0 AI
+        # Tool discovery reflects 42 manual / 14 disabled / 0 AI
         tools_body = client.get("/api/v1/analytical-tools", headers=h1).json()
-        assert tools_body["core_mvp_manual_count"] == 32
-        assert tools_body["conditional_v1_disabled_count"] == 24
+        assert tools_body["core_mvp_manual_count"] == 42
+        assert tools_body["conditional_v1_disabled_count"] == 14
         assert tools_body["ai_enabled_count"] == 0
 
         schema_resp = client.get(
