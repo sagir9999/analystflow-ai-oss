@@ -467,6 +467,63 @@ class MlClassificationEvaluationParams(BaseModel):
     time_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
 
 
+class MlKmeansParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    feature_columns: tuple[str, ...] = Field(min_length=1, max_length=50)
+    n_clusters: int = Field(ge=2, le=12)
+    seed: int = Field(ge=0, le=2_147_483_647)
+    scale_features: Literal["standard", "minmax", "none"] = "standard"
+    max_iter: int = Field(default=300, ge=10, le=500)
+    n_init: int = Field(default=10, ge=1, le=20)
+    exclude_columns: tuple[str, ...] = Field(default=(), max_length=50)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    silhouette_sample_size: int = Field(default=2_000, ge=50, le=5_000)
+
+
+class MlClusteringEvaluationParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    feature_columns: tuple[str, ...] = Field(min_length=1, max_length=50)
+    cluster_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    scale_features: Literal["standard", "minmax", "none"] = "standard"
+    exclude_columns: tuple[str, ...] = Field(default=(), max_length=50)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    seed: int = Field(default=0, ge=0, le=2_147_483_647)
+    silhouette_sample_size: int = Field(default=2_000, ge=50, le=5_000)
+
+
+class _MlForecastBaseParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    time_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    value_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    horizon: int = Field(ge=1, le=365)
+    forecast_mode: Literal["fixed_origin", "rolling"] = "fixed_origin"
+    seasonal_period: int = Field(default=1, ge=1, le=366)
+    expected_frequency: str | None = Field(default=None, min_length=1, max_length=16)
+    include_mape: bool = True
+
+
+class MlForecastNaiveParams(_MlForecastBaseParams):
+    pass
+
+
+class MlForecastMovingAverageParams(_MlForecastBaseParams):
+    window: int = Field(ge=2, le=365)
+
+
+class MlForecastEvaluationParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    time_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    actual_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    predicted_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    split_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    train_label: str = Field(default="train", min_length=1, max_length=64)
+    eval_label: str = Field(default="test", min_length=1, max_length=64)
+    baseline_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    seasonal_period: int = Field(default=1, ge=1, le=366)
+    expected_frequency: str | None = Field(default=None, min_length=1, max_length=16)
+    include_mape: bool = True
+
+
 PHASE_6_4_REGRESSION_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "regression:linear_simple": RegressionSimpleParams,
     "regression:linear_multiple": RegressionMultipleParams,
@@ -482,10 +539,19 @@ PHASE_6_5A_ML_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "ml:classification_evaluation": MlClassificationEvaluationParams,
 }
 
+PHASE_6_5B_ML_PARAM_MODELS: dict[str, type[BaseModel]] = {
+    "ml:kmeans": MlKmeansParams,
+    "ml:clustering_evaluation": MlClusteringEvaluationParams,
+    "ml:forecast_naive": MlForecastNaiveParams,
+    "ml:forecast_moving_average": MlForecastMovingAverageParams,
+    "ml:forecast_evaluation": MlForecastEvaluationParams,
+}
+
 ALL_MANUAL_TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
     **TOOL_PARAM_MODELS,
     **PHASE_6_2_BUSINESS_PARAM_MODELS,
     **PHASE_6_3_STATISTICS_PARAM_MODELS,
     **PHASE_6_4_REGRESSION_PARAM_MODELS,
     **PHASE_6_5A_ML_PARAM_MODELS,
+    **PHASE_6_5B_ML_PARAM_MODELS,
 }

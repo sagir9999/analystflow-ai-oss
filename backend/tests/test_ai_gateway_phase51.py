@@ -54,7 +54,7 @@ from analystflow.analytical.contracts import (
     ToolLifecycle,
     ValidationSummary,
 )
-from analystflow.analytical.engine.runner import DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS
+from analystflow.analytical.engine.runner import AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS
 from analystflow.analytical.registry import (
     AnalyticalToolRegistry,
     build_default_analytical_registry,
@@ -309,7 +309,7 @@ def test_validate_structured_output_enforces_size_limit() -> None:
 @pytest.mark.regression
 def test_plan_draft_tool_validation_blocks_disabled_and_unregistered_tools() -> None:
     default_registry = build_default_analytical_registry()
-    conditional_tool = next(iter(sorted(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS)))
+    conditional_tool = next(iter(sorted(AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS)))
     isolated_registry, enabled_tool_id, enabled_tool_ver = _make_isolated_enabled_registry()
 
     # 1. Default registry has 0 AI-enabled tools -> even Core MVP tool is rejected!

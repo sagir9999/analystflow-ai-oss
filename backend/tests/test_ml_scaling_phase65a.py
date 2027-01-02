@@ -113,14 +113,14 @@ def _assert_close(actual: float | None, expected: float, tol: float = _TOL) -> N
 
 def test_phase65a_inventory_and_ai_isolation() -> None:
     assert PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS == _EXPECTED_PHASE_6_5A
-    assert DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS == _EXPECTED_REMAINING_DISABLED
-    assert len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS) == 51
+    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 0
+    assert len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS) == 56
     assert len(CORE_MVP_ANALYTICAL_TOOL_IDS) == 24
     assert len(PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS) == 8
     assert len(PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS) == 10
     assert len(PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS) == 3
     assert len(PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS) == 6
-    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 5
+    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 0
     assert len(AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 32
 
     assert build_default_analytical_registry().list_tools(lifecycle=ToolLifecycle.ENABLED) == ()
@@ -170,11 +170,12 @@ def test_phase65a_inventory_and_ai_isolation() -> None:
 
 def test_remaining_5_phase65b_tools_still_blocked(tmp_path: Path) -> None:
     pq, sha = _write_pq(tmp_path, pd.DataFrame({"x": [1.0, 2.0, 3.0]}))
-    for disabled_id in sorted(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS):
-        assert is_manual_analytical_tool(disabled_id) is False
+    # Phase 6.5b enabled all 56 catalog tools manually; verify unregistered tools fail closed.
+    for unregistered_id in ("ml:unregistered_model", "custom:arbitrary_sql"):
+        assert is_manual_analytical_tool(unregistered_id) is False
         with pytest.raises(ValidationAppError) as exc_info:
             execute_internal_analytical_tool(
-                tool_id=disabled_id,
+                tool_id=unregistered_id,
                 parquet_path=pq,
                 parameters={},
                 expected_sha256=sha,
@@ -654,8 +655,8 @@ def test_phase65a_http_g1_governance_and_inventory(tmp_path: Path) -> None:
         v1_id = next(v["id"] for v in vers if v["version_number"] == 1)
 
         tools_body = client.get("/api/v1/analytical-tools", headers=h1).json()
-        assert tools_body["core_mvp_manual_count"] == 51
-        assert tools_body["conditional_v1_disabled_count"] == 5
+        assert tools_body["core_mvp_manual_count"] == 56
+        assert tools_body["conditional_v1_disabled_count"] == 0
         assert tools_body["ai_enabled_count"] == 0
 
         schema_resp = client.get("/api/v1/analytical-tools/ml:random_forest/schema", headers=h1)

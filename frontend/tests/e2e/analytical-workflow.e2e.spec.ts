@@ -144,11 +144,28 @@ test.describe("AnalystFlow AI Phase 4.12 Analytical Workspace & Gate G1 E2E", ()
     await expect(page.getByText("3 × 1")).toBeVisible({ timeout: 15_000 });
 
     await page.goto(`/projects/${projectId}/analysis`);
-    // Remaining Conditional V1 tool option is disabled in selector (Phase 6.5a enabled classification & scaling)
-    const disabledOpt = page.locator(
-      'select[aria-label="Step 1 tool"] option[value="ml:kmeans"]',
-    );
-    await expect(disabledOpt).toBeDisabled();
+    // All 56 analytical/ML catalog tools are manually available (Phase 6.5b); 0 Conditional V1
+    // analytical tools disabled, 0 AI-enabled. The 31 non-plan catalog tools (ingestion, G2
+    // preprocessing, profile, visualization) remain disabled in this selector.
+    await expect(
+      page.getByText(
+        /56 Core MVP tools available · 0 Conditional V1 tools disabled · 0 AI-enabled tools\./i,
+      ),
+    ).toBeVisible({ timeout: 10_000 });
+    for (const toolId of [
+      "ml:kmeans",
+      "ml:clustering_evaluation",
+      "ml:forecast_naive",
+      "ml:forecast_moving_average",
+      "ml:forecast_evaluation",
+    ]) {
+      await expect(
+        page.locator(`select[aria-label="Step 1 tool"] option[value="${toolId}"]`),
+      ).toBeEnabled();
+    }
+    await expect(
+      page.locator('select[aria-label="Step 1 tool"] option:disabled'),
+    ).toHaveCount(31);
 
     await page.getByRole("button", { name: /new planning workflow/i }).click();
     await expect(page.getByText(/Created workflow/i)).toBeVisible({ timeout: 10_000 });

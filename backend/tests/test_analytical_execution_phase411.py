@@ -225,12 +225,12 @@ def test_tool_discovery_plan_dag_g1_approve_option_a_and_result_export(
         # Default AI registry stays frozen at 0 enabled tools.
         assert build_default_analytical_registry().list_tools(lifecycle=ToolLifecycle.ENABLED) == ()
 
-        # Tool discovery exposes 51 manual tools (24 + 8 + 10 + 3 + 6), 5 disabled, 0 AI.
+        # Tool discovery exposes 56 manual tools (24 + 8 + 10 + 3 + 6 + 5), 0 disabled, 0 AI.
         tools_resp = client.get("/api/v1/analytical-tools", headers=h1)
         assert tools_resp.status_code == 200
         tools_body = tools_resp.json()
-        assert tools_body["core_mvp_manual_count"] == 51
-        assert tools_body["conditional_v1_disabled_count"] == 5
+        assert tools_body["core_mvp_manual_count"] == 56
+        assert tools_body["conditional_v1_disabled_count"] == 0
         assert tools_body["ai_enabled_count"] == 0
 
         t_meta = client.get("/api/v1/analytical-tools/descriptive:summary", headers=h1)
@@ -242,10 +242,10 @@ def test_tool_discovery_plan_dag_g1_approve_option_a_and_result_export(
         assert t_schema.status_code == 200
         assert t_schema.json()["parameters_schema"] is not None
 
-        t_disabled = client.get("/api/v1/analytical-tools/ml:kmeans/schema", headers=h1)
-        assert t_disabled.status_code == 200
-        assert t_disabled.json()["available_for_manual_plans"] is False
-        assert t_disabled.json()["parameters_schema"] is None
+        t_unregistered = client.get(
+            "/api/v1/analytical-tools/ml:unregistered_model/schema", headers=h1
+        )
+        assert t_unregistered.status_code == 404
 
         # Cycle rejection
         cyc = client.post(
@@ -274,18 +274,18 @@ def test_tool_discovery_plan_dag_g1_approve_option_a_and_result_export(
         assert cyc.status_code == 422
         assert cyc.json()["code"] == "PLAN_DEPENDENCY_CYCLE"
 
-        # Disabled Conditional V1 tool rejected
+        # Unregistered tool rejected
         dis = client.post(
             f"/api/v1/projects/{project_id}/analytical-plans",
             headers=h1,
             json={
                 "workflow_id": workflow_id,
                 "dataset_version_id": v1_id,
-                "title": "Disabled tool",
+                "title": "Unregistered tool",
                 "steps": [
                     {
                         "step_key": "s1",
-                        "tool_id": "ml:kmeans",
+                        "tool_id": "ml:unregistered_model",
                         "parameters": {},
                     }
                 ],
