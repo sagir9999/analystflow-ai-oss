@@ -5,11 +5,19 @@ import { ChevronDown, ChevronRight, Edit3, History, Play, Plus, RefreshCw, Shiel
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { AnalyticalResultCard } from "@/components/analytical/analytical-results-view";
-import { SchemaParameterEditor } from "@/components/analytical/schema-param-editor";
+import {
+  SchemaParameterEditor,
+  type DatasetColumnMeta,
+} from "@/components/analytical/schema-param-editor";
+import { ToolPicker } from "@/components/analytical/tool-picker";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { EmptyState, ErrorState, LoadingState, UnavailableState } from "@/components/ui/state-views";
 import { StatusLabel } from "@/components/ui/status-label";
+import {
+  validateParametersAgainstSchema,
+  type JsonSchemaObject,
+} from "@/lib/analytical/tool-catalog";
 import { analyticalApi } from "@/lib/api/analytical-client";
 import { analystFlowApi, ApiClientError } from "@/lib/api/client";
 import { queryKeys } from "@/lib/query/keys";
@@ -113,37 +121,7 @@ interface DraftStep {
   readonly paramsJson: string;
   readonly dependsOn: readonly string[];
   readonly rationale: string;
-}
-
-function defaultParamsForTool(toolId: string): string {
-  if (
-    toolId === "correlation:pearson" ||
-    toolId === "correlation:spearman" ||
-    toolId === "eda:bivariate"
-  ) {
-    return JSON.stringify({ x_column: "", y_column: "" }, null, 2);
-  }
-  if (
-    toolId === "descriptive:grouped_summary" ||
-    toolId === "eda:grouped_comparison" ||
-    toolId === "eda:distribution_comparison" ||
-    toolId === "business:grouped_kpis"
-  ) {
-    return JSON.stringify({ group_column: "", value_column: "" }, null, 2);
-  }
-  if (toolId === "eda:cross_tabulation") {
-    return JSON.stringify({ row_column: "", column_column: "" }, null, 2);
-  }
-  if (toolId === "eda:correlation_matrix") {
-    return JSON.stringify({ columns: ["", ""], method: "pearson" }, null, 2);
-  }
-  if (toolId === "business:growth_rate" || toolId === "business:trend_analysis") {
-    return JSON.stringify({ period_column: "", value_column: "" }, null, 2);
-  }
-  if (toolId === "business:profitability") {
-    return JSON.stringify({ revenue_column: "", cost_column: "" }, null, 2);
-  }
-  return JSON.stringify({ column: "" }, null, 2);
+  readonly seedToken: string | null;
 }
 
 export function AnalyticalWorkspace({
@@ -172,9 +150,10 @@ export function AnalyticalWorkspace({
       localId: "step-1",
       stepKey: "step_1",
       toolId: "descriptive:summary",
-      paramsJson: defaultParamsForTool("descriptive:summary"),
+      paramsJson: "{}",
       dependsOn: [],
       rationale: "",
+      seedToken: "init-step-1",
     },
   ]);
   const [formError, setFormError] = useState<string | null>(null);
@@ -252,9 +231,18 @@ export function AnalyticalWorkspace({
     enabled: enabled && Boolean(activeVersionId),
   });
 
-  const columnSuggestions = useMemo(
-    () => (datasetSchemaQuery.data?.columns ?? []).map((c) => c.name),
+  const columnMetadata: readonly DatasetColumnMeta[] = useMemo(
+    () =>
+      (datasetSchemaQuery.data?.columns ?? []).map((c) => ({
+        name: c.name,
+        dtype: c.dtype,
+        logicalType: c.logical_type,
+      })),
     [datasetSchemaQuery.data],
+  );
+  const columnSuggestions = useMemo(
+    () => columnMetadata.map((c) => c.name),
+    [columnMetadata],
   );
 
   const toolsQuery = useQuery({
@@ -347,13 +335,25 @@ export function AnalyticalWorkspace({
     [executionsQuery.data],
   );
 
-  const manualTools: readonly AnalyticalToolRead[] = useMemo(
-    () => (toolsQuery.data?.items ?? []).filter((t) => t.available_for_manual_plans),
+  const allTools: readonly AnalyticalToolRead[] = useMemo(
+    () => toolsQuery.data?.items ?? [],
     [toolsQuery.data],
   );
-  const disabledTools: readonly AnalyticalToolRead[] = useMemo(
-    () => (toolsQuery.data?.items ?? []).filter((t) => !t.available_for_manual_plans),
-    [toolsQuery.data],
+  const manualTools: readonly AnalyticalToolRead[] = useMemo(
+    () => allTools.filter((t) => t.available_for_manual_plans),
+    [allTools],
+  );
+  const coreMvpCount = useMemo(
+    () => manualTools.filter((t) => t.release_scope === "Core MVP").length,
+    [manualTools],
+  );
+  const conditionalManualCount = useMemo(
+    () => manualTools.filter((t) => t.release_scope !== "Core MVP").length,
+    [manualTools],
+  );
+  const nonPlanDisabledCount = useMemo(
+    () => allTools.filter((t) => !t.available_for_manual_plans).length,
+    [allTools],
   );
 
   const createWorkflowMutation = useMutation({
@@ -377,6 +377,22 @@ export function AnalyticalWorkspace({
       }
       if (typeof parsedParams !== "object" || parsedParams === null || Array.isArray(parsedParams)) {
         throw new Error(`Step '${s.stepKey}' parameters must be a JSON object.`);
+      }
+      const cachedSchemaResp = queryClient.getQueryData<{
+        tool_id: string;
+        parameters_schema: JsonSchemaObject | null;
+      }>(queryKeys.analyticalTools.schema(userId, workspaceId, s.toolId));
+      if (cachedSchemaResp && cachedSchemaResp.tool_id === s.toolId && cachedSchemaResp.parameters_schema) {
+        const check = validateParametersAgainstSchema(
+          parsedParams as Record<string, unknown>,
+          cachedSchemaResp.parameters_schema,
+        );
+        if (!check.valid) {
+          const first = Object.entries(check.fieldErrors)[0];
+          throw new Error(
+            `Step '${s.stepKey}' parameter '${first?.[0] ?? "unknown"}': ${first?.[1] ?? "invalid"}`,
+          );
+        }
       }
       return {
         step_key: s.stepKey.trim(),
@@ -655,6 +671,7 @@ export function AnalyticalWorkspace({
         paramsJson: JSON.stringify(s.parameters, null, 2),
         dependsOn: [...s.depends_on_step_keys],
         rationale: s.rationale ?? "",
+        seedToken: null,
       })),
     );
   };
@@ -719,12 +736,14 @@ export function AnalyticalWorkspace({
         <CardHeader className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 className="text-base font-semibold text-[var(--color-text-primary)]">
-              Analytical Plan Builder (Core MVP Manual Governed)
+              Analytical Plan Builder (Manual Governed)
             </h2>
             <p className="text-xs text-[var(--color-text-secondary)]">
-              {toolsQuery.data?.core_mvp_manual_count ?? 0} Core MVP tools available ·{" "}
-              {toolsQuery.data?.conditional_v1_disabled_count ?? 0} Conditional V1 tools disabled ·{" "}
-              {toolsQuery.data?.ai_enabled_count ?? 0} AI-enabled tools.
+              {toolsQuery.data?.core_mvp_manual_count ?? manualTools.length} manual analytical tools
+              available ({coreMvpCount} Core MVP · {conditionalManualCount} Conditional V1
+              AI-blocked) · {toolsQuery.data?.conditional_v1_disabled_count ?? 0} Conditional V1
+              analytical tools disabled · {toolsQuery.data?.ai_enabled_count ?? 0} AI execution-enabled ·{" "}
+              {nonPlanDisabledCount} non-plan catalog tools disabled.
             </p>
           </div>
           <Button
@@ -937,9 +956,10 @@ export function AnalyticalWorkspace({
                       localId: crypto.randomUUID(),
                       stepKey: newKey,
                       toolId: "descriptive:mean",
-                      paramsJson: defaultParamsForTool("descriptive:mean"),
+                      paramsJson: "{}",
                       dependsOn: prev.length > 0 ? [prev[prev.length - 1]!.stepKey] : [],
                       rationale: "",
+                      seedToken: crypto.randomUUID(),
                     },
                   ]);
                 }}
@@ -954,54 +974,25 @@ export function AnalyticalWorkspace({
                 key={step.localId}
                 className="space-y-2 rounded-lg border border-[var(--color-border-subtle)] bg-[var(--color-bg-inset)] p-3"
               >
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-[120px_1fr_auto]">
-                  <input
-                    aria-label={`Step ${idx + 1} key`}
-                    type="text"
-                    value={step.stepKey}
-                    onChange={(e) =>
-                      setDraftSteps((prev) =>
-                        prev.map((s) =>
-                          s.localId === step.localId ? { ...s, stepKey: e.target.value } : s,
-                        ),
-                      )
-                    }
-                    className="rounded border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] px-2 py-1 font-mono"
-                  />
-                  <select
-                    aria-label={`Step ${idx + 1} tool`}
-                    value={step.toolId}
-                    onChange={(e) => {
-                      const nextTool = e.target.value;
-                      setDraftSteps((prev) =>
-                        prev.map((s) =>
-                          s.localId === step.localId
-                            ? {
-                                ...s,
-                                toolId: nextTool,
-                                paramsJson: defaultParamsForTool(nextTool),
-                              }
-                            : s,
-                        ),
-                      );
-                    }}
-                    className="rounded border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] px-2 py-1 font-mono"
-                  >
-                    <optgroup label="Core MVP (Manual Governed — 24)">
-                      {manualTools.map((t) => (
-                        <option key={t.tool_id} value={t.tool_id}>
-                          {t.tool_id} (v{t.version})
-                        </option>
-                      ))}
-                    </optgroup>
-                    <optgroup label="Conditional V1 (Disabled — 32)">
-                      {disabledTools.map((t) => (
-                        <option key={t.tool_id} value={t.tool_id} disabled>
-                          {t.tool_id} [disabled]
-                        </option>
-                      ))}
-                    </optgroup>
-                  </select>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      aria-label={`Step ${idx + 1} key`}
+                      type="text"
+                      value={step.stepKey}
+                      onChange={(e) =>
+                        setDraftSteps((prev) =>
+                          prev.map((s) =>
+                            s.localId === step.localId ? { ...s, stepKey: e.target.value } : s,
+                          ),
+                        )
+                      }
+                      className="w-[120px] rounded border border-[var(--color-border-strong)] bg-[var(--color-bg-surface)] px-2 py-1 font-mono"
+                    />
+                    <span className="text-[11px] font-medium text-[var(--color-text-secondary)]">
+                      Step {idx + 1}
+                    </span>
+                  </div>
                   <Button
                     type="button"
                     variant="ghost"
@@ -1015,13 +1006,36 @@ export function AnalyticalWorkspace({
                     <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
                   </Button>
                 </div>
+                <ToolPicker
+                  tools={allTools}
+                  stepLabel={`Step ${idx + 1}`}
+                  selectedToolId={step.toolId}
+                  onSelectTool={(nextTool) => {
+                    const nextToken = crypto.randomUUID();
+                    setDraftSteps((prev) =>
+                      prev.map((s) =>
+                        s.localId === step.localId
+                          ? {
+                              ...s,
+                              toolId: nextTool,
+                              paramsJson: "{}",
+                              seedToken: nextToken,
+                            }
+                          : s,
+                      ),
+                    );
+                  }}
+                />
                 <SchemaParameterEditor
+                  key={`${step.localId}:${step.toolId}:${step.seedToken ?? "saved"}`}
                   userId={userId}
                   workspaceId={workspaceId}
                   toolId={step.toolId}
                   stepLabel={`Step ${idx + 1}`}
                   paramsJson={step.paramsJson}
                   columnSuggestions={columnSuggestions}
+                  columnMetadata={columnMetadata}
+                  seedToken={step.seedToken}
                   onChangeParamsJson={(nextJson) =>
                     setDraftSteps((prev) =>
                       prev.map((s) =>
@@ -1069,7 +1083,9 @@ export function AnalyticalWorkspace({
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
             <span className="text-[11px] text-[var(--color-text-muted)]">
-              Arbitrary SQL, Python scripts, and AI-generated plans are prohibited.
+              Manual plans require Gate G1 approval before execution. Arbitrary SQL, Python scripts,
+              and autonomous AI execution are prohibited. Material dataset changes require Gate G2;
+              Gate G3/G4 remain deferred to Phase 7.
             </span>
             {revisingPlan ? (
               <div className="flex items-center gap-2">
@@ -1124,7 +1140,7 @@ export function AnalyticalWorkspace({
             <EmptyState
               badgeLabel="No Plans"
               title="No analytical plans created yet"
-              description="Build a manual governed plan above using the 24 approved Core MVP tools."
+              description={`Build a manual governed plan above using the ${manualTools.length} registered analytical tools.`}
             />
           ) : (
             <div className="space-y-3">
@@ -1301,7 +1317,8 @@ export function AnalyticalWorkspace({
             Tool Executions ({executions.length})
           </h3>
           <span className="text-[11px] text-[var(--color-text-muted)]">
-            Cancellation, retries, and automatic crash-restart recovery are not enabled.
+            Pause, resume, retry, and cancel controls are available in the AI Analyst workflow tab.
+            Automatic crash-restart recovery remains deferred (Phase 8).
           </span>
         </CardHeader>
         <CardContent>

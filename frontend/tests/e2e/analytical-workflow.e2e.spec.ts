@@ -149,7 +149,7 @@ test.describe("AnalystFlow AI Phase 4.12 Analytical Workspace & Gate G1 E2E", ()
     // preprocessing, profile, visualization) remain disabled in this selector.
     await expect(
       page.getByText(
-        /56 Core MVP tools available · 0 Conditional V1 tools disabled · 0 AI-enabled tools\./i,
+        /56 manual analytical tools available \(24 Core MVP · 32 Conditional V1 AI-blocked\) · 0 Conditional V1 analytical tools disabled · 0 AI execution-enabled · 31 non-plan catalog tools disabled\./i,
       ),
     ).toBeVisible({ timeout: 10_000 });
     for (const toolId of [

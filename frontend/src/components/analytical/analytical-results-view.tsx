@@ -3,6 +3,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { AlertTriangle, Download, Info, ShieldAlert } from "lucide-react";
 import { useState } from "react";
+import {
+  renderSpecializedResult,
+  SafeKeyValueTable,
+} from "@/components/analytical/result-renderers";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { StatusLabel } from "@/components/ui/status-label";
@@ -230,33 +234,14 @@ function ResultVisualization({ result }: { readonly result: AnalyticalResultRead
     );
   }
 
-  // Fallback structured key-value table for descriptive & correlation & profitability metrics.
-  const entries = Object.entries(v);
-  return (
-    <div className="overflow-x-auto rounded-lg border border-[var(--color-border-subtle)]">
-      <table className="min-w-full divide-y divide-[var(--color-border-subtle)] text-left text-xs">
-        <thead className="bg-[var(--color-bg-inset)] text-[var(--color-text-secondary)]">
-          <tr>
-            <th scope="col" className="px-3 py-2 font-medium">Metric</th>
-            <th scope="col" className="px-3 py-2 font-medium">Value</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--color-border-subtle)]">
-          {entries.map(([k, val]) => (
-            <tr key={k}>
-              <th scope="row" className="px-3 py-1.5 font-medium text-[var(--color-text-secondary)]">{k}</th>
-              <td className="px-3 py-1.5 font-mono text-[var(--color-text-primary)]">
-                {formatCellValue(val)}
-                {result.units[k] ? (
-                  <span className="ml-1 text-[var(--color-text-muted)]">({result.units[k]})</span>
-                ) : null}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  const specialized = renderSpecializedResult(result);
+  if (specialized !== null) {
+    return specialized;
+  }
+
+  // Fallback bounded structured key-value table for descriptive, correlation, profitability,
+  // and any unknown tool fields.
+  return <SafeKeyValueTable caption={`${result.tool_id} values`} data={v} units={result.units} />;
 }
 
 export function AnalyticalResultCard({
@@ -325,9 +310,13 @@ export function AnalyticalResultCard({
                 className="flex items-start gap-2 rounded-md border border-[var(--color-status-warning-border)] bg-[var(--color-status-warning-bg)] px-3 py-2 text-[var(--color-status-warning-text)]"
               >
                 <AlertTriangle aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                <span>
+                <span className="min-w-0 break-words">
                   <strong className="font-mono">{w.code ?? "WARNING"}:</strong> {w.message}
-                  {w.non_dismissible ? " (non-dismissible)" : ""}
+                  {w.non_dismissible ? (
+                    <span className="ml-1.5 inline-block rounded border border-[var(--color-status-warning-border)] px-1 py-0.5 font-mono text-[10px] font-semibold">
+                      non-dismissible
+                    </span>
+                  ) : null}
                 </span>
               </li>
             ))}

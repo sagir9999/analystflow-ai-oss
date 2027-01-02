@@ -1,0 +1,4144 @@
+{
+  "schemas": {
+    "business:common_size": {
+      "additionalProperties": false,
+      "properties": {
+        "base_line_item": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Base Line Item",
+          "type": "string"
+        },
+        "line_item_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Line Item Column",
+          "type": "string"
+        },
+        "max_line_items": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Line Items",
+          "type": "integer"
+        },
+        "max_periods": {
+          "default": 24,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Max Periods",
+          "type": "integer"
+        },
+        "period_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Column"
+        },
+        "unit": {
+          "default": "unspecified",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Column"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line_item_column",
+        "value_column",
+        "base_line_item"
+      ],
+      "title": "BusinessCommonSizeParams",
+      "type": "object"
+    },
+    "business:contribution": {
+      "additionalProperties": false,
+      "properties": {
+        "allow_negative_values": {
+          "default": false,
+          "title": "Allow Negative Values",
+          "type": "boolean"
+        },
+        "category_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Category Column",
+          "type": "string"
+        },
+        "max_categories": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Categories",
+          "type": "integer"
+        },
+        "unit": {
+          "default": "unspecified",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Column"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category_column",
+        "value_column"
+      ],
+      "title": "BusinessContributionParams",
+      "type": "object"
+    },
+    "business:efficiency_ratios": {
+      "additionalProperties": false,
+      "properties": {
+        "accounts_receivable_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accounts Receivable Column"
+        },
+        "balance_basis": {
+          "default": "ending",
+          "enum": [
+            "ending",
+            "average"
+          ],
+          "title": "Balance Basis",
+          "type": "string"
+        },
+        "cogs_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cogs Column"
+        },
+        "inventory_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inventory Column"
+        },
+        "max_periods": {
+          "default": 60,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Periods",
+          "type": "integer"
+        },
+        "period_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Column"
+        },
+        "period_days": {
+          "default": 365,
+          "maximum": 366,
+          "minimum": 1,
+          "title": "Period Days",
+          "type": "integer"
+        },
+        "revenue_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Revenue Column",
+          "type": "string"
+        },
+        "total_assets_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Total Assets Column",
+          "type": "string"
+        },
+        "unit": {
+          "default": "unspecified",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Column"
+        }
+      },
+      "required": [
+        "revenue_column",
+        "total_assets_column"
+      ],
+      "title": "BusinessEfficiencyParams",
+      "type": "object"
+    },
+    "business:grouped_kpis": {
+      "additionalProperties": false,
+      "properties": {
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "max_groups": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Groups",
+          "type": "integer"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "BusinessGroupedKpisParams",
+      "type": "object"
+    },
+    "business:growth_rate": {
+      "additionalProperties": false,
+      "properties": {
+        "max_periods": {
+          "default": 100,
+          "maximum": 500,
+          "minimum": 2,
+          "title": "Max Periods",
+          "type": "integer"
+        },
+        "period_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Period Column",
+          "type": "string"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "period_column",
+        "value_column"
+      ],
+      "title": "BusinessGrowthRateParams",
+      "type": "object"
+    },
+    "business:horizontal_analysis": {
+      "additionalProperties": false,
+      "properties": {
+        "base_period": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Period"
+        },
+        "line_item_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Line Item Column"
+        },
+        "max_line_items": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Line Items",
+          "type": "integer"
+        },
+        "max_periods": {
+          "default": 60,
+          "maximum": 200,
+          "minimum": 2,
+          "title": "Max Periods",
+          "type": "integer"
+        },
+        "period_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Period Column",
+          "type": "string"
+        },
+        "unit": {
+          "default": "unspecified",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Column"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "period_column",
+        "value_column"
+      ],
+      "title": "BusinessHorizontalParams",
+      "type": "object"
+    },
+    "business:liquidity_ratios": {
+      "additionalProperties": false,
+      "properties": {
+        "cash_and_equivalents_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cash And Equivalents Column"
+        },
+        "current_assets_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Current Assets Column",
+          "type": "string"
+        },
+        "current_liabilities_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Current Liabilities Column",
+          "type": "string"
+        },
+        "inventory_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Inventory Column"
+        },
+        "max_periods": {
+          "default": 60,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Periods",
+          "type": "integer"
+        },
+        "period_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Column"
+        },
+        "unit": {
+          "default": "unspecified",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Column"
+        }
+      },
+      "required": [
+        "current_assets_column",
+        "current_liabilities_column"
+      ],
+      "title": "BusinessLiquidityParams",
+      "type": "object"
+    },
+    "business:pareto_analysis": {
+      "additionalProperties": false,
+      "properties": {
+        "category_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Category Column",
+          "type": "string"
+        },
+        "max_categories": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Categories",
+          "type": "integer"
+        },
+        "pareto_threshold": {
+          "default": 0.8,
+          "exclusiveMaximum": 1.0,
+          "exclusiveMinimum": 0.0,
+          "title": "Pareto Threshold",
+          "type": "number"
+        },
+        "unit": {
+          "default": "unspecified",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Column"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "category_column",
+        "value_column"
+      ],
+      "title": "BusinessParetoParams",
+      "type": "object"
+    },
+    "business:profitability": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Cost Column",
+          "type": "string"
+        },
+        "revenue_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Revenue Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "revenue_column",
+        "cost_column"
+      ],
+      "title": "BusinessProfitabilityParams",
+      "type": "object"
+    },
+    "business:solvency_ratios": {
+      "additionalProperties": false,
+      "properties": {
+        "ebit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ebit Column"
+        },
+        "interest_expense_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Interest Expense Column"
+        },
+        "max_periods": {
+          "default": 60,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Periods",
+          "type": "integer"
+        },
+        "period_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Column"
+        },
+        "total_assets_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Total Assets Column",
+          "type": "string"
+        },
+        "total_equity_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Total Equity Column",
+          "type": "string"
+        },
+        "total_liabilities_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Total Liabilities Column",
+          "type": "string"
+        },
+        "unit": {
+          "default": "unspecified",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Column"
+        }
+      },
+      "required": [
+        "total_liabilities_column",
+        "total_equity_column",
+        "total_assets_column"
+      ],
+      "title": "BusinessSolvencyParams",
+      "type": "object"
+    },
+    "business:trend_analysis": {
+      "additionalProperties": false,
+      "properties": {
+        "base_period": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Base Period"
+        },
+        "max_periods": {
+          "default": 100,
+          "maximum": 500,
+          "minimum": 2,
+          "title": "Max Periods",
+          "type": "integer"
+        },
+        "period_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Period Column",
+          "type": "string"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "period_column",
+        "value_column"
+      ],
+      "title": "BusinessTrendParams",
+      "type": "object"
+    },
+    "business:variance_analysis": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Actual Column",
+          "type": "string"
+        },
+        "baseline_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Baseline Column",
+          "type": "string"
+        },
+        "category_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Category Column"
+        },
+        "favorable_direction": {
+          "default": "higher_is_better",
+          "enum": [
+            "higher_is_better",
+            "lower_is_better"
+          ],
+          "title": "Favorable Direction",
+          "type": "string"
+        },
+        "max_items": {
+          "default": 100,
+          "maximum": 500,
+          "minimum": 1,
+          "title": "Max Items",
+          "type": "integer"
+        },
+        "period_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Period Column"
+        },
+        "unit": {
+          "default": "unspecified",
+          "maxLength": 32,
+          "minLength": 1,
+          "title": "Unit",
+          "type": "string"
+        },
+        "unit_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Unit Column"
+        }
+      },
+      "required": [
+        "actual_column",
+        "baseline_column"
+      ],
+      "title": "BusinessVarianceParams",
+      "type": "object"
+    },
+    "correlation:pearson": {
+      "additionalProperties": false,
+      "properties": {
+        "x_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "X Column",
+          "type": "string"
+        },
+        "y_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Y Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x_column",
+        "y_column"
+      ],
+      "title": "PairedColumnsParams",
+      "type": "object"
+    },
+    "correlation:spearman": {
+      "additionalProperties": false,
+      "properties": {
+        "x_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "X Column",
+          "type": "string"
+        },
+        "y_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Y Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x_column",
+        "y_column"
+      ],
+      "title": "PairedColumnsParams",
+      "type": "object"
+    },
+    "descriptive:frequency": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "include_null": {
+          "default": true,
+          "title": "Include Null",
+          "type": "boolean"
+        },
+        "top_n": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Top N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "DescriptiveFrequencyParams",
+      "type": "object"
+    },
+    "descriptive:grouped_summary": {
+      "additionalProperties": false,
+      "properties": {
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "max_groups": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Groups",
+          "type": "integer"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "GroupedSummaryParams",
+      "type": "object"
+    },
+    "descriptive:kurtosis": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "ColumnParam",
+      "type": "object"
+    },
+    "descriptive:mean": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "ColumnParam",
+      "type": "object"
+    },
+    "descriptive:median": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "ColumnParam",
+      "type": "object"
+    },
+    "descriptive:mode": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "ColumnParam",
+      "type": "object"
+    },
+    "descriptive:quantiles": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "interpolation": {
+          "default": "linear",
+          "enum": [
+            "linear",
+            "lower",
+            "higher",
+            "midpoint",
+            "nearest"
+          ],
+          "title": "Interpolation",
+          "type": "string"
+        },
+        "quantiles": {
+          "default": [
+            0.0,
+            0.25,
+            0.5,
+            0.75,
+            1.0
+          ],
+          "items": {
+            "type": "number"
+          },
+          "minItems": 1,
+          "title": "Quantiles",
+          "type": "array"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "DescriptiveQuantilesParams",
+      "type": "object"
+    },
+    "descriptive:range": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "ColumnParam",
+      "type": "object"
+    },
+    "descriptive:skewness": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "ColumnParam",
+      "type": "object"
+    },
+    "descriptive:stddev": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "ddof": {
+          "default": 1,
+          "enum": [
+            0,
+            1
+          ],
+          "title": "Ddof",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "DescriptiveVarianceParams",
+      "type": "object"
+    },
+    "descriptive:summary": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "DescriptiveSummaryParams",
+      "type": "object"
+    },
+    "descriptive:variance": {
+      "additionalProperties": false,
+      "properties": {
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "ddof": {
+          "default": 1,
+          "enum": [
+            0,
+            1
+          ],
+          "title": "Ddof",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "DescriptiveVarianceParams",
+      "type": "object"
+    },
+    "eda:bivariate": {
+      "additionalProperties": false,
+      "properties": {
+        "x_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "X Column",
+          "type": "string"
+        },
+        "y_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Y Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "x_column",
+        "y_column"
+      ],
+      "title": "PairedColumnsParams",
+      "type": "object"
+    },
+    "eda:correlation_matrix": {
+      "additionalProperties": false,
+      "properties": {
+        "columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 30,
+          "minItems": 2,
+          "title": "Columns",
+          "type": "array"
+        },
+        "method": {
+          "default": "pearson",
+          "enum": [
+            "pearson",
+            "spearman"
+          ],
+          "title": "Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "columns"
+      ],
+      "title": "CorrelationMatrixParams",
+      "type": "object"
+    },
+    "eda:cross_tabulation": {
+      "additionalProperties": false,
+      "properties": {
+        "column_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column Column",
+          "type": "string"
+        },
+        "max_categories": {
+          "default": 25,
+          "maximum": 50,
+          "minimum": 2,
+          "title": "Max Categories",
+          "type": "integer"
+        },
+        "row_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Row Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "row_column",
+        "column_column"
+      ],
+      "title": "CrossTabulationParams",
+      "type": "object"
+    },
+    "eda:distribution_comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "max_groups": {
+          "default": 25,
+          "maximum": 100,
+          "minimum": 2,
+          "title": "Max Groups",
+          "type": "integer"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "DistributionComparisonParams",
+      "type": "object"
+    },
+    "eda:grouped_comparison": {
+      "additionalProperties": false,
+      "properties": {
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "max_groups": {
+          "default": 50,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Max Groups",
+          "type": "integer"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "GroupedSummaryParams",
+      "type": "object"
+    },
+    "eda:univariate": {
+      "additionalProperties": false,
+      "properties": {
+        "bins": {
+          "default": 10,
+          "maximum": 50,
+          "minimum": 2,
+          "title": "Bins",
+          "type": "integer"
+        },
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "top_n": {
+          "default": 20,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Top N",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "EdaUnivariateParams",
+      "type": "object"
+    },
+    "ml:classification_evaluation": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Actual Column",
+          "type": "string"
+        },
+        "baseline_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Column"
+        },
+        "eval_label": {
+          "default": "test",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Eval Label",
+          "type": "string"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "positive_class": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Positive Class"
+        },
+        "predicted_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Predicted Column",
+          "type": "string"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "score_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Score Column"
+        },
+        "split_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Split Column",
+          "type": "string"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        },
+        "train_label": {
+          "default": "train",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Train Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "actual_column",
+        "predicted_column",
+        "split_column"
+      ],
+      "title": "MlClassificationEvaluationParams",
+      "type": "object"
+    },
+    "ml:clustering_evaluation": {
+      "additionalProperties": false,
+      "properties": {
+        "cluster_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Cluster Column",
+          "type": "string"
+        },
+        "exclude_columns": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Exclude Columns",
+          "type": "array"
+        },
+        "feature_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Feature Columns",
+          "type": "array"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "scale_features": {
+          "default": "standard",
+          "enum": [
+            "standard",
+            "minmax",
+            "none"
+          ],
+          "title": "Scale Features",
+          "type": "string"
+        },
+        "seed": {
+          "default": 0,
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "silhouette_sample_size": {
+          "default": 2000,
+          "maximum": 5000,
+          "minimum": 50,
+          "title": "Silhouette Sample Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "feature_columns",
+        "cluster_column"
+      ],
+      "title": "MlClusteringEvaluationParams",
+      "type": "object"
+    },
+    "ml:decision_tree": {
+      "additionalProperties": false,
+      "properties": {
+        "feature_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Feature Columns",
+          "type": "array"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "max_depth": {
+          "default": 6,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Max Depth",
+          "type": "integer"
+        },
+        "min_samples_leaf": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Min Samples Leaf",
+          "type": "integer"
+        },
+        "positive_class": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Positive Class"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "seed": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "split_mode": {
+          "default": "random",
+          "enum": [
+            "random",
+            "chronological",
+            "group"
+          ],
+          "title": "Split Mode",
+          "type": "string"
+        },
+        "stratify": {
+          "default": true,
+          "title": "Stratify",
+          "type": "boolean"
+        },
+        "target_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Target Column",
+          "type": "string"
+        },
+        "test_fraction": {
+          "default": 0.2,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.05,
+          "title": "Test Fraction",
+          "type": "number"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        }
+      },
+      "required": [
+        "target_column",
+        "feature_columns",
+        "seed"
+      ],
+      "title": "MlDecisionTreeParams",
+      "type": "object"
+    },
+    "ml:forecast_evaluation": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Actual Column",
+          "type": "string"
+        },
+        "baseline_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Column"
+        },
+        "eval_label": {
+          "default": "test",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Eval Label",
+          "type": "string"
+        },
+        "expected_frequency": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Frequency"
+        },
+        "include_mape": {
+          "default": true,
+          "title": "Include Mape",
+          "type": "boolean"
+        },
+        "predicted_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Predicted Column",
+          "type": "string"
+        },
+        "seasonal_period": {
+          "default": 1,
+          "maximum": 366,
+          "minimum": 1,
+          "title": "Seasonal Period",
+          "type": "integer"
+        },
+        "split_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Split Column",
+          "type": "string"
+        },
+        "time_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Time Column",
+          "type": "string"
+        },
+        "train_label": {
+          "default": "train",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Train Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time_column",
+        "actual_column",
+        "predicted_column",
+        "split_column"
+      ],
+      "title": "MlForecastEvaluationParams",
+      "type": "object"
+    },
+    "ml:forecast_moving_average": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_frequency": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Frequency"
+        },
+        "forecast_mode": {
+          "default": "fixed_origin",
+          "enum": [
+            "fixed_origin",
+            "rolling"
+          ],
+          "title": "Forecast Mode",
+          "type": "string"
+        },
+        "horizon": {
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Horizon",
+          "type": "integer"
+        },
+        "include_mape": {
+          "default": true,
+          "title": "Include Mape",
+          "type": "boolean"
+        },
+        "seasonal_period": {
+          "default": 1,
+          "maximum": 366,
+          "minimum": 1,
+          "title": "Seasonal Period",
+          "type": "integer"
+        },
+        "time_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Time Column",
+          "type": "string"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        },
+        "window": {
+          "maximum": 365,
+          "minimum": 2,
+          "title": "Window",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "time_column",
+        "value_column",
+        "horizon",
+        "window"
+      ],
+      "title": "MlForecastMovingAverageParams",
+      "type": "object"
+    },
+    "ml:forecast_naive": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_frequency": {
+          "anyOf": [
+            {
+              "maxLength": 16,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Expected Frequency"
+        },
+        "forecast_mode": {
+          "default": "fixed_origin",
+          "enum": [
+            "fixed_origin",
+            "rolling"
+          ],
+          "title": "Forecast Mode",
+          "type": "string"
+        },
+        "horizon": {
+          "maximum": 365,
+          "minimum": 1,
+          "title": "Horizon",
+          "type": "integer"
+        },
+        "include_mape": {
+          "default": true,
+          "title": "Include Mape",
+          "type": "boolean"
+        },
+        "seasonal_period": {
+          "default": 1,
+          "maximum": 366,
+          "minimum": 1,
+          "title": "Seasonal Period",
+          "type": "integer"
+        },
+        "time_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Time Column",
+          "type": "string"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "time_column",
+        "value_column",
+        "horizon"
+      ],
+      "title": "MlForecastNaiveParams",
+      "type": "object"
+    },
+    "ml:kmeans": {
+      "additionalProperties": false,
+      "properties": {
+        "exclude_columns": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "title": "Exclude Columns",
+          "type": "array"
+        },
+        "feature_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Feature Columns",
+          "type": "array"
+        },
+        "max_iter": {
+          "default": 300,
+          "maximum": 500,
+          "minimum": 10,
+          "title": "Max Iter",
+          "type": "integer"
+        },
+        "n_clusters": {
+          "maximum": 12,
+          "minimum": 2,
+          "title": "N Clusters",
+          "type": "integer"
+        },
+        "n_init": {
+          "default": 10,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "N Init",
+          "type": "integer"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "scale_features": {
+          "default": "standard",
+          "enum": [
+            "standard",
+            "minmax",
+            "none"
+          ],
+          "title": "Scale Features",
+          "type": "string"
+        },
+        "seed": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "silhouette_sample_size": {
+          "default": 2000,
+          "maximum": 5000,
+          "minimum": 50,
+          "title": "Silhouette Sample Size",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "feature_columns",
+        "n_clusters",
+        "seed"
+      ],
+      "title": "MlKmeansParams",
+      "type": "object"
+    },
+    "ml:logistic_regression": {
+      "additionalProperties": false,
+      "properties": {
+        "c_regularization": {
+          "default": 1.0,
+          "exclusiveMinimum": 0.0,
+          "maximum": 1000000.0,
+          "title": "C Regularization",
+          "type": "number"
+        },
+        "feature_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Feature Columns",
+          "type": "array"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "max_iter": {
+          "default": 200,
+          "maximum": 1000,
+          "minimum": 10,
+          "title": "Max Iter",
+          "type": "integer"
+        },
+        "positive_class": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Positive Class"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "seed": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "split_mode": {
+          "default": "random",
+          "enum": [
+            "random",
+            "chronological",
+            "group"
+          ],
+          "title": "Split Mode",
+          "type": "string"
+        },
+        "stratify": {
+          "default": true,
+          "title": "Stratify",
+          "type": "boolean"
+        },
+        "target_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Target Column",
+          "type": "string"
+        },
+        "test_fraction": {
+          "default": 0.2,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.05,
+          "title": "Test Fraction",
+          "type": "number"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        }
+      },
+      "required": [
+        "target_column",
+        "feature_columns",
+        "seed"
+      ],
+      "title": "MlLogisticRegressionParams",
+      "type": "object"
+    },
+    "ml:random_forest": {
+      "additionalProperties": false,
+      "properties": {
+        "feature_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Feature Columns",
+          "type": "array"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "max_depth": {
+          "default": 8,
+          "maximum": 20,
+          "minimum": 1,
+          "title": "Max Depth",
+          "type": "integer"
+        },
+        "min_samples_leaf": {
+          "default": 1,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Min Samples Leaf",
+          "type": "integer"
+        },
+        "n_estimators": {
+          "default": 100,
+          "maximum": 200,
+          "minimum": 10,
+          "title": "N Estimators",
+          "type": "integer"
+        },
+        "positive_class": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Positive Class"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "seed": {
+          "maximum": 2147483647,
+          "minimum": 0,
+          "title": "Seed",
+          "type": "integer"
+        },
+        "split_mode": {
+          "default": "random",
+          "enum": [
+            "random",
+            "chronological",
+            "group"
+          ],
+          "title": "Split Mode",
+          "type": "string"
+        },
+        "stratify": {
+          "default": true,
+          "title": "Stratify",
+          "type": "boolean"
+        },
+        "target_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Target Column",
+          "type": "string"
+        },
+        "test_fraction": {
+          "default": 0.2,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.05,
+          "title": "Test Fraction",
+          "type": "number"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        }
+      },
+      "required": [
+        "target_column",
+        "feature_columns",
+        "seed"
+      ],
+      "title": "MlRandomForestParams",
+      "type": "object"
+    },
+    "ml:regression_evaluation": {
+      "additionalProperties": false,
+      "properties": {
+        "actual_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Actual Column",
+          "type": "string"
+        },
+        "baseline_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Baseline Column"
+        },
+        "eval_label": {
+          "default": "test",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Eval Label",
+          "type": "string"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "include_mape": {
+          "default": false,
+          "title": "Include Mape",
+          "type": "boolean"
+        },
+        "predicted_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Predicted Column",
+          "type": "string"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "split_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Split Column",
+          "type": "string"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        },
+        "train_label": {
+          "default": "train",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Train Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "actual_column",
+        "predicted_column",
+        "split_column"
+      ],
+      "title": "RegressionEvaluationParams",
+      "type": "object"
+    },
+    "preprocessing:minmax_scale": {
+      "additionalProperties": false,
+      "properties": {
+        "eval_label": {
+          "default": "test",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Eval Label",
+          "type": "string"
+        },
+        "feature_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Feature Columns",
+          "type": "array"
+        },
+        "feature_range_max": {
+          "default": 1.0,
+          "title": "Feature Range Max",
+          "type": "number"
+        },
+        "feature_range_min": {
+          "default": 0.0,
+          "title": "Feature Range Min",
+          "type": "number"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "split_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Split Column",
+          "type": "string"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        },
+        "train_label": {
+          "default": "train",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Train Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "feature_columns",
+        "split_column"
+      ],
+      "title": "MlScalingParams",
+      "type": "object"
+    },
+    "preprocessing:standard_scale": {
+      "additionalProperties": false,
+      "properties": {
+        "eval_label": {
+          "default": "test",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Eval Label",
+          "type": "string"
+        },
+        "feature_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Feature Columns",
+          "type": "array"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "split_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Split Column",
+          "type": "string"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        },
+        "train_label": {
+          "default": "train",
+          "maxLength": 64,
+          "minLength": 1,
+          "title": "Train Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "feature_columns",
+        "split_column"
+      ],
+      "title": "MlStandardScalingParams",
+      "type": "object"
+    },
+    "regression:linear_multiple": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "feature_columns": {
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 50,
+          "minItems": 1,
+          "title": "Feature Columns",
+          "type": "array"
+        },
+        "fit_intercept": {
+          "default": true,
+          "title": "Fit Intercept",
+          "type": "boolean"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "order_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Column"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        },
+        "split_mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "random",
+            "chronological",
+            "group"
+          ],
+          "title": "Split Mode",
+          "type": "string"
+        },
+        "target_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Target Column",
+          "type": "string"
+        },
+        "test_fraction": {
+          "default": 0.2,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.05,
+          "title": "Test Fraction",
+          "type": "number"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        }
+      },
+      "required": [
+        "target_column",
+        "feature_columns"
+      ],
+      "title": "RegressionMultipleParams",
+      "type": "object"
+    },
+    "regression:linear_simple": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "feature_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Feature Column",
+          "type": "string"
+        },
+        "fit_intercept": {
+          "default": true,
+          "title": "Fit Intercept",
+          "type": "boolean"
+        },
+        "group_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group Column"
+        },
+        "order_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Order Column"
+        },
+        "row_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Row Id Column"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        },
+        "split_mode": {
+          "default": "none",
+          "enum": [
+            "none",
+            "random",
+            "chronological",
+            "group"
+          ],
+          "title": "Split Mode",
+          "type": "string"
+        },
+        "target_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Target Column",
+          "type": "string"
+        },
+        "test_fraction": {
+          "default": 0.2,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.05,
+          "title": "Test Fraction",
+          "type": "number"
+        },
+        "time_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Time Column"
+        }
+      },
+      "required": [
+        "target_column",
+        "feature_column"
+      ],
+      "title": "RegressionSimpleParams",
+      "type": "object"
+    },
+    "statistics:anova_one_way": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "max_groups": {
+          "default": 20,
+          "maximum": 50,
+          "minimum": 2,
+          "title": "Max Groups",
+          "type": "integer"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "StatsMultiGroupParams",
+      "type": "object"
+    },
+    "statistics:chi_square": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "column_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column Column",
+          "type": "string"
+        },
+        "max_columns": {
+          "default": 20,
+          "maximum": 50,
+          "minimum": 2,
+          "title": "Max Columns",
+          "type": "integer"
+        },
+        "max_rows": {
+          "default": 20,
+          "maximum": 50,
+          "minimum": 2,
+          "title": "Max Rows",
+          "type": "integer"
+        },
+        "row_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Row Column",
+          "type": "string"
+        },
+        "yates_correction": {
+          "default": false,
+          "title": "Yates Correction",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "row_column",
+        "column_column"
+      ],
+      "title": "StatsChiSquareParams",
+      "type": "object"
+    },
+    "statistics:fisher_exact": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "alternative": {
+          "default": "two-sided",
+          "enum": [
+            "two-sided",
+            "less",
+            "greater"
+          ],
+          "title": "Alternative",
+          "type": "string"
+        },
+        "column_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column Column",
+          "type": "string"
+        },
+        "row_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Row Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "row_column",
+        "column_column"
+      ],
+      "title": "StatsFisherExactParams",
+      "type": "object"
+    },
+    "statistics:kruskal_wallis": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "max_groups": {
+          "default": 20,
+          "maximum": 50,
+          "minimum": 2,
+          "title": "Max Groups",
+          "type": "integer"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "StatsMultiGroupParams",
+      "type": "object"
+    },
+    "statistics:mann_whitney": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "alternative": {
+          "default": "two-sided",
+          "enum": [
+            "two-sided",
+            "less",
+            "greater"
+          ],
+          "title": "Alternative",
+          "type": "string"
+        },
+        "group_1": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group 1"
+        },
+        "group_2": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group 2"
+        },
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "method": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "exact",
+            "asymptotic"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "use_continuity": {
+          "default": true,
+          "title": "Use Continuity",
+          "type": "boolean"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "StatsMannWhitneyParams",
+      "type": "object"
+    },
+    "statistics:ttest_independent": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "alternative": {
+          "default": "two-sided",
+          "enum": [
+            "two-sided",
+            "less",
+            "greater"
+          ],
+          "title": "Alternative",
+          "type": "string"
+        },
+        "group_1": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group 1"
+        },
+        "group_2": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group 2"
+        },
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "StatsTwoGroupNumericParams",
+      "type": "object"
+    },
+    "statistics:ttest_one_sample": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "alternative": {
+          "default": "two-sided",
+          "enum": [
+            "two-sided",
+            "less",
+            "greater"
+          ],
+          "title": "Alternative",
+          "type": "string"
+        },
+        "column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column",
+          "type": "string"
+        },
+        "population_mean": {
+          "default": 0.0,
+          "title": "Population Mean",
+          "type": "number"
+        }
+      },
+      "required": [
+        "column"
+      ],
+      "title": "StatsOneSampleTTestParams",
+      "type": "object"
+    },
+    "statistics:ttest_paired": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "alternative": {
+          "default": "two-sided",
+          "enum": [
+            "two-sided",
+            "less",
+            "greater"
+          ],
+          "title": "Alternative",
+          "type": "string"
+        },
+        "column_x": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column X",
+          "type": "string"
+        },
+        "column_y": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column Y",
+          "type": "string"
+        },
+        "pair_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pair Id Column"
+        }
+      },
+      "required": [
+        "column_x",
+        "column_y"
+      ],
+      "title": "StatsPairedTTestParams",
+      "type": "object"
+    },
+    "statistics:ttest_welch": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "alternative": {
+          "default": "two-sided",
+          "enum": [
+            "two-sided",
+            "less",
+            "greater"
+          ],
+          "title": "Alternative",
+          "type": "string"
+        },
+        "group_1": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group 1"
+        },
+        "group_2": {
+          "anyOf": [
+            {
+              "maxLength": 120,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Group 2"
+        },
+        "group_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Group Column",
+          "type": "string"
+        },
+        "value_column": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Value Column",
+          "type": "string"
+        }
+      },
+      "required": [
+        "group_column",
+        "value_column"
+      ],
+      "title": "StatsTwoGroupNumericParams",
+      "type": "object"
+    },
+    "statistics:wilcoxon": {
+      "additionalProperties": false,
+      "properties": {
+        "alpha": {
+          "default": 0.05,
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0.0,
+          "title": "Alpha",
+          "type": "number"
+        },
+        "alternative": {
+          "default": "two-sided",
+          "enum": [
+            "two-sided",
+            "less",
+            "greater"
+          ],
+          "title": "Alternative",
+          "type": "string"
+        },
+        "column_x": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column X",
+          "type": "string"
+        },
+        "column_y": {
+          "maxLength": 128,
+          "minLength": 1,
+          "title": "Column Y",
+          "type": "string"
+        },
+        "correction": {
+          "default": false,
+          "title": "Correction",
+          "type": "boolean"
+        },
+        "method": {
+          "default": "auto",
+          "enum": [
+            "auto",
+            "exact",
+            "asymptotic",
+            "permutation"
+          ],
+          "title": "Method",
+          "type": "string"
+        },
+        "pair_id_column": {
+          "anyOf": [
+            {
+              "maxLength": 128,
+              "minLength": 1,
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Pair Id Column"
+        },
+        "zero_method": {
+          "default": "wilcox",
+          "enum": [
+            "wilcox",
+            "pratt",
+            "zsplit"
+          ],
+          "title": "Zero Method",
+          "type": "string"
+        }
+      },
+      "required": [
+        "column_x",
+        "column_y"
+      ],
+      "title": "StatsWilcoxonParams",
+      "type": "object"
+    }
+  },
+  "tools": [
+    {
+      "available_for_manual_plans": true,
+      "description": "Common-size financial statement scaling (Conditional V1; disabled in Core MVP).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Conditional V1",
+      "tool_id": "business:common_size",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Segment/common-size contribution share (Conditional V1; disabled in Core MVP).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Conditional V1",
+      "tool_id": "business:contribution",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Financial efficiency ratio calculations (Conditional V1; disabled in Core MVP).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Conditional V1",
+      "tool_id": "business:efficiency_ratios",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Core grouped KPI aggregations requiring unit and period confirmation.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Core MVP",
+      "tool_id": "business:grouped_kpis",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Period growth rate returning null with explanation when prior value is zero.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Core MVP",
+      "tool_id": "business:growth_rate",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Horizontal financial statement analysis (Conditional V1; disabled in Core MVP).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Conditional V1",
+      "tool_id": "business:horizontal_analysis",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Financial liquidity ratio calculations (Conditional V1; disabled in Core MVP).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Conditional V1",
+      "tool_id": "business:liquidity_ratios",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "80/20 Pareto concentration ranking (Conditional V1; disabled in Core MVP).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Conditional V1",
+      "tool_id": "business:pareto_analysis",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Basic profit margin returning null with explanation when revenue is zero.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Core MVP",
+      "tool_id": "business:profitability",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Financial solvency ratio calculations (Conditional V1; disabled in Core MVP).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Conditional V1",
+      "tool_id": "business:solvency_ratios",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Index trend series returning null with explanation when base period is zero.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Core MVP",
+      "tool_id": "business:trend_analysis",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Financial variance decomposition (Conditional V1; disabled in Core MVP).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "business",
+      "release_scope": "Conditional V1",
+      "tool_id": "business:variance_analysis",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Pearson correlation returning null on constant columns with [-1, 1] check.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "correlation",
+      "release_scope": "Core MVP",
+      "tool_id": "correlation:pearson",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Spearman rank correlation handling ties and zero variance as null.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "correlation",
+      "release_scope": "Core MVP",
+      "tool_id": "correlation:spearman",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Exact category frequency counts and proportions.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:frequency",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Grouped summary statistics reporting explicit per-group valid sample sizes.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:grouped_summary",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Kurtosis returning null with explanation when variance is zero.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:kurtosis",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Arithmetic mean with numeric/non-empty eligibility checks.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:mean",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Median with explicit quantile interpolation rules.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:median",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Mode calculation with explicit multimodal and empty tie handling.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:mode",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Quartiles and percentiles with explicit interpolation policy.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:quantiles",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Minimum, maximum, and span across valid observations.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:range",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Skewness returning null with explanation when variance is zero.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:skewness",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Standard deviation with explicit ddof and n >= 2 check for sample.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:stddev",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Consolidated descriptive summary statistics bound to Gate G1 and Gate G3.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:summary",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Variance with explicit ddof parameter (population vs sample).",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "descriptive",
+      "release_scope": "Core MVP",
+      "tool_id": "descriptive:variance",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Bivariate exploratory analysis with Gate G1 and Gate G3 controls.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "eda",
+      "release_scope": "Core MVP",
+      "tool_id": "eda:bivariate",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Pairwise correlation matrix paired with mandatory non-causal disclosure.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "eda",
+      "release_scope": "Core MVP",
+      "tool_id": "eda:correlation_matrix",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Cross-tabulation reporting exact cell counts and row/column shares.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "eda",
+      "release_scope": "Core MVP",
+      "tool_id": "eda:cross_tabulation",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Grouped distribution comparison bound to Gate G1 and Gate G3.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "eda",
+      "release_scope": "Core MVP",
+      "tool_id": "eda:distribution_comparison",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Multi-group comparison metrics with explicit valid group sample counts.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "eda",
+      "release_scope": "Core MVP",
+      "tool_id": "eda:grouped_comparison",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Univariate exploratory summary with Gate G1 and Gate G3 controls.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "eda",
+      "release_scope": "Core MVP",
+      "tool_id": "eda:univariate",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Validate and ingest CSV tabular datasets within size and dimension limits.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "ingestion",
+      "release_scope": "Core MVP",
+      "tool_id": "ingestion:csv",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Validate worksheet selection and ingest bounded XLSX workbooks safely.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "ingestion",
+      "release_scope": "Core MVP",
+      "tool_id": "ingestion:xlsx",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Mandatory out-of-sample classification metrics and baseline comparison.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:classification_evaluation",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Mandatory clustering validity diagnostics when clustering is enabled.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:clustering_evaluation",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Leakage-safe decision tree model requiring seed, baseline, and 300s cap.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:decision_tree",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Mandatory chronological out-of-sample forecast accuracy evaluation.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:forecast_evaluation",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Chronological moving-average forecast disallowing future-time leakage.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:forecast_moving_average",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Chronological naive baseline forecast disallowing future-time leakage.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:forecast_naive",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "K-means clustering requiring feature scaling, seed, and silhouette diagnostics.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:kmeans",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Leakage-safe logistic regression requiring seed, baseline, and 300s cap.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:logistic_regression",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Leakage-safe random forest model requiring seed, baseline, and 300s cap.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:random_forest",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Mandatory out-of-sample regression MAE/RMSE/R2 metrics and baseline.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "ml",
+      "release_scope": "Conditional V1",
+      "tool_id": "ml:regression_evaluation",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Explicit column type casting with Gate G2 checks for ambiguous/lossy casts.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:cast_type",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Remove duplicate observations under mandatory Gate G2 approval.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R3",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:drop_duplicates",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Remove observations with missing values under mandatory Gate G2 approval.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R3",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:drop_missing",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Categorical feature encoding bound to approved working version and G1/G2 checks.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:encode_categorical",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Mean imputation with mandatory Gate G2 review for analytical variables.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R3",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:impute_mean",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Median imputation with mandatory Gate G2 review for analytical variables.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R3",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:impute_median",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Mode imputation with mandatory Gate G2 review for analytical variables.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R3",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:impute_mode",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Training-only min-max scaler disabled until predictive ML scope enabled.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "preprocessing",
+      "release_scope": "Conditional V1",
+      "tool_id": "preprocessing:minmax_scale",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Category label standardization requiring Gate G2 review for cardinality merges.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R1",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:normalize_categories",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Explicit datetime normalization flagging unparseable or lossy records.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:normalize_dates",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Non-destructive IQR outlier flagging without treating outliers as errors.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:outlier_iqr",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Outlier replacement or removal requiring mandatory Gate G2 approval.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R3",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:outlier_treatment",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Non-destructive Z-score outlier flagging handling zero standard deviation safely.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "preprocessing",
+      "release_scope": "Core MVP",
+      "tool_id": "preprocessing:outlier_zscore",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Training-only standardization scaler disabled until predictive ML scope enabled.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "preprocessing",
+      "release_scope": "Conditional V1",
+      "tool_id": "preprocessing:standard_scale",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Read-only constant, unique, and high-cardinality column flags.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "profile",
+      "release_scope": "Core MVP",
+      "tool_id": "profile:cardinality",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Read-only histogram and quantile distribution summaries.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "profile",
+      "release_scope": "Core MVP",
+      "tool_id": "profile:distribution",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Read-only exact and key duplicate observation detection.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "profile",
+      "release_scope": "Core MVP",
+      "tool_id": "profile:duplicates",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Read-only missing value counts and rates per column and row.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "profile",
+      "release_scope": "Core MVP",
+      "tool_id": "profile:missing_values",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Read-only consolidated dataset quality assessment report.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "profile",
+      "release_scope": "Core MVP",
+      "tool_id": "profile:quality",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Read-only column data type inference and structural ambiguity detection.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "profile",
+      "release_scope": "Core MVP",
+      "tool_id": "profile:schema",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Read-only heuristic sensitivity scan preserving deny-by-default privacy guard.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "profile",
+      "release_scope": "Core MVP",
+      "tool_id": "profile:sensitivity",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Read-only dataset shape, memory footprint, and summary overview.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "profile",
+      "release_scope": "Core MVP",
+      "tool_id": "profile:summary",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Multiple linear regression with collinearity diagnostics and leakage checks.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "regression",
+      "release_scope": "Conditional V1",
+      "tool_id": "regression:linear_multiple",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Simple linear regression with residual diagnostics and leakage checks.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "regression",
+      "release_scope": "Conditional V1",
+      "tool_id": "regression:linear_simple",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "One-way ANOVA with variance homogeneity and normality diagnostics.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:anova_one_way",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Chi-square independence test verifying expected cell counts >= 5.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:chi_square",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Fisher exact test restricted to 2x2 contingency eligibility.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:fisher_exact",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Non-parametric Kruskal-Wallis test verifying multi-group assumptions.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:kruskal_wallis",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Non-parametric Mann-Whitney U test verifying two-group assumptions.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:mann_whitney",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Independent t-test with equal-variance/sample-size diagnostics and CI.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:ttest_independent",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "One-sample t-test with normality/sample-size checks, effect size, and CI.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:ttest_one_sample",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Paired t-test checking pair alignment and difference normality.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:ttest_paired",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Welch unequal-variance t-test with effect size and confidence interval.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:ttest_welch",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": true,
+      "description": "Non-parametric Wilcoxon signed-rank test verifying paired assumptions.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R2",
+      "namespace": "statistics",
+      "release_scope": "Conditional V1",
+      "tool_id": "statistics:wilcoxon",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Computed categorical bar specification with explicit units and labels.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:bar",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Computed quantile/outlier boxplot paired with accessible table alternative.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:boxplot",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Computed correlation/matrix heatmap paired with accessible table.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:heatmap",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Computed histogram specification paired with accessible data table.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:histogram",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Computed KPI summary card carrying comparison period and unit metadata.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:kpi_card",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Computed chronological or trend line series specification.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:line",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Bounded share slices specification falling back to bar when noisy.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:pie",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Computed paired scatter points carrying explicit non-causal disclosure.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:scatter",
+      "version": "1.0.0"
+    },
+    {
+      "available_for_manual_plans": false,
+      "description": "Bounded accessible structured result table specification.",
+      "enabled_for_ai_agents": false,
+      "materiality_tier": "R0",
+      "namespace": "visualization",
+      "release_scope": "Core MVP",
+      "tool_id": "visualization:table",
+      "version": "1.0.0"
+    }
+  ]
+}
