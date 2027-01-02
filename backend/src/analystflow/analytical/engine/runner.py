@@ -2,9 +2,9 @@
 
 Strictly enforces:
 - Immutable read-only Parquet input with SHA-256 verification before reading.
-- Fail-closed allowlist: ONLY the 24 Core MVP analytical tools, 8 Phase 6.2 `business:*` tools,
-  10 Phase 6.3 `statistics:*` tools, and 3 Phase 6.4 regression/evaluation tools execute (45
-  total); the remaining 11 Conditional V1 tools remain PLANNED and blocked (`TOOL_NOT_AVAILABLE`).
+- Fail-closed allowlist: ONLY the 24 Core MVP, 8 Phase 6.2, 10 Phase 6.3, 3 Phase 6.4, and
+  6 Phase 6.5a tools execute manually (51 total); the remaining 5 Conditional V1 tools remain
+  PLANNED and blocked (`TOOL_NOT_AVAILABLE`).
 - Input byte, row, column, cooperative timeout, and serialized output byte limits.
 - Governance boundary: returns `governance_status="pending_gate"` (or `"blocked"` on critical
   validation failure), never `"approved"`.
@@ -40,6 +40,7 @@ from analystflow.analytical.engine.parameters import (
     PHASE_6_2_BUSINESS_PARAM_MODELS,
     PHASE_6_3_STATISTICS_PARAM_MODELS,
     PHASE_6_4_REGRESSION_PARAM_MODELS,
+    PHASE_6_5A_ML_PARAM_MODELS,
     TOOL_PARAM_MODELS,
 )
 from analystflow.analytical.numerical import dumps_json_strict, format_utc_timestamp
@@ -60,11 +61,13 @@ PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS: frozenset[str] = frozenset(
 PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS: frozenset[str] = frozenset(
     PHASE_6_4_REGRESSION_PARAM_MODELS.keys()
 )
+PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS: frozenset[str] = frozenset(PHASE_6_5A_ML_PARAM_MODELS.keys())
 MANUAL_ENABLED_ANALYTICAL_TOOL_IDS: frozenset[str] = (
     CORE_MVP_ANALYTICAL_TOOL_IDS
     | PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
     | PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS
     | PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS
+    | PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS
 )
 AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS: frozenset[str] = frozenset(
     desc.tool_id
@@ -76,11 +79,12 @@ DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS: frozenset[str] = (
     - PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
     - PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS
     - PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS
+    - PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS
 )
 
 _DEFAULT_MAX_INPUT_BYTES = 256 * 1024 * 1024
 _DEFAULT_MAX_OUTPUT_BYTES = 4 * 1024 * 1024
-_DEFAULT_CODE_REVISION = "phase-6.4-local"
+_DEFAULT_CODE_REVISION = "phase-6.5a-local"
 
 
 def is_core_mvp_analytical_tool(tool_id: str) -> bool:
@@ -91,7 +95,7 @@ def is_core_mvp_analytical_tool(tool_id: str) -> bool:
 
 
 def is_manual_analytical_tool(tool_id: str) -> bool:
-    """Fail-closed allowlist check against the 45 approved manual tools (24 + 8 + 10 + 3)."""
+    """Fail-closed allowlist check against the 51 approved manual tools (24+8+10+3+6)."""
     if tool_id in DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS:
         return False
     return tool_id in MANUAL_ENABLED_ANALYTICAL_TOOL_IDS
@@ -191,6 +195,7 @@ def execute_internal_analytical_tool(
         and tool_id not in PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
         and tool_id not in PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS
         and tool_id not in PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS
+        and tool_id not in PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS
     ):
         raise ValidationAppError(
             f"Tool '{tool_id}' is not authorized for manual execution.",

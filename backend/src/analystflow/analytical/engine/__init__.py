@@ -6,7 +6,8 @@ Scope:
 - 8 Phase 6.2 Conditional V1 `business:*` tools enabled strictly for manual governed plans.
 - 10 Phase 6.3 Conditional V1 `statistics:*` tools enabled strictly for manual governed plans.
 - 3 Phase 6.4 Conditional V1 regression/evaluation tools enabled strictly for manual governed plans.
-- 11 remaining Conditional V1 / Later tools remain PLANNED and disabled.
+- 6 Phase 6.5a Conditional V1 scaling/classification tools enabled for manual governed plans.
+- 5 remaining Conditional V1 / Later tools remain PLANNED and disabled.
 - Default AI/public analytical registry remains untouched and frozen at 0 enabled tools.
 """
 
@@ -18,6 +19,7 @@ from analystflow.analytical.engine.runner import (
     PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS,
     PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS,
     PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS,
+    PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS,
     build_internal_analytical_registry,
     execute_internal_analytical_tool,
     is_core_mvp_analytical_tool,
@@ -32,6 +34,7 @@ __all__ = [
     "PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS",
     "PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS",
     "PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS",
+    "PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS",
     "build_internal_analytical_registry",
     "execute_internal_analytical_tool",
     "is_core_mvp_analytical_tool",

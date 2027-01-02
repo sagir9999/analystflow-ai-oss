@@ -25,6 +25,7 @@ from analystflow.analytical.engine import (
     PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS,
     PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS,
     PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS,
+    PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS,
     execute_internal_analytical_tool,
     is_core_mvp_analytical_tool,
     is_manual_analytical_tool,
@@ -54,15 +55,16 @@ def _write_pq(tmp_path: Path, df: pd.DataFrame, name: str = "data.parquet") -> t
 
 
 def test_registry_scope_exact_24_core_mvp_and_32_conditional_v1_disabled() -> None:
-    """Confirm 24 + 8 + 10 + 3 = 45 manual tools, 11 disabled, 32 AI-blocked, 0 enabled."""
+    """Confirm 24 + 8 + 10 + 3 + 6 = 51 manual tools, 5 disabled, 32 AI-blocked, 0 enabled."""
     default_reg = build_default_analytical_registry()
     assert default_reg.list_tools(lifecycle=ToolLifecycle.ENABLED) == ()
     assert len(CORE_MVP_ANALYTICAL_TOOL_IDS) == 24
     assert len(PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS) == 8
     assert len(PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS) == 10
     assert len(PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS) == 3
-    assert len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS) == 45
-    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 11
+    assert len(PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS) == 6
+    assert len(MANUAL_ENABLED_ANALYTICAL_TOOL_IDS) == 51
+    assert len(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 5
     assert len(AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS) == 32
     assert CORE_MVP_ANALYTICAL_TOOL_IDS.isdisjoint(AI_DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS)
     assert MANUAL_ENABLED_ANALYTICAL_TOOL_IDS.isdisjoint(DISABLED_CONDITIONAL_ANALYTICAL_TOOL_IDS)
@@ -74,6 +76,7 @@ def test_registry_scope_exact_24_core_mvp_and_32_conditional_v1_disabled() -> No
         PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
         | PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS
         | PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS
+        | PHASE_6_5A_ML_ANALYTICAL_TOOL_IDS
     ):
         assert is_manual_analytical_tool(manual_only_id) is True
         assert is_core_mvp_analytical_tool(manual_only_id) is False
@@ -535,8 +538,8 @@ def test_security_conditional_v1_blocked_integrity_and_bounds(tmp_path: Path) ->
     pq, _sha = _write_pq(tmp_path, df, "sec.parquet")
 
     for blocked in (
-        "ml:random_forest",
-        "preprocessing:standard_scale",
+        "ml:kmeans",
+        "ml:forecast_naive",
         "custom:arbitrary_sql",
     ):
         with pytest.raises(ValidationAppError, match="disabled or outside"):
@@ -550,6 +553,8 @@ def test_security_conditional_v1_blocked_integrity_and_bounds(tmp_path: Path) ->
         "statistics:chi_square",
         "regression:linear_simple",
         "regression:linear_multiple",
+        "preprocessing:standard_scale",
+        "ml:random_forest",
     ):
         assert is_core_mvp_analytical_tool(manual_only) is False
         assert is_manual_analytical_tool(manual_only) is True

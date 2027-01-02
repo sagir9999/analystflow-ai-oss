@@ -397,10 +397,89 @@ PHASE_6_3_STATISTICS_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "statistics:kruskal_wallis": StatsMultiGroupParams,
 }
 
+
+class MlScalingParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    feature_columns: tuple[str, ...] = Field(min_length=1, max_length=50)
+    split_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    train_label: str = Field(default="train", min_length=1, max_length=64)
+    eval_label: str = Field(default="test", min_length=1, max_length=64)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    group_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    time_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    feature_range_min: float = 0.0
+    feature_range_max: float = 1.0
+
+
+class MlStandardScalingParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    feature_columns: tuple[str, ...] = Field(min_length=1, max_length=50)
+    split_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    train_label: str = Field(default="train", min_length=1, max_length=64)
+    eval_label: str = Field(default="test", min_length=1, max_length=64)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    group_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    time_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+
+
+class _MlClassifierBaseParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    target_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    feature_columns: tuple[str, ...] = Field(min_length=1, max_length=50)
+    seed: int = Field(ge=0, le=2_147_483_647)
+    split_mode: Literal["random", "chronological", "group"] = "random"
+    test_fraction: float = Field(default=0.2, gt=0.05, lt=0.5)
+    stratify: bool = True
+    positive_class: str | None = Field(default=None, min_length=1, max_length=120)
+    time_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    group_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+
+
+class MlLogisticRegressionParams(_MlClassifierBaseParams):
+    max_iter: int = Field(default=200, ge=10, le=1000)
+    c_regularization: float = Field(default=1.0, gt=0.0, le=1e6)
+
+
+class MlDecisionTreeParams(_MlClassifierBaseParams):
+    max_depth: int = Field(default=6, ge=1, le=20)
+    min_samples_leaf: int = Field(default=1, ge=1, le=100)
+
+
+class MlRandomForestParams(_MlClassifierBaseParams):
+    n_estimators: int = Field(default=100, ge=10, le=200)
+    max_depth: int = Field(default=8, ge=1, le=20)
+    min_samples_leaf: int = Field(default=1, ge=1, le=100)
+
+
+class MlClassificationEvaluationParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    actual_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    predicted_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    split_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    train_label: str = Field(default="train", min_length=1, max_length=64)
+    eval_label: str = Field(default="test", min_length=1, max_length=64)
+    score_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    positive_class: str | None = Field(default=None, min_length=1, max_length=120)
+    baseline_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    group_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    time_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+
+
 PHASE_6_4_REGRESSION_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "regression:linear_simple": RegressionSimpleParams,
     "regression:linear_multiple": RegressionMultipleParams,
     "ml:regression_evaluation": RegressionEvaluationParams,
+}
+
+PHASE_6_5A_ML_PARAM_MODELS: dict[str, type[BaseModel]] = {
+    "preprocessing:standard_scale": MlStandardScalingParams,
+    "preprocessing:minmax_scale": MlScalingParams,
+    "ml:logistic_regression": MlLogisticRegressionParams,
+    "ml:decision_tree": MlDecisionTreeParams,
+    "ml:random_forest": MlRandomForestParams,
+    "ml:classification_evaluation": MlClassificationEvaluationParams,
 }
 
 ALL_MANUAL_TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
@@ -408,4 +487,5 @@ ALL_MANUAL_TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
     **PHASE_6_2_BUSINESS_PARAM_MODELS,
     **PHASE_6_3_STATISTICS_PARAM_MODELS,
     **PHASE_6_4_REGRESSION_PARAM_MODELS,
+    **PHASE_6_5A_ML_PARAM_MODELS,
 }
