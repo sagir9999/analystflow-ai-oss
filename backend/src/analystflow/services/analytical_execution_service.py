@@ -42,6 +42,7 @@ from analystflow.analytical.engine import (
     MANUAL_ENABLED_ANALYTICAL_TOOL_IDS,
     PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS,
     PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS,
+    PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS,
     execute_internal_analytical_tool,
     is_manual_analytical_tool,
 )
@@ -293,6 +294,7 @@ def _validate_and_order_steps(
             descriptor.release_scope != ReleaseScope.CORE_MVP
             and step.tool_id not in PHASE_6_2_BUSINESS_ANALYTICAL_TOOL_IDS
             and step.tool_id not in PHASE_6_3_STATISTICS_ANALYTICAL_TOOL_IDS
+            and step.tool_id not in PHASE_6_4_REGRESSION_ANALYTICAL_TOOL_IDS
         ):
             raise ValidationAppError(
                 f"Tool '{step.tool_id}' is not authorized for manual execution.",

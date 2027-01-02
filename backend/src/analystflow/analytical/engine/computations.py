@@ -31,6 +31,7 @@ from analystflow.analytical.engine.business_analytics import dispatch_phase62_bu
 from analystflow.analytical.engine.parameters import (
     PHASE_6_2_BUSINESS_PARAM_MODELS,
     PHASE_6_3_STATISTICS_PARAM_MODELS,
+    PHASE_6_4_REGRESSION_PARAM_MODELS,
     BusinessGrowthRateParams,
     BusinessProfitabilityParams,
     BusinessTrendParams,
@@ -46,6 +47,7 @@ from analystflow.analytical.engine.parameters import (
     GroupedSummaryParams,
     PairedColumnsParams,
 )
+from analystflow.analytical.engine.regression_models import dispatch_phase64_regression_tool
 from analystflow.analytical.engine.statistical_tests import dispatch_phase63_statistics_tool
 from analystflow.analytical.numerical import normalize_float, sanitize_json_value
 from analystflow.core.errors import ValidationAppError
@@ -330,6 +332,17 @@ def dispatch_computation(
         )
     if tool_id in PHASE_6_3_STATISTICS_PARAM_MODELS:
         res = dispatch_phase63_statistics_tool(tool_id, df, params)
+        return ComputationOutput(
+            method_name=str(res["method_name"]),
+            valid_sample_count=int(res["valid_sample_count"]),
+            values=dict(res["values"]),
+            units=dict(res["units"]),
+            undefined=list(res["undefined"]),
+            warnings=list(res["warnings"]),
+            checks=list(res["checks"]),
+        )
+    if tool_id in PHASE_6_4_REGRESSION_PARAM_MODELS:
+        res = dispatch_phase64_regression_tool(tool_id, df, params)
         return ComputationOutput(
             method_name=str(res["method_name"]),
             valid_sample_count=int(res["valid_sample_count"]),

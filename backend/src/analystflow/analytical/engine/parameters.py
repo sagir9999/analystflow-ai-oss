@@ -329,6 +329,50 @@ class StatsFisherExactParams(BaseModel):
     alternative: Literal["two-sided", "less", "greater"] = "two-sided"
 
 
+class RegressionSimpleParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    target_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    feature_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    fit_intercept: bool = True
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    split_mode: Literal["none", "random", "chronological", "group"] = "none"
+    test_fraction: float = Field(default=0.2, gt=0.05, lt=0.5)
+    seed: int | None = Field(default=None, ge=0, le=2_147_483_647)
+    order_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    time_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    group_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+
+
+class RegressionMultipleParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    target_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    feature_columns: tuple[str, ...] = Field(min_length=1, max_length=50)
+    fit_intercept: bool = True
+    alpha: float = Field(default=0.05, gt=0.0, lt=0.5)
+    split_mode: Literal["none", "random", "chronological", "group"] = "none"
+    test_fraction: float = Field(default=0.2, gt=0.05, lt=0.5)
+    seed: int | None = Field(default=None, ge=0, le=2_147_483_647)
+    order_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    time_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    group_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+
+
+class RegressionEvaluationParams(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+    actual_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    predicted_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    split_column: str = Field(min_length=_COL_MIN, max_length=_COL_MAX)
+    train_label: str = Field(default="train", min_length=1, max_length=64)
+    eval_label: str = Field(default="test", min_length=1, max_length=64)
+    baseline_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    row_id_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    group_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    time_column: str | None = Field(default=None, min_length=_COL_MIN, max_length=_COL_MAX)
+    include_mape: bool = False
+
+
 PHASE_6_2_BUSINESS_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "business:contribution": BusinessContributionParams,
     "business:pareto_analysis": BusinessParetoParams,
@@ -353,8 +397,15 @@ PHASE_6_3_STATISTICS_PARAM_MODELS: dict[str, type[BaseModel]] = {
     "statistics:kruskal_wallis": StatsMultiGroupParams,
 }
 
+PHASE_6_4_REGRESSION_PARAM_MODELS: dict[str, type[BaseModel]] = {
+    "regression:linear_simple": RegressionSimpleParams,
+    "regression:linear_multiple": RegressionMultipleParams,
+    "ml:regression_evaluation": RegressionEvaluationParams,
+}
+
 ALL_MANUAL_TOOL_PARAM_MODELS: dict[str, type[BaseModel]] = {
     **TOOL_PARAM_MODELS,
     **PHASE_6_2_BUSINESS_PARAM_MODELS,
     **PHASE_6_3_STATISTICS_PARAM_MODELS,
+    **PHASE_6_4_REGRESSION_PARAM_MODELS,
 }
